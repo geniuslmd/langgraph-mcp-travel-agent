@@ -1,0 +1,16 @@
+# Render deploy config for the G2 Tokyo day-planner web UI (web/app.py).
+# Free plan: 750 h/month, sleeps after 15 min idle (cold start ~30 s).
+# Deploy only when the user picks it in chat; this file just makes that a
+# one-click step. Start command uses Render's $PORT. Health check hits /health.
+services:
+  - type: web
+    name: tokyo-day-planner
+    env: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn web.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12"

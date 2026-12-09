@@ -1,0 +1,6 @@
+{
+  "name": "travel-ui-build",
+  "private": true,
+  "scripts": { "build": "tailwindcss -c tailwind.config.js -i input.css -o ../static/app.css --minify" },
+  "devDependencies": { "tailwindcss": "3.4.17", "daisyui": "4.12.14" }
+}

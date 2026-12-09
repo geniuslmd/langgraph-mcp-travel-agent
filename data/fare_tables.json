@@ -1,0 +1,984 @@
+{
+ "_meta": {
+  "jr_east": {
+   "effective": "2026-03-14",
+   "known_deviation": "八高線 is 地方交通線; its 7-10 km band is 220 instead of 209. Treated with the 幹線 table here and disclosed.",
+   "source": "JR East fare-history table (jikokuhyo.train-times.net/column/jreast_fare), 2026/3/14 column; cross-validated against press reports of the revision: 立川→新宿 IC 528, 立川→東京 IC 715, 東京→新宿 ticket 260 (= IC 253 rounded up), 初乗り IC 155 / ticket 160",
+   "system": "幹線 (the 2026-03-14 revision abolished 電車特定区間/山手線内 and integrated them into 幹線; ticket fare = IC fare rounded UP to the next 10 yen)"
+  },
+  "note": "Distance-band fare tables (IC fares) transcribed from published tables. Distances here are track-geometry kilometres computed from MLIT N02 geometry, not official 営業キロ; a route near a band edge can land one band off. Operators without a verified table return no fare rather than a guess.",
+  "tokyo_metro": {
+   "effective": "2023-03-18 (incl. barrier-free fee)",
+   "source": "Tokyo Metro official fare page + 営業のご案内 (2025-04-01): IC bands 1-6:178, 7-11:209, 12-19:252, 20-27:293, 28-40:324"
+  },
+  "toei_subway": {
+   "effective": "current as of TOEI TRANSPORTATION GUIDE 2025 (official)",
+   "source": "Toei Guide 2025 fare table (kotsu.metro.tokyo.jp): IC bands ~4:178, ~9:220, ~15:272, ~21:325, ~27:377, ~46:430. Applies to the four Toei subway lines only; 都電荒川線 and 日暮里・舎人ライナー (same operator field) are excluded, not guessed.",
+   "transfer_discount": "Metro <-> Toei subway through journeys get JPY 70 off the combined IC fare (official through-ticketing rule)."
+  },
+  "seibu": {
+   "effective": "2026-03-14",
+   "source": "Seibu fare table after 2026-03-14 revision (Wikipedia/Weblio table, cross-checked with jikokuhyo fare-history 2026 column; anchor: Haijima->Seibu-Shinjuku IC 521 reported in press coverage of the revision)"
+  },
+  "keio": {
+   "effective": "2023-10-01",
+   "source": "Keio official press release 2023-06-23 (keio.co.jp PDF): IC bands and major-section fares (Shinjuku-Chofu 273, Shinjuku-Keio-Hachioji 409, Shibuya-Kichijoji 230)"
+  },
+  "tokyu": {
+   "effective": "2023-03-18",
+   "source": "Tokyu official press release (tokyu.co.jp): IC bands; Setagaya line flat IC 160, Kodomonokuni line flat IC 157. Tokyu Shin-Yokohama line segment surcharge (+70) not modeled.",
+   "odakyu_note": "Odakyu deliberately NOT priced: geometry ratio varies 0.60-0.72 along the Odawara line (Shinjuku-Machida 25.4/42.5, Shinjuku-Sagamiono 26.6/36.9), so no uniform calibration passes both anchors; needs per-segment official km first."
+  },
+  "odakyu": {
+   "effective": "2023-03-18 (incl. barrier-free fee)",
+   "source": "Odakyu fare table (Wikipedia/jikokuhyo transcription, identical values). Distances verified against the official cumulative-km route diagram on the Odawara line page: Machida 30.8 km, Sagami-Ono 32.3 km from Shinjuku; NAVITIME cross-checks: Sagami-Ohara->Yoyogi-Uehara (31.2 km) IC 387, Sagami-Ohara->Shinjuku (34.7 km) IC 429.",
+   "correction": "An earlier note claimed geometry ratios of 0.60-0.72 made Odakyu unpriceable; those ratios used WRONG anchor distances (42.5 km is Ebina, not Machida; 36.9 km is Sobudai-mae, not Sagami-Ono). True ratios are a consistent ~0.82, so Odakyu is priced with calibration 1.21 like other private railways."
+  },
+  "keikyu": {
+   "effective": "2023-10-01",
+   "source": "Keikyu fare table after 2023-10-01 revision (Wikipedia table; 46-50 km band = 620 per jikokuhyo revision comparison + Asahi: Shinagawa-Yokosuka-Chuo IC 620; Wikipedia's 650 not used). Special pair fares (特定運賃): Shinagawa-Yokohama 313, Shinagawa-Keikyu-Kawasaki 240, Keikyu-Kawasaki-Yokohama 240. Airport line surcharge +50 for Haneda airport stations (Asahi: Shinagawa-Haneda IC 327 = band 277 + 50)."
+  },
+  "sotetsu": {
+   "effective": "2023-03-18 (incl. barrier-free fee)",
+   "source": "Sotetsu fare table (jikokuhyo, from Sotetsu official data). Izumino-line and Shin-Yokohama-line segment surcharges (+20..40) are NOT modeled; base band fare only on those lines."
+  },
+  "tobu": {
+   "effective": "2023-03-18 (incl. barrier-free fee)",
+   "source": "Tobu fare table (Wikipedia + jikokuhyo + official barrier-fee notice, all agree). Calibration fitted on four official cumulative-km pairs (Kita-Senju-Nishi-Arai 4.5, Ikebukuro-Narimasu 10.4, Nishi-Arai-Soka 5.9, Wakoshi-Shiki 5.3)."
+  },
+  "keisei": {
+   "effective": "2024-03-16 (incl. barrier-free fee)",
+   "source": "Keisei main fare table (Wikipedia + jikokuhyo agree); anchors from Keisei official station fare sheets (Keisei-Nishifuna->Keisei-Ueno 22.2 km IC 387; Mimomi->Keisei-Ueno 34.0 km IC 502). Narita Airport line and Chihara line use separate tables and are left unpriced; Matsudo line (ex-Shin-Keisei, merged 2025-04) keeps its own intra-line table under the legacy operator name."
+  },
+  "small_operators": {
+   "source": "Yurikamome table (jikokuhyo, from official releases; anchors Shinbashi-Daiba IC 325, Shinbashi-Ariake-Tennis-no-Mori 388). Rinkai table (official TWR station fare tables + jikokuhyo agree; Shin-Kiba-Osaki 12.2 km IC 398). Tokyo Monorail 2024-03-16 table (official press release; fractional 0.5 km bands, exact_km lookup; Hamamatsucho-Haneda IC 519). TX 2026-03-14 table (official MIR news release incl. full band table; Akihabara-Kita-Senju IC 320). Yokohama subway band table (trainfare.net distance table, cross-checked against its station matrix: Azamino-Shonandai IC 524); southern Blue Line stations are outside the rail network bbox, coverage is partial. Yokohama subway caveat: the N02 network drops Nakagawa and all Blue Line stations south of Yokohama, so its in-network track is fragmentary; the table is included for the legs that do get routed, with no router anchor claimed."
+  }
+ },
+ "東日本旅客鉄道": {
+  "bands": [
+   [
+    3,
+    155
+   ],
+   [
+    6,
+    199
+   ],
+   [
+    10,
+    209
+   ],
+   [
+    15,
+    253
+   ],
+   [
+    20,
+    341
+   ],
+   [
+    25,
+    440
+   ],
+   [
+    30,
+    528
+   ],
+   [
+    35,
+    616
+   ],
+   [
+    40,
+    715
+   ],
+   [
+    45,
+    803
+   ],
+   [
+    50,
+    902
+   ],
+   [
+    60,
+    1034
+   ],
+   [
+    70,
+    1221
+   ],
+   [
+    80,
+    1408
+   ],
+   [
+    90,
+    1595
+   ],
+   [
+    100,
+    1782
+   ],
+   [
+    120,
+    2090
+   ],
+   [
+    140,
+    2420
+   ],
+   [
+    160,
+    2750
+   ],
+   [
+    180,
+    3190
+   ],
+   [
+    200,
+    3520
+   ]
+  ],
+  "table": "jr_east"
+ },
+ "東京地下鉄": {
+  "bands": [
+   [
+    6,
+    178
+   ],
+   [
+    11,
+    209
+   ],
+   [
+    19,
+    252
+   ],
+   [
+    27,
+    293
+   ],
+   [
+    40,
+    324
+   ]
+  ],
+  "table": "tokyo_metro"
+ },
+ "東京都": {
+  "bands": [
+   [
+    4,
+    178
+   ],
+   [
+    9,
+    220
+   ],
+   [
+    15,
+    272
+   ],
+   [
+    21,
+    325
+   ],
+   [
+    27,
+    377
+   ],
+   [
+    46,
+    430
+   ]
+  ],
+  "table": "toei_subway",
+  "lines_only": [
+   "都営浅草線",
+   "都営三田線",
+   "都営新宿線",
+   "都営大江戸線"
+  ]
+ },
+ "西武鉄道": {
+  "bands": [
+   [
+    4,
+    169
+   ],
+   [
+    8,
+    207
+   ],
+   [
+    12,
+    245
+   ],
+   [
+    16,
+    284
+   ],
+   [
+    20,
+    323
+   ],
+   [
+    24,
+    362
+   ],
+   [
+    28,
+    402
+   ],
+   [
+    32,
+    442
+   ],
+   [
+    36,
+    483
+   ],
+   [
+    40,
+    521
+   ],
+   [
+    44,
+    557
+   ],
+   [
+    48,
+    592
+   ],
+   [
+    52,
+    627
+   ],
+   [
+    56,
+    657
+   ],
+   [
+    60,
+    683
+   ],
+   [
+    64,
+    709
+   ],
+   [
+    68,
+    735
+   ],
+   [
+    72,
+    758
+   ],
+   [
+    76,
+    781
+   ],
+   [
+    80,
+    800
+   ]
+  ],
+  "table": "seibu"
+ },
+ "京王電鉄": {
+  "bands": [
+   [
+    4,
+    140
+   ],
+   [
+    6,
+    160
+   ],
+   [
+    9,
+    188
+   ],
+   [
+    12,
+    209
+   ],
+   [
+    15,
+    230
+   ],
+   [
+    19,
+    273
+   ],
+   [
+    24,
+    314
+   ],
+   [
+    30,
+    356
+   ],
+   [
+    37,
+    388
+   ],
+   [
+    44,
+    409
+   ],
+   [
+    52,
+    430
+   ]
+  ],
+  "table": "keio"
+ },
+ "東急電鉄": {
+  "bands": [
+   [
+    3,
+    140
+   ],
+   [
+    7,
+    180
+   ],
+   [
+    11,
+    227
+   ],
+   [
+    15,
+    250
+   ],
+   [
+    20,
+    288
+   ],
+   [
+    25,
+    309
+   ],
+   [
+    30,
+    347
+   ],
+   [
+    35,
+    381
+   ],
+   [
+    40,
+    430
+   ],
+   [
+    45,
+    469
+   ],
+   [
+    50,
+    500
+   ],
+   [
+    56,
+    531
+   ]
+  ],
+  "table": "tokyu",
+  "flat_by_line": {
+   "東急電鉄世田谷線": 160,
+   "東急電鉄こどもの国線": 157
+  }
+ },
+ "小田急電鉄": {
+  "bands": [
+   [
+    3,
+    136
+   ],
+   [
+    6,
+    167
+   ],
+   [
+    9,
+    199
+   ],
+   [
+    13,
+    230
+   ],
+   [
+    17,
+    261
+   ],
+   [
+    21,
+    293
+   ],
+   [
+    25,
+    324
+   ],
+   [
+    29,
+    356
+   ],
+   [
+    33,
+    387
+   ],
+   [
+    37,
+    429
+   ],
+   [
+    41,
+    472
+   ],
+   [
+    46,
+    513
+   ],
+   [
+    51,
+    555
+   ],
+   [
+    56,
+    607
+   ],
+   [
+    61,
+    649
+   ],
+   [
+    66,
+    692
+   ],
+   [
+    71,
+    743
+   ],
+   [
+    76,
+    796
+   ],
+   [
+    81,
+    848
+   ],
+   [
+    83,
+    901
+   ]
+  ],
+  "table": "odakyu"
+ },
+ "京浜急行電鉄": {
+  "bands": [
+   [
+    3,
+    150
+   ],
+   [
+    6,
+    180
+   ],
+   [
+    10,
+    228
+   ],
+   [
+    15,
+    277
+   ],
+   [
+    20,
+    313
+   ],
+   [
+    25,
+    347
+   ],
+   [
+    30,
+    403
+   ],
+   [
+    35,
+    455
+   ],
+   [
+    40,
+    510
+   ],
+   [
+    45,
+    566
+   ],
+   [
+    50,
+    620
+   ],
+   [
+    55,
+    667
+   ],
+   [
+    60,
+    710
+   ],
+   [
+    67,
+    740
+   ]
+  ],
+  "table": "keikyu",
+  "pair_fares": {
+   "品川|横浜": 313,
+   "品川|京急川崎": 240,
+   "京急川崎|横浜": 240
+  },
+  "airport_surcharge": {
+   "line_contains": "空港線",
+   "station_prefix": "羽田空港",
+   "amount": 50
+  }
+ },
+ "相模鉄道": {
+  "bands": [
+   [
+    3,
+    157
+   ],
+   [
+    7,
+    188
+   ],
+   [
+    11,
+    209
+   ],
+   [
+    15,
+    241
+   ],
+   [
+    19,
+    272
+   ],
+   [
+    23,
+    293
+   ],
+   [
+    26,
+    324
+   ]
+  ],
+  "table": "sotetsu"
+ },
+ "東武鉄道": {
+  "bands": [
+   [
+    4,
+    157
+   ],
+   [
+    7,
+    178
+   ],
+   [
+    10,
+    209
+   ],
+   [
+    15,
+    261
+   ],
+   [
+    20,
+    324
+   ],
+   [
+    25,
+    377
+   ],
+   [
+    30,
+    429
+   ],
+   [
+    35,
+    481
+   ],
+   [
+    40,
+    534
+   ],
+   [
+    45,
+    607
+   ],
+   [
+    50,
+    670
+   ],
+   [
+    60,
+    743
+   ],
+   [
+    70,
+    827
+   ],
+   [
+    80,
+    912
+   ],
+   [
+    90,
+    995
+   ],
+   [
+    100,
+    1089
+   ],
+   [
+    120,
+    1225
+   ],
+   [
+    140,
+    1393
+   ],
+   [
+    178,
+    1581
+   ]
+  ],
+  "table": "tobu"
+ },
+ "京成電鉄": {
+  "bands": [
+   [
+    3,
+    146
+   ],
+   [
+    5,
+    167
+   ],
+   [
+    10,
+    199
+   ],
+   [
+    15,
+    272
+   ],
+   [
+    20,
+    335
+   ],
+   [
+    25,
+    387
+   ],
+   [
+    30,
+    450
+   ],
+   [
+    35,
+    502
+   ],
+   [
+    40,
+    555
+   ],
+   [
+    45,
+    618
+   ],
+   [
+    50,
+    681
+   ],
+   [
+    55,
+    743
+   ],
+   [
+    60,
+    796
+   ],
+   [
+    65,
+    859
+   ],
+   [
+    70,
+    912
+   ]
+  ],
+  "table": "keisei",
+  "lines_only": [
+   "京成電鉄本線",
+   "京成電鉄押上線",
+   "京成電鉄金町線"
+  ]
+ },
+ "新京成電鉄": {
+  "bands": [
+   [
+    5,
+    167
+   ],
+   [
+    9,
+    188
+   ],
+   [
+    13,
+    209
+   ],
+   [
+    17,
+    230
+   ],
+   [
+    22,
+    252
+   ],
+   [
+    27,
+    272
+   ]
+  ],
+  "table": "keisei_matsudo"
+ },
+ "ゆりかもめ": {
+  "bands": [
+   [
+    2,
+    189
+   ],
+   [
+    5,
+    251
+   ],
+   [
+    8,
+    325
+   ],
+   [
+    15,
+    388
+   ]
+  ],
+  "table": "yurikamome"
+ },
+ "東京臨海高速鉄道": {
+  "bands": [
+   [
+    3,
+    210
+   ],
+   [
+    6,
+    272
+   ],
+   [
+    9,
+    335
+   ],
+   [
+    13,
+    398
+   ]
+  ],
+  "table": "rinkai"
+ },
+ "東京モノレール": {
+  "bands": [
+   [
+    1.5,
+    177
+   ],
+   [
+    4.5,
+    229
+   ],
+   [
+    7.5,
+    317
+   ],
+   [
+    10.5,
+    388
+   ],
+   [
+    13.5,
+    458
+   ],
+   [
+    17.8,
+    519
+   ]
+  ],
+  "table": "tokyo_monorail",
+  "exact_km": true
+ },
+ "首都圏新都市鉄道": {
+  "bands": [
+   [
+    3,
+    180
+   ],
+   [
+    5,
+    230
+   ],
+   [
+    7,
+    271
+   ],
+   [
+    9,
+    320
+   ],
+   [
+    11,
+    362
+   ],
+   [
+    13,
+    412
+   ],
+   [
+    15,
+    454
+   ],
+   [
+    18,
+    513
+   ],
+   [
+    21,
+    574
+   ],
+   [
+    24,
+    626
+   ],
+   [
+    27,
+    688
+   ],
+   [
+    30,
+    741
+   ],
+   [
+    33,
+    800
+   ],
+   [
+    36,
+    853
+   ],
+   [
+    39,
+    913
+   ],
+   [
+    42,
+    966
+   ],
+   [
+    45,
+    1018
+   ],
+   [
+    48,
+    1070
+   ],
+   [
+    51,
+    1123
+   ],
+   [
+    54,
+    1175
+   ],
+   [
+    57,
+    1227
+   ],
+   [
+    59,
+    1280
+   ]
+  ],
+  "table": "tx"
+ },
+ "横浜市": {
+  "bands": [
+   [
+    3,
+    210
+   ],
+   [
+    7,
+    242
+   ],
+   [
+    11,
+    272
+   ],
+   [
+    15,
+    304
+   ],
+   [
+    19,
+    335
+   ],
+   [
+    23,
+    367
+   ],
+   [
+    27,
+    398
+   ],
+   [
+    31,
+    430
+   ],
+   [
+    35,
+    462
+   ],
+   [
+    39,
+    492
+   ],
+   [
+    43,
+    524
+   ],
+   [
+    47,
+    555
+   ]
+  ],
+  "table": "yokohama_subway"
+ }
+}

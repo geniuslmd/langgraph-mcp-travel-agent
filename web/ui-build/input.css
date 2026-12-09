@@ -1,0 +1,6 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+body { background: #FAF6EF; }
+.tl-dot { width: 11px; height: 11px; border-radius: 9999px; background: #B4441C; box-shadow: 0 0 0 4px #FAF6EF; }
