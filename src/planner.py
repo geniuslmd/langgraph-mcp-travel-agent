@@ -58,7 +58,14 @@ _HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 
 
 class PlanRequestError(ValueError):
-    """A plan request that cannot be planned (unknown station, bad time)."""
+    """A plan request that cannot be planned (unknown station, bad time).
+
+    ``code`` ("station", "time" or "tags") lets a UI show its own message.
+    """
+
+    def __init__(self, message: str, code: str = "") -> None:
+        super().__init__(message)
+        self.code = code
 
 
 def _clamp(value, lo: int, hi: int, default: int) -> int:
@@ -73,7 +80,7 @@ def parse_start_time(value: str | None) -> int:
     """'09:30' -> 570 minutes after midnight; PlanRequestError otherwise."""
     m = _HHMM.match((value or "").strip())
     if not m:
-        raise PlanRequestError(f"start time must be HH:MM (00:00-23:59), got {value!r}")
+        raise PlanRequestError(f"start time must be HH:MM (00:00-23:59), got {value!r}", "time")
     return int(m.group(1)) * 60 + int(m.group(2))
 
 
@@ -87,11 +94,11 @@ def normalize_request(request: dict) -> dict:
     req = dict(request)
     start = str(req.get("start_station", "")).strip()
     if not get_router().has_station(start):
-        raise PlanRequestError(f"station not in network: {start!r}")
+        raise PlanRequestError(f"station not in network: {start!r}", "station")
     req["start_station"] = start
     tags = [t for t in (req.get("tags") or []) if isinstance(t, str) and t.strip()]
     if not tags:
-        raise PlanRequestError("at least one interest tag is required")
+        raise PlanRequestError("at least one interest tag is required", "tags")
     req["tags"] = tags
     req["people"] = _clamp(req.get("people", 1), *PEOPLE_RANGE, default=1)
     req["max_spots"] = _clamp(req.get("max_spots", 3), *MAX_SPOTS_RANGE, default=3)
@@ -430,4 +437,4 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
     return {"timeline": timeline, "dropped_for_time": dropped_late,
             "total_travel_min": total_travel, "total_cost_jpy": spent,
             "fare_total_jpy": fare_group, "fare_complete": fare_complete,
-            "text": "\n".join(lines), "base_plan": final}
+            "text": "\n".join(lines), "base_plan": final, "request": request}

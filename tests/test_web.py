@@ -1,0 +1,129 @@
+"""Web UI: escaping, validation and error pages (no MCP subprocesses:
+the tools are in-process wrappers around the real server functions)."""
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT))
+
+import live_server  # noqa: E402
+import local_server  # noqa: E402
+from rail_router import get_router  # noqa: E402
+from web import app as web_app  # noqa: E402
+
+XSS = "<script>alert(1)</script>"
+
+
+class FnTool:
+    def __init__(self, fn):
+        self.fn = fn
+
+    async def ainvoke(self, args):
+        return [{"type": "text", "text": json.dumps(self.fn(**args), ensure_ascii=False)}]
+
+
+@pytest.fixture
+def client(monkeypatch):
+    def fake_get_json(url, params=None):
+        if "geocoding" in url:
+            return {"results": [{"name": "Tokyo", "latitude": 35.69, "longitude": 139.69}]}
+        return {"daily": {"time": ["2026-12-14"], "temperature_2m_max": [12.0],
+                          "temperature_2m_min": [3.0], "precipitation_probability_max": [20]}}
+    monkeypatch.setattr(live_server, "_get_json", fake_get_json)
+    tools = {name: FnTool(getattr(mod, name)) for mod, name in [
+        (live_server, "get_weather"), (local_server, "search_spots"),
+        (local_server, "estimate_budget"), (local_server, "find_rail_route")]}
+    monkeypatch.setitem(web_app._state, "tools", tools)
+    monkeypatch.setitem(web_app._state, "stations", get_router().stations)
+    monkeypatch.setitem(web_app._state, "tags", ["历史", "自然", "艺术"])
+    # No `with`: the startup hook (which spawns the MCP servers) does not run.
+    return TestClient(web_app.app, raise_server_exceptions=False)
+
+
+def test_default_form_plan_with_auto_weather_succeeds(client):
+    # The form's defaults: rain=auto. This used to be a 500 on every plan.
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "auto",
+                                   "start_time": "09:30", "budget": "3000", "people": "2",
+                                   "max_spots": "3"})
+    assert r.status_code == 200, r.text[:500]
+    assert "上野" in r.text
+
+
+def test_harajuku_nature_plan_succeeds(client):
+    r = client.post("/plan", data={"start_station": "原宿", "tags": "自然", "rain": "sun"})
+    assert r.status_code == 200, r.text[:500]
+
+
+@pytest.mark.parametrize("field", ["start_station", "start_time"])
+def test_plan_inputs_are_escaped(client, field):
+    data = {"start_station": "上野", "tags": "艺术", "rain": "sun", "start_time": "09:30"}
+    data[field] = XSS
+    r = client.post("/plan", data=data)
+    assert r.status_code == 400
+    assert XSS not in r.text and "&lt;script&gt;" in r.text
+
+
+@pytest.mark.parametrize("data", [{"from_station": XSS, "to_station": "新宿"},
+                                  {"from_station": "新宿", "to_station": XSS}])
+def test_route_inputs_are_escaped(client, data):
+    r = client.post("/route", data=data)
+    assert r.status_code == 400
+    assert XSS not in r.text and "&lt;script&gt;" in r.text
+
+
+def test_data_derived_strings_are_escaped(client, monkeypatch):
+    # OSM / Wikipedia text is data, not markup.
+    spot = {"name": XSS, "name_ja": XSS, "name_en": XSS, "station": "上野", "area": "上野",
+            "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
+            "desc_zh": XSS, "desc_ja": XSS, "desc_en": XSS}
+    monkeypatch.setattr(local_server, "search_spots", lambda tag="", area="": {"count": 1, "spots": [spot]})
+    web_app._state["tools"]["search_spots"] = FnTool(local_server.search_spots)
+    r = client.post("/plan", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
+    assert r.status_code == 200
+    assert XSS not in r.text and r.text.count("&lt;script&gt;") >= 2
+
+
+def test_station_datalist_is_escaped(client, monkeypatch):
+    monkeypatch.setitem(web_app._state, "stations", ["上野", "a'><script>x</script>"])
+    r = client.get("/")
+    assert "<script>x</script>" not in r.text
+
+
+@pytest.mark.parametrize("start_time", ["9", "25:00", "9:60", "abc"])
+def test_bad_start_time_is_a_friendly_400(client, start_time):
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+                                   "start_time": start_time})
+    assert r.status_code == 400 and "<html" in r.text
+
+
+def test_empty_start_time_falls_back_to_the_default(client):
+    # FastAPI treats an empty form field as missing -> Form default 09:30.
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+                                   "start_time": ""})
+    assert r.status_code == 200 and "09:30" in r.text
+
+
+def test_unknown_station_is_a_friendly_400(client):
+    r = client.post("/plan", data={"start_station": "XYZ", "tags": "艺术", "rain": "sun"})
+    assert r.status_code == 400 and "XYZ" in r.text
+
+
+def test_numbers_are_validated_and_clamped(client):
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+                                   "people": "abc"})
+    assert r.status_code == 400
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+                                   "people": "1000", "max_spots": "60", "budget": "-1"})
+    assert r.status_code == 200 and "· 9 " in r.text
+
+
+def test_same_station_route_and_security_headers(client):
+    r = client.post("/route", data={"from_station": "新宿", "to_station": "新宿"})
+    assert r.status_code == 200
+    assert "script-src 'none'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"
