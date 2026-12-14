@@ -1,7 +1,8 @@
 """Local-knowledge MCP server (FastMCP, stdio transport).
 
 Offline tools backed by curated local datasets:
-- search_spots: spot search over data/spots.json (with coordinates).
+- search_spots: spot search over data/spots.json (curated tier 1) and
+  data/spots_extended.json (OpenStreetMap tier 2).
 - station_lines: lines serving a station, derived from the network.
 - find_rail_route: real route search over data/rail_network_full.json —
   Dijkstra shortest path with a transfer penalty, grouped into legs.
@@ -11,7 +12,6 @@ Run:  python src/local_server.py
 """
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
@@ -20,13 +20,20 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
 mcp = FastMCP("travel-local")
 
-from rail_router import get_router  # noqa: E402
+from rail_router import _load, get_router  # noqa: E402  (_load reads each file once)
 
-TRANSFER_PENALTY_MIN = 5
+_SPOTS: list[dict] | None = None
 
 
-def _load(name: str):
-    return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
+def _all_spots() -> list[dict]:
+    """Tier 1 + tier 2 spots, parsed once per process (tier 2 is ~8 MB)."""
+    global _SPOTS
+    if _SPOTS is None:
+        spots = list(_load("spots.json"))
+        if (DATA_DIR / "spots_extended.json").exists():
+            spots += _load("spots_extended.json")
+        _SPOTS = spots
+    return _SPOTS
 
 
 @mcp.tool()
@@ -37,13 +44,9 @@ def search_spots(tag: str = "", area: str = "") -> dict:
         tag: e.g. "室内", "美食", "自然", "夜景", "购物".
         area: e.g. "浅草", "原宿", "新宿".
     """
-    spots = _load("spots.json")
-    ext_path = DATA_DIR / "spots_extended.json"
-    if ext_path.exists():
-        spots = spots + _load("spots_extended.json")
     hits = [
         s
-        for s in spots
+        for s in _all_spots()
         if (not tag or tag in s["tags"]) and (not area or area == s["area"])
     ]
     return {"count": len(hits), "spots": hits}
@@ -67,8 +70,8 @@ def station_lines(station: str) -> dict:
 def find_rail_route(from_station: str, to_station: str) -> dict:
     """Find the fastest rail route between two stations in the local network.
 
-    Shortest-path search (Dijkstra) over the full Tokyo network
-    (95 lines, 999 stations, built from MLIT N02 open data) with a
+    Shortest-path search (Dijkstra) over the greater-Tokyo rail network
+    (96 lines, 1,015 stations, built from MLIT N02 open data) with a
     5-minute penalty per transfer. Times are estimates: timetable-checked
     on audited lines, distance-calibrated elsewhere. Delegates to the
     shared in-process router (src/rail_router.py).

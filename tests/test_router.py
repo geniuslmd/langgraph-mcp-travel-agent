@@ -45,3 +45,18 @@ def test_split_same_name_stations_are_linked_by_walking():
     # The TX is not a same-station transfer from the Ginza line any more.
     out = get_router().route("秋葉原", "浅草")
     assert all("つくば" not in leg["line"] for leg in out["legs"]), out["legs"]
+
+
+def test_search_spots_parses_the_catalogue_once(monkeypatch):
+    import local_server
+
+    first = local_server.search_spots(tag="室内")
+    assert first["count"] > 0
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("spot file re-read on a search_spots call")
+
+    # Regression: the 8 MB tier-2 file was parsed on every call.
+    monkeypatch.setattr(Path, "read_text", boom)
+    assert local_server.search_spots(tag="室内")["count"] == first["count"]
+    assert local_server.station_lines(station="新宿")["lines"]
