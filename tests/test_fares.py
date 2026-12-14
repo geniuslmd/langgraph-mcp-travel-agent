@@ -201,3 +201,29 @@ def test_walk_only_and_empty_journeys_cost_zero():
     f = route_fare([walk])
     assert f["fare_ic_jpy"] == 0 and f["complete"] is True
 
+
+
+def test_official_km_is_not_scaled_by_the_geometry_calibration():
+    # Regression: official 営業キロ (東京-神田-御茶ノ水-四ツ谷-新宿) used to be
+    # multiplied by the JR calibration factor again, pushing journeys a
+    # band too high (東京→三鷹 528, 東京→中野 341, 東京→大宮 528).
+    # Expected values: JR East IC fares after the 2026-03-14 revision, as
+    # returned by Yahoo!乗換案内 (eval/reference/journeys.json).
+    r = get_router()
+    for a, b, expected in [("東京", "三鷹", 440), ("東京", "中野", 253), ("東京", "大宮", 616)]:
+        out = r.route(a, b)
+        assert out["fare"]["fare_ic_jpy"] == expected, (a, b, out["legs"])
+
+
+def test_band_fare_only_calibrates_the_geometry_part():
+    # 24.1 km of official distance stays 24.1 (band <=25 -> 440); the same
+    # distance as geometry km is scaled x1.13 to 27.2 (band <=30 -> 528).
+    assert band_fare("東日本旅客鉄道", 24.1, official_km=24.1) == 440
+    assert band_fare("東日本旅客鉄道", 24.1) == 528
+
+
+def test_keisei_matsudo_line_uses_its_own_table():
+    # The former Shin-Keisei line became the Keisei Matsudo line (2025-04)
+    # but keeps its own fare table: 松戸→常盤平 5.6 km -> IC 188.
+    assert get_router().route("松戸", "常盤平")["fare"]["fare_ic_jpy"] == 188
+

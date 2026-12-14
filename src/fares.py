@@ -5,10 +5,13 @@ Each operator's fare is looked up from its own distance-band table
 Operators without a verified table contribute no fare — the result says
 which legs were priced and which were not, instead of guessing.
 
-Distances are geometry kilometres from MLIT N02 data, not official
-営業キロ, so a route near a band boundary can land one band off. JR East
-figures use the post-2026-03-14 幹線 table (IC fares); the ticket fare
-is the IC fare rounded up to the next 10 yen, per the revised rules.
+Distances are official 営業キロ where data/edge_km_official.json has the
+edge (1,075 of 1,239 edges) and calibrated geometry kilometres elsewhere,
+so a leg that falls back to geometry near a band boundary can land one
+band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
+the ticket fare is the IC fare rounded up to the next 10 yen, per the
+revised rules. Not modelled: JR 特定区間運賃 (e.g. 品川–横浜, 新宿–八王子)
+and fares charged on the shortest distance when the route taken is longer.
 """
 
 from __future__ import annotations
@@ -28,8 +31,8 @@ def _load_tables() -> dict:
     return _TABLES
 
 
-# Geometry kilometres understate official 営業キロ (simplified N02
-# centrelines). Measured ratios: JR East 0.86-0.92 (Chuo/Tokaido), Tokyo
+# Fallback for edges without official km: geometry kilometres understate
+# official 営業キロ (simplified N02 centrelines). Measured ratios: JR East 0.86-0.92 (Chuo/Tokaido), Tokyo
 # subways 0.75-0.83 (Ginza 0.80, Marunouchi 0.79, Hibiya 0.75, Asakusa
 # 0.79, Tozai 0.83). Legs are scaled by the operator's calibration
 # before the band lookup; factors were chosen so press-/officially
@@ -48,8 +51,14 @@ TOEI_SUBWAY_LINES = ("都営浅草線", "都営三田線", "都営新宿線", "�
 METRO_TOEI_DISCOUNT_JPY = 70
 
 
-def band_fare(operator: str, km: float, line: str = "") -> int | None:
-    """IC fare for one operator leg, or None if no verified table."""
+def band_fare(operator: str, km: float, line: str = "",
+              official_km: float = 0.0) -> int | None:
+    """IC fare for one operator leg, or None if no verified table.
+
+    ``km`` is the leg's total distance and ``official_km`` the part of it
+    that is already official 営業キロ; only the remainder (geometry
+    kilometres) is scaled by the operator's calibration factor.
+    """
     entry = _load_tables().get(operator)
     if not entry:
         return None
@@ -59,7 +68,8 @@ def band_fare(operator: str, km: float, line: str = "") -> int | None:
     only = entry.get("lines_only")
     if only and line not in only:
         return None
-    km = km * GEOMETRY_CALIBRATION.get(operator, 1.0)
+    official_km = min(official_km, km)
+    km = official_km + (km - official_km) * GEOMETRY_CALIBRATION.get(operator, 1.0)
     # Each table's top band reaches the operator's longest journey inside
     # the (clipped) network, so a distance past it can only be calibration
     # overshoot (e.g. Hamamatsucho-Haneda T2: 16.0 km x 1.12 > 17.8 km,
@@ -109,17 +119,20 @@ def route_fare(legs: list[dict]) -> dict:
         op = leg.get("operator", "")
         line = leg.get("line", "")
         if op in ("", "徒歩"):
-            units.append({"operator": "", "line": line, "km": 0.0, "rule": "walk"})
+            units.append({"operator": "", "line": line, "km": 0.0, "km_official": 0.0,
+                          "rule": "walk"})
             continue
         rule = _fare_rule(op, line)
         prev = units[-1] if units else None
         if prev and prev["operator"] == op and rule == "band" and prev["rule"] == "band":
             prev["km"] += float(leg.get("km", 0))
+            prev["km_official"] += float(leg.get("km_official", 0))
             prev["line"] += "+" + line
             prev["to"] = leg.get("to", prev.get("to", ""))
         else:
             units.append({"operator": op, "line": line, "rule": rule,
                           "km": float(leg.get("km", 0)),
+                          "km_official": float(leg.get("km_official", 0)),
                           "from": leg.get("from", ""), "to": leg.get("to", "")})
     total = 0
     priced: list[str] = []
@@ -139,7 +152,8 @@ def route_fare(legs: list[dict]) -> dict:
             if fare is None:
                 fare = pair.get(f"{unit.get('to', '')}|{unit.get('from', '')}")
             if fare is None:
-                fare = band_fare(op, unit["km"], unit["line"].split("+")[0])
+                fare = band_fare(op, unit["km"], unit["line"].split("+")[0],
+                                 unit["km_official"])
             sur = entry.get("airport_surcharge")
             if fare is not None and sur and sur["line_contains"] in unit["line"] and (
                     unit.get("from", "").startswith(sur["station_prefix"])
@@ -178,6 +192,7 @@ def route_fare(legs: list[dict]) -> dict:
         "unpriced_legs": unpriced,
         "complete": not unpriced,
         "note": ("Fares are distance-band lookups from published tables using "
-                 "geometry kilometres, not official station-pair fares; "
-                 "unpriced legs are listed, never guessed."),
+                 "official 営業キロ where known (calibrated track km otherwise), "
+                 "not official station-pair fares; unpriced legs are listed, "
+                 "never guessed."),
     }

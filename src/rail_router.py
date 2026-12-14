@@ -68,8 +68,11 @@ class RailRouter:
         return sorted(self._graph)
 
     @staticmethod
-    def _build_graph() -> dict[str, list[tuple[str, str, float, float]]]:
-        """Adjacency: station -> [(next_station, line, minutes, km)].
+    def _build_graph() -> dict[str, list[tuple[str, str, float, float, bool]]]:
+        """Adjacency: station -> [(next_station, line, minutes, km, km_official)].
+
+        ``km`` is the official 営業キロ when data/edge_km_official.json has
+        it for the edge (``km_official`` True), else geometry kilometres.
 
         Every edge of every line (branches keep all branches); audited lines
         carry timetable-checked minutes, the rest are distance-calibrated
@@ -77,26 +80,25 @@ class RailRouter:
         by walking edges within 0.45 km; same-name stations that are
         separate stations (see tools/build_network.py) within 1 km.
         """
-        graph: dict[str, list[tuple[str, str, float, float]]] = {}
+        graph: dict[str, list[tuple[str, str, float, float, bool]]] = {}
         network = _load("rail_network_full.json")
-        try:
-            km_overrides = _load("edge_km_overrides.json")
-        except FileNotFoundError:
-            km_overrides = {}
+        official = _load("edge_km_official.json")
         for line_name, spec in network.items():
-            line_ov = km_overrides.get(line_name, {})
+            line_km = official.get(line_name, {})
             for a, b, mins, km in spec["edges"]:
-                km = line_ov.get(f"{a}|{b}", line_ov.get(f"{b}|{a}", km))
-                graph.setdefault(a, []).append((b, line_name, mins, km))
-                graph.setdefault(b, []).append((a, line_name, mins, km))
+                off = line_km.get(f"{a}|{b}", line_km.get(f"{b}|{a}"))
+                exact = off is not None
+                km = off if exact else km
+                graph.setdefault(a, []).append((b, line_name, mins, km, exact))
+                graph.setdefault(b, []).append((a, line_name, mins, km, exact))
         coords = _load("station_coords.json")
         names = sorted(coords)
         for i, a in enumerate(names):
             for b in names[i + 1:]:
                 d = _haversine_km(coords[a], coords[b])
                 if 0 < d <= WALK_RADIUS_KM:
-                    graph.setdefault(a, []).append((b, WALK_LINK_LINE, _walk_minutes(d), d))
-                    graph.setdefault(b, []).append((a, WALK_LINK_LINE, _walk_minutes(d), d))
+                    graph.setdefault(a, []).append((b, WALK_LINK_LINE, _walk_minutes(d), d, False))
+                    graph.setdefault(b, []).append((a, WALK_LINK_LINE, _walk_minutes(d), d, False))
         for a in names:
             m = _SPLIT_NAME.match(a)
             if not m or m.group(1) not in coords:
@@ -104,8 +106,8 @@ class RailRouter:
             b = m.group(1)
             d = _haversine_km(coords[a], coords[b])
             if WALK_RADIUS_KM < d <= SAME_NAME_WALK_KM:
-                graph.setdefault(a, []).append((b, WALK_LINK_LINE, _walk_minutes(d), d))
-                graph.setdefault(b, []).append((a, WALK_LINK_LINE, _walk_minutes(d), d))
+                graph.setdefault(a, []).append((b, WALK_LINK_LINE, _walk_minutes(d), d, False))
+                graph.setdefault(b, []).append((a, WALK_LINK_LINE, _walk_minutes(d), d, False))
         return graph
 
     def route(self, from_station: str, to_station: str) -> dict:
@@ -145,33 +147,35 @@ class RailRouter:
             if station == to_station:
                 goal = state
                 break
-            for nxt, line, mins, km in graph[station]:
+            for nxt, line, mins, km, exact in graph[station]:
                 cost = mins + (TRANSFER_PENALTY_MIN if line_in and line != line_in else 0)
                 ns = (nxt, line)
                 if d + cost < dist.get(ns, float("inf")):
                     dist[ns] = d + cost
-                    prev[ns] = (state, line, mins, km)
+                    prev[ns] = (state, line, mins, km, exact)
                     heapq.heappush(pq, (d + cost, ns))
         if goal is None:
             return {"from": from_station, "to": to_station,
                     "error": f"no route: {from_station} -> {to_station}"}
-        edges: list[tuple[str, str, str, float, float]] = []
+        edges: list[tuple[str, str, str, float, float, bool]] = []
         cur = goal
         while cur in prev:
-            pstate, line, mins, km = prev[cur]
-            edges.append((pstate[0], cur[0], line, mins, km))
+            pstate, line, mins, km, exact = prev[cur]
+            edges.append((pstate[0], cur[0], line, mins, km, exact))
             cur = pstate
         edges.reverse()
         legs: list[dict] = []
-        for a, b, line, mins, km in edges:
+        for a, b, line, mins, km, exact in edges:
             if legs and legs[-1]["line"] == line:
                 legs[-1]["to"] = b
                 legs[-1]["stops"] += 1
                 legs[-1]["minutes"] += mins
                 legs[-1]["km"] += km
+                legs[-1]["km_official"] += km if exact else 0.0
             else:
                 legs.append({"line": line, "from": a, "to": b, "stops": 1,
                              "minutes": mins, "km": km,
+                             "km_official": km if exact else 0.0,
                              "operator": "徒歩" if line == WALK_LINK_LINE
                              else line_operator.get(line, "")})
         ride = sum(e[3] for e in edges)

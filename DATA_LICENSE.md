@@ -62,7 +62,14 @@ N02-22); the processing is this project's, not the Ministry's.
 
 - `data/spots.json` — 128 hand-curated tier-1 spots (prices, opening hours,
   descriptions in zh/ja/en written and checked for this project).
-- `data/fare_tables.json`, `data/edge_km_overrides.json` — fare bands and
-  official route kilometres transcribed from the operators' published fare
-  tables and station lists (sources are recorded in each file's `_meta`).
+- `data/fare_tables.json` — fare bands transcribed from the operators'
+  published fare tables (sources in the file's `_meta`).
+- `data/edge_km_official.json` — official 営業キロ per network edge, read by
+  `tools/build_official_km.py` from the cumulative-distance column of the
+  station tables in Japanese Wikipedia line articles (the article used for
+  each line is listed in `_meta.sources`). Only the numbers are taken; no
+  article text is copied.
+- `eval/reference/journeys.json` — 70 reference journeys (IC fare, route,
+  minutes) looked up in Yahoo!乗換案内 on 2026-12-14, used only to measure
+  accuracy.
   Fares and distances are facts; the compilation is part of this project.

@@ -52,3 +52,9 @@ def test_coverage_figures_are_quoted_correctly():
     assert (f"全 {_n(c['network_stations'])} 駅のうち **{c['stations_with_tier2_spot']} 駅に"
             f" 1.5 km 以内の Tier 2 スポットがあり、{c['stations_with_10plus_tier2']} 駅は") in README
     assert f"Tier 1 も数えると {c['stations_with_any_spot']} 駅・{c['stations_with_10plus_any']} 駅" in README
+
+
+def test_official_km_coverage_is_quoted_correctly():
+    meta = json.loads((ROOT / "data" / "edge_km_official.json").read_text(encoding="utf-8"))["_meta"]
+    doc = (ROOT / "src" / "fares.py").read_text(encoding="utf-8")
+    assert f"({_n(meta['edges_official'])} of {_n(meta['edges_total'])} edges)" in doc

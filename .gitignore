@@ -4,3 +4,4 @@ __pycache__/
 .env
 web/ui-build/node_modules/
 .cache-osm/
+.cache-wiki/
