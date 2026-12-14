@@ -2,28 +2,57 @@
 
 Source: 国土数値情報 鉄道データ N02-22 (2022), https://nlftp.mlit.go.jp/ksj/
 Method (documented, reproducible):
-- Stations/sections filtered to the Tokyo metropolis bounding box.
-- Each line's station order is recovered from section geometry
-  (sections connect adjacent stations); branched lines keep their
-  longest path.
-- Hop minutes: for the 10 hand-audited lines, timetable-checked values
-  (AUDITED_OVERRIDES) win. For everything else, minutes are computed as
-  a + b * section_km with (a, b) fitted per operator category by least
-  squares against the audited hops.
+- Stations/sections clipped to a greater-Tokyo bounding box (BBOX:
+  lon 138.85-139.98, lat 35.45-35.95); lines leaving the box are cut at
+  its edge (e.g. the Keisei Narita line, Yokohama south of 横浜).
+- Each line's adjacent station pairs are recovered from section geometry
+  (sections connect adjacent stations); branched lines keep every branch.
+- Hop minutes: timetable-checked values win where audited (AUDITED: every
+  hop of 山手線/銀座線/丸ノ内線/半蔵門線/都営浅草線 and part of 日比谷線;
+  PAIR_OVERRIDES: sections of 中央線/総武線/東海道線/東北線/ゆりかもめ).
+  Everything else is dwell + km * 60/cruise with per-category constants
+  (CATEGORY_PARAMS) chosen against the audited hops; the free least-squares
+  fit is printed for reference only (see the comment there for why).
 - Known data quirk: KSJ records physical lines, so JR 山手線 only covers
   the 品川-新宿-田端 arc (the eastern arc is filed under 東北線/東海道線).
   The full Yamanote loop is restored from the audited override.
+- Station identity is the station name, except that same-name stations
+  more than SAME_NAME_SPLIT_KM apart (single-linkage over every line's
+  point) become separate nodes: 赤坂 (Chiyoda line) vs 赤坂 (Fujikyu,
+  Yamanashi), but also 浅草 (Tsukuba Express) vs 浅草 (Ginza/Asakusa/Tobu,
+  ~600 m away). The router links such pairs by a walking edge when they
+  are close enough to walk (see rail_router.SAME_NAME_WALK_KM).
+- data/station_coords.json is written here too: the mean of the station's
+  in-box N02 points, after the split above.
+
+Rebuild (the source is not vendored; it is ~17 MB zipped):
+    curl -LO https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-22/N02-22_GML.zip
+    unzip N02-22_GML.zip 'UTF-8/*' -d n02-22
+    python tools/build_network.py --src n02-22/UTF-8
+
+Output is deterministic (edges and stations are sorted), so a rebuild from
+the same source produces a byte-identical file.
+
+Source: 「国土数値情報（鉄道データ）」（国土交通省）を加工して作成.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import re
 from collections import defaultdict
 from pathlib import Path
 
-SRC = Path("/tmp/n02-22/UTF-8")
-OUT = Path(__file__).resolve().parent.parent / "data" / "rail_network_full.json"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+OUT = DATA_DIR / "rail_network_full.json"
+COORDS_OUT = DATA_DIR / "station_coords.json"
+# Same-name stations whose N02 points are farther apart than this (with no
+# chain of closer points between them) are different stations.
+SAME_NAME_SPLIT_KM = 0.4
+# Tie-break for which same-name cluster keeps the bare name: the one
+# nearer central Tokyo (Tokyo station).
+CITY_CENTRE = (139.7671, 35.6812)
 
 BBOX = (138.85, 35.45, 139.98, 35.95)
 KEEP_RAIL_TYPES = {"11", "12", "14", "15", "16", "21", "23", "24"}
@@ -129,7 +158,20 @@ def category(operator, rail_type):
     return "private"
 
 
+# N02 names some lines only by number. Stripping the number (as done for
+# 東京地下鉄 "2号線日比谷線" etc.) would leave Yokohama's 3号線 (Blue Line)
+# and 4号線 (Green Line) both as "横浜市", and the later one used to
+# overwrite the earlier — silently dropping the whole Blue Line.
+NUMBERED_LINE_NAMES = {
+    ("横浜市", "1号線"): "横浜市営地下鉄ブルーライン",
+    ("横浜市", "3号線"): "横浜市営地下鉄ブルーライン",
+    ("横浜市", "4号線"): "横浜市営地下鉄グリーンライン",
+}
+
+
 def display_name(operator, line):
+    if (operator, line) in NUMBERED_LINE_NAMES:
+        return NUMBERED_LINE_NAMES[(operator, line)]
     line = re.sub(r"^\d+号線", "", line)
     short = OPERATOR_SHORT.get(operator, operator)
     if short in ("ゆりかもめ", "りんかい線"):
@@ -150,13 +192,40 @@ def fit_ab(samples):
     return a, b
 
 
-def main():
-    stations_raw = json.loads((SRC / "N02-22_Station.geojson").read_text(encoding="utf-8"))["features"]
-    sections_raw = json.loads((SRC / "N02-22_RailroadSection.geojson").read_text(encoding="utf-8"))["features"]
+def cluster_points(occ, limit_km):
+    """Single-linkage clusters of (disp, operator, rail_type, pt) tuples."""
+    clusters = []
+    for o in occ:
+        hits = [c for c in clusters if any(haversine_km(o[3], x[3]) <= limit_km for x in c)]
+        merged = [o]
+        for c in hits:
+            merged.extend(c)
+            clusters.remove(c)
+        clusters.append(merged)
+    return clusters
+
+
+def mean_point(pts):
+    return (sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts))
+
+
+def cluster_suffix(cluster):
+    ops = sorted({o[1] for o in cluster})
+    if ops == ["東京都"] and all(o[2] == "21" for o in cluster):
+        return "都電"
+    return OPERATOR_SHORT.get(ops[0], ops[0])
+
+
+def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
+    stations_raw = json.loads((src / "N02-22_Station.geojson").read_text(encoding="utf-8"))["features"]
+    sections_raw = json.loads((src / "N02-22_RailroadSection.geojson").read_text(encoding="utf-8"))["features"]
 
     line_stations = defaultdict(dict)
     line_meta = {}
     station_point = {}
+    # Every in-box point of every station feature, for clustering and
+    # coordinates: sname -> [(display line, operator, rail type, point)]
+    name_points = defaultdict(list)
     for f in stations_raw:
         p = f["properties"]
         if str(p.get("N02_001")) not in KEEP_RAIL_TYPES:
@@ -168,6 +237,8 @@ def main():
         line_stations[key][p["N02_005"]] = pt
         station_point[p["N02_005"]] = pt
         line_meta[key] = {"operator": p["N02_004"], "line": p["N02_003"], "rail_type": str(p.get("N02_001"))}
+        name_points[p["N02_005"]].append(
+            (display_name(p["N02_004"], p["N02_003"]), p["N02_004"], str(p.get("N02_001")), pt))
 
     # Edge extraction by chaining section geometry: sections are split
     # into fragments whose endpoints often sit mid-track, so matching
@@ -295,6 +366,14 @@ def main():
             a, b = tuple(pair)
             edge_km[(a, b)] = km
             edge_km[(b, a)] = km
+        if name in raw_lines:
+            # Two N02 lines share one display name (e.g. Yokohama 1号線 and
+            # 3号線 are both the Blue Line): merge, never overwrite.
+            rl = raw_lines[name]
+            rl["stations"] = sorted(set(rl["stations"]) | set(sts))
+            for k, km in edge_km.items():
+                rl["edge_km"][k] = min(km, rl["edge_km"].get(k, km))
+            continue
         raw_lines[name] = {
             "stations": sorted(sts),
             "edge_km": edge_km,
@@ -334,33 +413,32 @@ def main():
     # Same-name station collisions: station identity is keyed by name,
     # but 赤坂 (Tokyo Metro) and 赤坂 (Fujikyu, Yamanashi) are different
     # places 60 km apart — name-keying chained them into a phantom
-    # 千代田線 -> 大月線 transfer. Cluster each name's points across
-    # lines; clusters beyond the largest get an operator suffix.
-    name_points = defaultdict(list)
-    for key, sts in line_stations.items():
-        meta = line_meta[key]
-        disp = display_name(meta["operator"], meta["line"])
-        for sname, pt in sts.items():
-            name_points[sname].append((disp, meta["operator"], pt))
+    # 千代田線 -> 大月線 transfer. Closer cases matter too: 浅草 on the
+    # Tsukuba Express is a separate station ~600 m from the Ginza/Asakusa/
+    # Tobu 浅草, and 早稲田 on the Arakawa tram is ~700 m from the Tozai
+    # line's. Single-linkage clustering at SAME_NAME_SPLIT_KM keeps real
+    # interchange complexes (新宿, 池袋, 大手町: every point is within
+    # walking range of another) together. The cluster serving the most
+    # lines keeps the bare name (ties: the one nearer central Tokyo); the
+    # others get an operator suffix.
     renames = {}  # (display line, old name) -> new name
+    coords = {}  # final station name -> (lon, lat)
     for sname, occ in name_points.items():
-        pts = [o[2] for o in occ]
-        if max(haversine_km(pts[0], p) for p in pts) <= 3.0:
-            continue
-        # cluster greedily around the first point of each cluster
-        clusters = []
-        for disp, op, pt in occ:
-            for c in clusters:
-                if haversine_km(c[0][2], pt) <= 3.0:
-                    c.append((disp, op, pt))
-                    break
-            else:
-                clusters.append([(disp, op, pt)])
-        clusters.sort(key=len, reverse=True)
+        clusters = cluster_points(occ, SAME_NAME_SPLIT_KM)
+        clusters.sort(key=lambda c: (-len({o[0] for o in c}),
+                                     haversine_km(mean_point([o[3] for o in c]), CITY_CENTRE)))
+        coords[sname] = mean_point([o[3] for o in clusters[0]])
+        used = {sname}
         for cluster in clusters[1:]:
-            suffix = OPERATOR_SHORT.get(cluster[0][1], cluster[0][1])
-            for disp, op, pt in cluster:
-                renames[(disp, sname)] = f"{sname}（{suffix}）"
+            new = f"{sname}（{cluster_suffix(cluster)}）"
+            n = 2
+            while new in used:
+                new = f"{sname}（{cluster_suffix(cluster)}{n}）"
+                n += 1
+            used.add(new)
+            coords[new] = mean_point([o[3] for o in cluster])
+            for disp, _op, _rt, _pt in cluster:
+                renames[(disp, sname)] = new
     if renames:
         print("station name collisions disambiguated:", sorted(set(renames.values())))
         for disp, rl in raw_lines.items():
@@ -450,8 +528,21 @@ def main():
         if set_edge(disp, x, y, m):
             network[disp]["audited"] = True
 
-    OUT.write_text(json.dumps(network, ensure_ascii=False, indent=1), encoding="utf-8")
+    # Deterministic output: edge order used to follow set iteration order
+    # (string hashing is randomised per process), so rebuilds differed.
+    for v in network.values():
+        if not v.get("loop"):  # the Yamanote loop keeps its ring order
+            v["stations"] = sorted(set(v["stations"]))
+        v["edges"] = sorted(([min(e[0], e[1]), max(e[0], e[1])] + e[2:] for e in v["edges"]),
+                            key=lambda e: (e[0], e[1]))
+    network = dict(sorted(network.items()))
+    out.write_text(json.dumps(network, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     total = {s for v in network.values() for s in v["stations"]}
+    missing = sorted(s for s in total if s not in coords)
+    if missing:
+        raise SystemExit(f"no coordinates for: {missing}")
+    station_coords = {s: [round(coords[s][0], 5), round(coords[s][1], 5)] for s in sorted(total)}
+    coords_out.write_text(json.dumps(station_coords, ensure_ascii=False) + "\n", encoding="utf-8")
     print(f"lines: {len(network)}, unique stations: {len(total)}")
     for probe in ["JR山手線", "東京メトロ銀座線", "JR中央線", "JR東北線", "小田急電鉄小田原線"]:
         if probe in network:
@@ -460,4 +551,10 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--src", type=Path, required=True,
+                    help="directory holding N02-22_Station.geojson and N02-22_RailroadSection.geojson (UTF-8)")
+    ap.add_argument("--out", type=Path, default=OUT)
+    ap.add_argument("--coords-out", type=Path, default=COORDS_OUT)
+    args = ap.parse_args()
+    main(args.src, args.out, args.coords_out)
