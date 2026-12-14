@@ -1,0 +1,54 @@
+"""Headline numbers quoted in README / tool docstrings must match the data."""
+import json
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+NETWORK = json.loads((ROOT / "data" / "rail_network_full.json").read_text(encoding="utf-8"))
+EXT = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
+TIER1 = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
+README = (ROOT / "README.md").read_text(encoding="utf-8")
+FARES = json.loads((ROOT / "data" / "fare_tables.json").read_text(encoding="utf-8"))
+
+
+def _n(x: int) -> str:
+    return f"{x:,}"
+
+
+def test_network_counts_are_quoted_correctly():
+    lines = len(NETWORK)
+    stations = len({s for v in NETWORK.values() for s in v["stations"]})
+    assert f"{lines} lines, {_n(stations)} stations" in README
+    assert f"{lines} 路線・{_n(stations)} 駅" in README
+    assert f"{lines} lines / {_n(stations)} stations" in README
+    doc = (ROOT / "src" / "local_server.py").read_text(encoding="utf-8")
+    assert f"({lines} lines, {_n(stations)} stations" in doc
+    # No stale figure left behind anywhere in the README.
+    assert not re.search(r"\b999 駅|999 stations|1,004 駅", README)
+
+
+def test_spot_counts_are_quoted_correctly():
+    assert f"精選 {len(TIER1)} 件" in README
+    assert f"OSM 長尾 {_n(len(EXT))} 件" in README
+    wiki = sum(1 for s in EXT if s.get("desc_source") == "Wikipedia")
+    assert f"{_n(wiki)} 件は Wikipedia" in README
+
+
+def test_operator_count_is_quoted_correctly():
+    priced = [k for k in FARES if k != "_meta"]
+    assert f"対応済み（{len(priced)} 事業者）" in README
+    unpriced = {v["operator"] for v in NETWORK.values()} - set(priced)
+    assert f"運賃表のない {len(unpriced)} 事業者" in README
+    for op in unpriced:
+        assert op in README, op
+
+
+def test_coverage_figures_are_quoted_correctly():
+    import sys
+    sys.path.insert(0, str(ROOT / "tools"))
+    from reassign_spot_stations import coverage
+
+    c = coverage(EXT, TIER1)
+    assert (f"全 {_n(c['network_stations'])} 駅のうち **{c['stations_with_tier2_spot']} 駅に"
+            f" 1.5 km 以内の Tier 2 スポットがあり、{c['stations_with_10plus_tier2']} 駅は") in README
+    assert f"Tier 1 も数えると {c['stations_with_any_spot']} 駅・{c['stations_with_10plus_any']} 駅" in README

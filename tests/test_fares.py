@@ -32,11 +32,28 @@ def test_unpriced_leg_is_reported_not_guessed():
 
 def test_metro_and_toei_anchors():
     r = get_router()
-    # 銀座線 full line: official 14.3 km -> Metro band 12-19 -> IC 252
-    out = r.route("浅草", "渋谷")
-    metro = [l for l in out["legs"] if l["operator"] == "東京地下鉄"]
-    if metro and out["fare"]["fare_ic_jpy"] is not None and len(out["legs"]) == 1:
-        assert out["fare"]["fare_ic_jpy"] == 252, out["fare"]
+    # 銀座線 full line: official 14.3 km -> Metro band 12-19 -> IC 252.
+    # The router's fastest 浅草 -> 渋谷 is 都営浅草線 + 銀座線, so price the
+    # Ginza-only ride directly from the line's own edges (this used to be
+    # an `if` that silently skipped the assertion).
+    import heapq
+    import json
+    net = json.loads((Path(__file__).resolve().parent.parent / "data" / "rail_network_full.json")
+                     .read_text(encoding="utf-8"))
+    adj = {}
+    for a, b, _m, km in net["東京メトロ銀座線"]["edges"]:
+        adj.setdefault(a, []).append((b, km))
+        adj.setdefault(b, []).append((a, km))
+    dist, pq = {"浅草": 0.0}, [(0.0, "浅草")]
+    while pq:
+        d, u = heapq.heappop(pq)
+        for v, km in adj[u]:
+            if d + km < dist.get(v, 1e9):
+                dist[v] = d + km
+                heapq.heappush(pq, (d + km, v))
+    legs = [{"line": "東京メトロ銀座線", "operator": "東京地下鉄", "km": dist["渋谷"],
+             "from": "浅草", "to": "渋谷"}]
+    assert route_fare(legs)["fare_ic_jpy"] == 252, dist["渋谷"]
     # 都営浅草線 浅草->押上: official 2.6 km -> Toei band 1-4 -> IC 178
     out = r.route("浅草", "押上")
     assert out["fare"]["fare_ic_jpy"] == 178, out["fare"]

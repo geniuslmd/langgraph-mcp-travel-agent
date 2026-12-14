@@ -71,7 +71,7 @@ def find_rail_route(from_station: str, to_station: str) -> dict:
     """Find the fastest rail route between two stations in the local network.
 
     Shortest-path search (Dijkstra) over the greater-Tokyo rail network
-    (96 lines, 1,015 stations, built from MLIT N02 open data) with a
+    (95 lines, 1,010 stations, built from MLIT N02 open data) with a
     5-minute penalty per transfer. Times are estimates: timetable-checked
     on audited lines, distance-calibrated elsewhere. Delegates to the
     shared in-process router (src/rail_router.py).

@@ -8,8 +8,8 @@ state machine with verifiable constraints.
                           |---- drop most expensive spot ----|
                           (while over budget)
 
-- Weather-aware: if today's precipitation probability is >= 50%, paid
-  outdoor spots are swapped for indoor ones when available.
+- Weather-aware: if today's precipitation probability (get_weather) is
+  >= 50%, candidates are narrowed to indoor spots when any match.
 - Route-ordered: spots are sequenced by greedy nearest-neighbour over
   real rail-route minutes from the start station (no LLM guessing).
 - Budget-enforced: while the estimated admissions total exceeds the
@@ -19,8 +19,10 @@ state machine with verifiable constraints.
   resumed/inspected by thread id.
 
 The planner is deterministic: it calls the same MCP tools as the chat
-agent, but no LLM decides anything here — every number in the output
-comes from a tool.
+agent for weather, spots and budget, and the same router code as the
+find_rail_route tool (in-process, src/rail_router.py) for travel times and
+fares. No LLM decides anything here — every number comes from a tool or
+the router.
 
 Usage:
     python src/planner.py --start 新宿 --tags 自然 --budget 3000 --people 2

@@ -16,11 +16,11 @@ Usage:
 
     # local LLM (Ollama)
     ollama serve &
-    python src/agent.py --ollama "新宿到浅草坐电车怎么走？"
+    python src/agent.py --ollama "新宿から浅草まで電車でどう行けばいい？"
 
     # any OpenAI-compatible endpoint (set env first)
     export LLM_API_KEY=... LLM_BASE_URL=https://... LLM_MODEL=...
-    python src/agent.py --hosted "东京明天天气怎么样？"
+    python src/agent.py --hosted "東京の明日の天気は？"
 """
 from __future__ import annotations
 

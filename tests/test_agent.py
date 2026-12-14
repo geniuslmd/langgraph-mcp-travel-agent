@@ -127,7 +127,7 @@ def test_rail_route_accuracy_audit():
 
 def test_find_rail_route_prefers_faster_transfer():
     # 新宿 -> 上野: the router must beat the 34-minute Yamanote half-loop
-    # (it finds JR中央線 + 银座线 at ~20 min). Asserting the *property*
+    # (it currently finds JR中央線 + JR東北線 via 神田 at ~21 min). Asserting the *property*
     # (faster than the direct loop), not one hard-coded path.
     tools = {t.name: t for t in run(load_tools())}
     out = run(tools["find_rail_route"].ainvoke({"from_station": "新宿", "to_station": "上野"}))
@@ -189,7 +189,7 @@ def test_planner_respects_budget():
     from planner import build_plan
 
     tools = {t.name: t for t in run(load_tools())}
-    # With the 103-spot library, the first three matches from 上野 cost
+    # With the curated tier-1 library, the first three matches from 上野 cost
     # exactly ¥1500, so no drop is needed — the budget invariant is what
     # matters here, plus the checkpointer round-trip.
     final = run(
