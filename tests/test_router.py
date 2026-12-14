@@ -1,0 +1,47 @@
+"""In-process rail router: result schema, validation, caching, walk links."""
+import sys
+from pathlib import Path
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import rail_router  # noqa: E402
+from rail_router import RailRouter, get_router  # noqa: E402
+
+ROUTE_KEYS = {"from", "to", "legs", "transfers", "ride_minutes", "distance_km",
+              "fare", "total_minutes_approx", "note"}
+
+
+def test_same_station_result_has_the_full_schema():
+    same = get_router().route("上野", "上野")
+    assert set(same) == ROUTE_KEYS
+    assert same["distance_km"] == 0 and same["total_minutes_approx"] == 0
+    assert set(get_router().route("上野", "浅草")) == ROUTE_KEYS
+
+
+@pytest.mark.parametrize("a,b", [("XYZ", "新宿"), ("新宿", "XYZ"), ("XYZ", "XYZ")])
+def test_unknown_station_is_an_error_even_for_same_name(a, b):
+    out = get_router().route(a, b)
+    assert out["error"] == "station not in network: XYZ"
+    assert not get_router().has_station("XYZ") and get_router().has_station("新宿")
+
+
+def test_routes_do_not_reparse_data_files(monkeypatch):
+    router = RailRouter()
+
+    def boom(*_args, **_kwargs):
+        raise AssertionError("data file read during routing")
+
+    monkeypatch.setattr(Path, "read_text", boom)
+    out = router._route_uncached("高尾", "成田空港" if router.has_station("成田空港") else "京成高砂")
+    assert "error" not in out
+
+
+def test_split_same_name_stations_are_linked_by_walking():
+    out = get_router().route("浅草（つくばエクスプレス）", "浅草")
+    assert [leg["line"] for leg in out["legs"]] == [rail_router.WALK_LINK_LINE]
+    assert 8 <= out["total_minutes_approx"] <= 12  # ~600 m on foot
+    # The TX is not a same-station transfer from the Ginza line any more.
+    out = get_router().route("秋葉原", "浅草")
+    assert all("つくば" not in leg["line"] for leg in out["legs"]), out["legs"]
