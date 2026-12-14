@@ -190,23 +190,24 @@
  },
  "JR東海道線": {
   "品川|大井町": 2.4,
+  "品川|川崎": 11.4,
   "品川|新橋": 4.9,
   "品川|西大井": 3.6,
   "品川|高輪ゲートウェイ": 0.9,
   "大井町|大森": 2.2,
   "大森|蒲田": 3.0,
+  "川崎|横浜": 10.6,
   "川崎|蒲田": 3.8,
   "川崎|鶴見": 3.5,
   "新子安|東神奈川": 2.2,
   "新子安|鶴見": 3.1,
+  "新川崎|横浜": 12.2,
   "新川崎|武蔵小杉": 2.7,
-  "新川崎|鶴見": 5.1,
   "新橋|有楽町": 1.1,
   "新橋|浜松町": 1.2,
   "有楽町|東京": 0.8,
   "東神奈川|横浜": 1.8,
   "武蔵小杉|西大井": 6.4,
-  "武蔵小杉|鶴見": 7.8,
   "浜松町|田町": 1.5,
   "浜松町|高輪ゲートウェイ": 2.8,
   "田町|高輪ゲートウェイ": 1.3
@@ -290,7 +291,8 @@
   "新日本橋|東京": 1.2,
   "新日本橋|馬喰町": 1.1,
   "水道橋|飯田橋": 0.9,
-  "浅草橋|秋葉原": 1.1
+  "浅草橋|秋葉原": 1.1,
+  "錦糸町|馬喰町": 2.5
  },
  "JR赤羽線": {
   "十条|板橋": 1.7,
@@ -340,8 +342,8 @@
   "武蔵白石|浜川崎": 1.6
  },
  "_meta": {
-  "edges_official": 1075,
-  "edges_total": 1239,
+  "edges_official": 1077,
+  "edges_total": 1235,
   "note": "Official 営業キロ per network edge, from the cumulative-distance column of the station tables in the listed Japanese Wikipedia line articles (transcriptions of operator-published figures). Built by tools/build_official_km.py; edges not listed keep geometry kilometres.",
   "rejected_implausible": 8,
   "sources": {
@@ -384,6 +386,7 @@
    "JR東海道線": [
     "京浜東北線",
     "常磐快速線",
+    "東海道線 (JR東日本)",
     "横須賀・総武快速線"
    ],
    "JR根岸線": [

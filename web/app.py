@@ -438,6 +438,7 @@ async def route(
     for name in (from_station, to_station):
         if not router.has_station(name):
             return _error_page(lang, s["err_station"], name)
+    from_station, to_station = router.canonical(from_station), router.canonical(to_station)
     out = await _state["tools"]["find_rail_route"].ainvoke(
         {"from_station": from_station, "to_station": to_station}
     )

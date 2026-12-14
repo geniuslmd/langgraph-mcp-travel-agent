@@ -124,6 +124,34 @@ PAIR_OVERRIDES = {
     ("ゆりかもめ", "台場海浜公園", "市場前"): 9, ("ゆりかもめ", "市場前", "新豊洲"): 2,
 }
 YURIKAMOME_NAME = "東京臨海新交通臨海線"
+# N02 records physical track, including freight-only chords; the JR
+# Tokaido-line entry links stations along them as if passenger trains
+# stopped there. Drop those, and add the passenger links N02 lacks.
+DROP_EDGES = {
+    ("JR東海道線", "大井町", "西大井"),      # freight chord, no passenger trains
+    ("JR東海道線", "川崎", "新川崎"),        # freight chord (Shinkansen/freight corridor)
+    ("JR東海道線", "新川崎", "羽沢横浜国大"),  # Sotetsu-JR trains do not stop at 新川崎
+    ("JR東海道線", "羽沢横浜国大", "鶴見"),    # ... nor at 鶴見
+    ("JR東海道線", "新川崎", "鶴見"),        # Yokosuka-line trains pass 鶴見 without stopping
+    ("JR東海道線", "武蔵小杉", "鶴見"),
+    ("東武鉄道伊勢崎線", "押上", "とうきょうスカイツリー"),  # no track: 押上 connects to 曳舟 only
+    # The Sobu rapid tunnel (馬喰町) runs straight to 錦糸町; N02 geometry
+    # snapped it to the local-line stations it passes under.
+    ("JR総武線", "両国", "馬喰町"),
+    ("JR総武線", "浅草橋", "馬喰町"),
+}
+# (line, a, b, minutes): passenger links N02 lacks. Shonan-Shinjuku /
+# Sotetsu-JR trains run 大崎 -> 西大井 on a link N02 files under no
+# passenger line; Yokosuka-line trains run 新川崎 -> 横浜 non-stop.
+EXTRA_EDGES = [
+    ("JR東海道線", "大崎", "西大井", 4),
+    ("JR東海道線", "新川崎", "横浜", 9),
+    # Tokaido-line (rapid track) trains stop only at 新橋/品川/川崎 between
+    # 東京 and 横浜; N02 has only the all-stop Keihin-Tohoku sequence.
+    ("JR東海道線", "品川", "川崎", 9),
+    ("JR東海道線", "川崎", "横浜", 8),
+    ("JR総武線", "馬喰町", "錦糸町", 3),
+]
 # Lines in N02-22 that carry no passengers today; routing over them would
 # send people to a closed line.
 EXCLUDED_LINES = {
@@ -574,6 +602,14 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
         "loop": True,
         "source": "Audited override: KSJ N02 files the eastern arc under 東北線/東海道線; full loop restored from timetable-checked data",
     }
+    for line_name, x, y in DROP_EDGES:
+        network[line_name]["edges"] = [e for e in network[line_name]["edges"]
+                                       if {e[0], e[1]} != {x, y}]
+    for line_name, x, y, m in EXTRA_EDGES:
+        km = round(haversine_km(station_point[x], station_point[y]), 2)
+        network[line_name]["edges"].append([x, y, m, km])
+        if x not in network[line_name]["stations"]:
+            network[line_name]["stations"].append(x)
     # Pair overrides.
     for (line_name, x, y), m in PAIR_OVERRIDES.items():
         disp = "ゆりかもめ" if line_name == "ゆりかもめ" else line_name

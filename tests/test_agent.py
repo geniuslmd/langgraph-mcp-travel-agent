@@ -111,18 +111,19 @@ def test_rail_route_accuracy_audit():
     assert "JR中央線" in lines and 12 <= t <= 16, (t, lines)  # timetable: ~14
     t, _ = total("池袋", "東京")
     assert 13 <= t <= 19, t  # Marunouchi timetable: ~16-17
-    t, _ = total("渋谷", "浅草")
-    assert 29 <= t <= 37, t  # Ginza line timetable: ~31-34
+    t, lines = total("渋谷", "浅草")
+    assert lines == "東京メトロ銀座線" and 29 <= t <= 37, (t, lines)  # Ginza line timetable: ~31-34
     t, _ = total("上野", "浅草")
     assert 5 <= t <= 9, t  # Ginza line timetable: ~6-7
-    # Computed (non-audited) lines price the LOCAL stopping pattern;
-    # tolerances below are the local timetable values, not express.
+    # Computed (non-audited) lines: all-stop hop estimates minus an
+    # approximate express saving (rail_router.EXPRESS_SAVING_MIN). Ranges
+    # span the local and rapid/express timetable values.
     t, lines = total("新宿", "三鷹")
-    assert "中央線" in lines and 16 <= t <= 23, (t, lines)  # local ~21
+    assert lines == "JR中央線" and 14 <= t <= 23, (t, lines)  # rapid ~15-18, local ~21
     t, lines = total("渋谷", "吉祥寺")
-    assert "井の頭線" in lines and 19 <= t <= 26, (t, lines)  # local ~22-23
+    assert lines == "京王電鉄井の頭線" and 15 <= t <= 26, (t, lines)  # express ~17, local ~23
     t, lines = total("新宿", "調布")
-    assert "京王" in lines and 22 <= t <= 30, (t, lines)  # local ~28
+    assert lines == "京王電鉄京王線" and 15 <= t <= 30, (t, lines)  # express ~16-18, local ~28
 
 
 def test_find_rail_route_prefers_faster_transfer():
@@ -173,7 +174,6 @@ def test_weather_live():
     assert "Tokyo" in text and "temp_max_c" in text
 
 
-@pytest.mark.live
 @pytest.mark.live
 def test_plan_walk_live():
     # 浅草寺 -> 东京晴空塔 is roughly 1.5-2 km on real streets.

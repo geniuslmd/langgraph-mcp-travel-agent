@@ -42,9 +42,12 @@ def test_split_same_name_stations_are_linked_by_walking():
     out = get_router().route("浅草（つくばエクスプレス）", "浅草")
     assert [leg["line"] for leg in out["legs"]] == [rail_router.WALK_LINK_LINE]
     assert 8 <= out["total_minutes_approx"] <= 12  # ~600 m on foot
-    # The TX is not a same-station transfer from the Ginza line any more.
-    out = get_router().route("秋葉原", "浅草")
-    assert all("つくば" not in leg["line"] for leg in out["legs"]), out["legs"]
+    # The TX is not a same-station transfer from the Ginza line any more:
+    # a route that rides it to 浅草 must show the walk to the other station.
+    legs = get_router().route("秋葉原", "浅草")["legs"]
+    for i, leg in enumerate(legs):
+        if "つくば" in leg["line"]:
+            assert legs[i + 1]["line"] == rail_router.WALK_LINK_LINE, legs
 
 
 def test_search_spots_parses_the_catalogue_once(monkeypatch):
@@ -66,6 +69,15 @@ def test_every_station_is_reachable():
     # Regression: the bounding box cut the Tobu Ogose line off at both
     # junctions, leaving a 5-station island (~1% of random station pairs
     # had no route at all).
+    # Connectivity over the router's own graph (rail + walking links); a
+    # full route per station would take ~50 ms x 1,000.
     router = get_router()
-    unreachable = [s for s in router.stations if "error" in router.route("新宿", s)]
+    seen, todo = {"新宿"}, ["新宿"]
+    while todo:
+        for nxt, *_ in router._graph[todo.pop()]:
+            if nxt not in seen:
+                seen.add(nxt)
+                todo.append(nxt)
+    unreachable = sorted(set(router.stations) - seen)
     assert not unreachable, unreachable
+    assert "error" not in router.route("新宿", "高麗川")

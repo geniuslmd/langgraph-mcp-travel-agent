@@ -94,9 +94,10 @@ def normalize_request(request: dict) -> dict:
     to sane bounds.
     """
     req = dict(request)
-    start = str(req.get("start_station", "")).strip()
-    if not get_router().has_station(start):
-        raise PlanRequestError(f"station not in network: {start!r}", "station")
+    raw = str(req.get("start_station", "")).strip()
+    start = get_router().canonical(raw)
+    if start is None:
+        raise PlanRequestError(f"station not in network: {raw!r}", "station")
     req["start_station"] = start
     tags = [t for t in (req.get("tags") or []) if isinstance(t, str) and t.strip()]
     if not tags:
