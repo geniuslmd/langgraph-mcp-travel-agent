@@ -31,7 +31,9 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import math
 import os
+import re
 import sys
 from typing import TypedDict
 
@@ -44,9 +46,60 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from rail_router import get_router  # noqa: E402
+from rail_router import _load, get_router  # noqa: E402
 
 RAIN_PRECIP_THRESHOLD = 50
+# Server-side bounds for request values (the web form's min/max attributes
+# are only a hint to the browser).
+PEOPLE_RANGE = (1, 9)
+MAX_SPOTS_RANGE = (1, 6)
+BUDGET_RANGE = (0, 1_000_000)
+_HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+
+
+class PlanRequestError(ValueError):
+    """A plan request that cannot be planned (unknown station, bad time)."""
+
+
+def _clamp(value, lo: int, hi: int, default: int) -> int:
+    try:
+        v = int(value)
+    except (TypeError, ValueError):
+        return default
+    return max(lo, min(hi, v))
+
+
+def parse_start_time(value: str | None) -> int:
+    """'09:30' -> 570 minutes after midnight; PlanRequestError otherwise."""
+    m = _HHMM.match((value or "").strip())
+    if not m:
+        raise PlanRequestError(f"start time must be HH:MM (00:00-23:59), got {value!r}")
+    return int(m.group(1)) * 60 + int(m.group(2))
+
+
+def normalize_request(request: dict) -> dict:
+    """Validate and clamp a plan request; raises PlanRequestError.
+
+    Unknown stations and malformed times are errors (planning would
+    otherwise silently drop every spot, or crash); numbers are clamped
+    to sane bounds.
+    """
+    req = dict(request)
+    start = str(req.get("start_station", "")).strip()
+    if not get_router().has_station(start):
+        raise PlanRequestError(f"station not in network: {start!r}")
+    req["start_station"] = start
+    tags = [t for t in (req.get("tags") or []) if isinstance(t, str) and t.strip()]
+    if not tags:
+        raise PlanRequestError("at least one interest tag is required")
+    req["tags"] = tags
+    req["people"] = _clamp(req.get("people", 1), *PEOPLE_RANGE, default=1)
+    req["max_spots"] = _clamp(req.get("max_spots", 3), *MAX_SPOTS_RANGE, default=3)
+    req["budget_jpy"] = _clamp(req.get("budget_jpy", 3000), *BUDGET_RANGE, default=3000)
+    if "start_time" in req:
+        minutes = parse_start_time(req["start_time"])
+        req["start_time"] = f"{minutes // 60:02d}:{minutes % 60:02d}"
+    return req
 
 
 class PlanState(TypedDict, total=False):
@@ -72,23 +125,38 @@ def _payload(out) -> dict:
 
 
 async def build_plan(tools: dict, request: dict) -> dict:
-    """Run the planning graph once and return the final state."""
+    """Run the planning graph once and return the final state.
+
+    Raises PlanRequestError for a request that cannot be planned.
+    """
+    request = normalize_request(request)
 
     async def fetch_weather(state: PlanState) -> PlanState:
         if state.get("assume_rain") is not None:
             rainy = bool(state["assume_rain"])
             return {"rainy": rainy, "weather_note": f"rain assumption forced by caller: rainy={rainy}"}
-        out = await tools["get_weather"].ainvoke({"city": "Tokyo", "days": 1})
-        payload = _payload(out)
-        if "error" in payload:
-            return {"rainy": False, "weather_note": f"weather unavailable ({payload['error']}); assuming no rain"}
+        # Contract: live_server.get_weather returns
+        # {"forecast": [{"date", "temp_max_c", "temp_min_c", "precip_prob_max_pct"}]}
+        # or {"error": ...}. The forecast is best-effort: any failure means
+        # "assume no rain", never a failed plan.
+        try:
+            out = await tools["get_weather"].ainvoke({"city": "Tokyo", "days": 1})
+            payload = _payload(out)
+        except Exception as exc:  # noqa: BLE001 — network/tool failure
+            return {"rainy": False, "weather_note": f"weather unavailable ({type(exc).__name__}); assuming no rain"}
+        if "error" in payload or not payload.get("forecast"):
+            reason = payload.get("error", "empty forecast")
+            return {"rainy": False, "weather_note": f"weather unavailable ({reason}); assuming no rain"}
         today = payload["forecast"][0]
-        rainy = today["precipitation_probability_max"] >= RAIN_PRECIP_THRESHOLD
+        precip = today.get("precip_prob_max_pct")
+        if precip is None:
+            return {"rainy": False,
+                    "weather_note": f"{today.get('date', '?')}: no precipitation forecast; assuming no rain"}
+        rainy = precip >= RAIN_PRECIP_THRESHOLD
         return {
             "rainy": rainy,
             "weather_note": (
-                f"{today['date']}: {today['condition']}, precip "
-                f"{today['precipitation_probability_max']}% -> {'rain mode' if rainy else 'normal mode'}"
+                f"{today.get('date', '?')}: precip {precip}% -> {'rain mode' if rainy else 'normal mode'}"
             ),
         }
 
@@ -113,31 +181,22 @@ async def build_plan(tools: dict, request: dict) -> dict:
         # nearest few dozen — rank by straight-line distance from the start
         # station and cap before any Dijkstra work happens.
         if len(candidates) > 40:
-            import math as _math
-            from pathlib import Path as _Path
-            coords = json.loads((_Path(__file__).resolve().parent.parent
-                                 / "data" / "station_coords.json").read_text(encoding="utf-8"))
+            coords = _load("station_coords.json")
             start = coords.get(state["start_station"])
             if start:
                 slon, slat = start[0], start[1]
                 def _dist(s: dict) -> float:
                     if "lat" not in s:
                         return 1e18
-                    return _math.hypot((s["lat"] - slat) * 111.0,
-                                       (s["lon"] - slon) * 91.0)
+                    return math.hypot((s["lat"] - slat) * 111.0,
+                                      (s["lon"] - slon) * 91.0)
                 tier1 = [s for s in candidates if s.get("tier") != 2]
                 tier2 = sorted((s for s in candidates if s.get("tier") == 2),
                                key=_dist)[:40]
                 candidates = tier1 + tier2
         return {"candidates": candidates}
 
-    async def _route_minutes(a: str, b: str) -> float:
-        if a == b:
-            return 0.0
-        payload = get_router().route(a, b)
-        return float(payload.get("total_minutes_approx", 9999))
-
-    async def order_route(state: PlanState) -> PlanState:
+    def _order_sync(state: PlanState) -> PlanState:
         remaining = list(state["candidates"])
         selected: list[dict] = []
         legs: list[dict] = []
@@ -170,6 +229,11 @@ async def build_plan(tools: dict, request: dict) -> dict:
             current = best["station"]
             remaining.remove(best)
         return {"selected": selected, "legs": legs}
+
+    async def order_route(state: PlanState) -> PlanState:
+        # Dozens of Dijkstra runs: CPU-bound, so keep them off the event
+        # loop (the web app serves other requests meanwhile).
+        return await asyncio.to_thread(_order_sync, state)
 
     async def budget_check(state: PlanState) -> PlanState:
         items = [
@@ -258,7 +322,10 @@ async def _main() -> None:
         "assume_rain": True if args.assume_rain else None,
         "thread_id": "cli-plan",
     }
-    final = await build_plan(tools, request)
+    try:
+        final = await build_plan(tools, request)
+    except PlanRequestError as exc:
+        raise SystemExit(f"error: {exc}")
     print(final["itinerary"])
     snapshot = final["_app"].get_state(final["_config"])
     print(f"\n[checkpointer] state persisted for thread 'cli-plan': {len(snapshot.values.get('selected', []))} spots in final state")
@@ -270,13 +337,23 @@ if __name__ == "__main__":
 
 # ---------- schedule layer (phase 2): opening hours as hard constraints ----------
 
-def _parse_hours(hours: str) -> tuple[int, int]:
-    """'9:30-17:30' -> (570, 1050) minutes after midnight. '0:00-24:00' -> (0, 1440)."""
-    start, end = hours.split("-")
-    def to_min(t: str) -> int:
-        h, m = t.strip().split(":")
-        return int(h) * 60 + int(m)
-    return to_min(start), to_min(end)
+_HOURS = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
+
+
+def _parse_hours(hours: str) -> tuple[int, int] | None:
+    """'9:30-17:30' -> (570, 1050) minutes after midnight. '0:00-24:00' -> (0, 1440).
+
+    Returns None for anything else (unknown or free-text hours), so callers
+    can leave the spot out instead of crashing on it.
+    """
+    m = _HOURS.match(hours or "")
+    if not m:
+        return None
+    h1, m1, h2, m2 = (int(x) for x in m.groups())
+    start, end = h1 * 60 + m1, h2 * 60 + m2
+    if m1 > 59 or m2 > 59 or end > 24 * 60 or start >= end:
+        return None
+    return start, end
 
 
 def _fmt(minutes: int) -> str:
@@ -291,19 +368,20 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
     reported. Travel minutes come from find_rail_route; stay durations from
     the spot data. Fully deterministic — no LLM touches the schedule.
     """
+    request = normalize_request(dict({"start_time": "09:30"}, **request))
     final = await build_plan(tools, request)
     router = get_router()
-    clock = _parse_hours(request.get("start_time", "09:30") + "-23:59")[0] \
-        if ":" in request.get("start_time", "09:30") else 570
-    if isinstance(request.get("start_time"), str) and "-" not in request["start_time"]:
-        h, m = request["start_time"].split(":")
-        clock = int(h) * 60 + int(m)
+    clock = parse_start_time(request["start_time"])
 
     timeline, dropped_late, prev_station = [], [], request["start_station"]
     total_travel = 0
     fare_total, fare_complete = 0, True
     for spot in final["selected"]:
-        payload = router.route(prev_station, spot["station"])
+        hours = _parse_hours(spot.get("hours", ""))
+        if hours is None:
+            dropped_late.append({"name": spot["name"], "reason": f"opening hours unknown ({spot.get('hours')!r})"})
+            continue
+        payload = await asyncio.to_thread(router.route, prev_station, spot["station"])
         if "error" in payload:
             dropped_late.append({"name": spot["name"], "reason": "route lookup failed"})
             continue
@@ -315,7 +393,7 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             fare_complete = False
         travel = int(round(float(payload["total_minutes_approx"])))
         arrive = clock + travel
-        open_min, close_min = _parse_hours(spot["hours"])
+        open_min, close_min = hours
         start_visit = max(arrive, open_min)
         end_visit = start_visit + int(spot.get("stay_min", 60))
         if end_visit > close_min:
