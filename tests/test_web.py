@@ -127,3 +127,15 @@ def test_same_station_route_and_security_headers(client):
     assert r.status_code == 200
     assert "script-src 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
+
+
+def test_wikipedia_descriptions_are_attributed(client, monkeypatch):
+    spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
+            "area": "上野", "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
+            "desc_zh": "", "desc_ja": "説明文", "desc_en": "", "desc_source": "Wikipedia",
+            "desc_url": "https://ja.wikipedia.org/wiki/%E6%9F%90"}
+    monkeypatch.setattr(local_server, "search_spots", lambda tag="", area="": {"count": 1, "spots": [spot]})
+    web_app._state["tools"]["search_spots"] = FnTool(local_server.search_spots)
+    r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
+    assert "https://ja.wikipedia.org/wiki/%E6%9F%90" in r.text and "CC BY-SA 4.0" in r.text
+    assert "OpenStreetMap" in r.text and "国土数値情報" in r.text

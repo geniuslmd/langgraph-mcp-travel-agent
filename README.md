@@ -111,4 +111,13 @@ pytest -q
 
 ## ライセンス
 
-MIT
+- **コード**: MIT（`LICENSE`）。
+- **データ**: MIT の対象外。詳細と出典表記は [`DATA_LICENSE.md`](DATA_LICENSE.md)。
+  - `data/spots_extended.json`: © OpenStreetMap contributors、**ODbL 1.0**（派生データベース）。
+    うち Wikipedia 由来の紹介文（`desc_source: "Wikipedia"`）は **CC BY-SA 4.0**、記事 URL を各エントリの `desc_url` に記録。
+  - `data/rail_network_full.json` / `data/station_coords.json`: 「国土数値情報（鉄道データ）」（国土交通省）を加工して作成。
+  - Web UI は全ページに上記の出典を表示し、Wikipedia 由来の紹介文には記事へのリンクを付けています。
+
+Code is MIT; the OSM-derived spot database is ODbL, Wikipedia-derived
+descriptions are CC BY-SA 4.0 with per-entry article links, and the rail
+network is processed from MLIT open data — see `DATA_LICENSE.md`.

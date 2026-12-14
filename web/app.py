@@ -53,6 +53,22 @@ def esc(value) -> str:
     return html.escape(str(value), quote=True)
 
 
+# Data attribution shown on every page (see DATA_LICENSE.md).
+ATTRIBUTION = (
+    "Spots © <a class='underline' href='https://www.openstreetmap.org/copyright'>OpenStreetMap"
+    " contributors</a> (ODbL) · Descriptions marked Wikipedia: CC BY-SA 4.0 · "
+    "Rail: 「国土数値情報（鉄道データ）」（国土交通省）を加工して作成"
+)
+
+
+def _wiki_credit(t: dict) -> str:
+    url = t.get("desc_url", "")
+    if t.get("desc_source") != "Wikipedia" or not url.startswith("https://"):
+        return ""
+    return (f" <a class='underline' href='{esc(url)}'>Wikipedia</a>"
+            " (CC BY-SA 4.0)")
+
+
 @app.middleware("http")
 async def _security_headers(request: Request, call_next):
     resp = await call_next(request)
@@ -218,6 +234,7 @@ def _chrome(lang: str, body: str, status_code: int = 200) -> HTMLResponse:
     <nav class="flex items-center gap-1 bg-white/70 rounded-full p-1 ring-1 ring-black/5">{links}</nav>
   </header>
   {body}
+  <footer class="mt-8 text-[11.5px] leading-relaxed text-neutral-500 px-1">{ATTRIBUTION}</footer>
 </div>
 </body></html>"""
     resp = HTMLResponse(page, status_code=status_code)
@@ -376,7 +393,7 @@ async def plan(
     {move}
     <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
       <div class="text-[17px] font-semibold leading-snug">{esc(t[name_key])}</div>
-      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{esc(t[desc_key])}</p>
+      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{esc(t[desc_key])}{_wiki_credit(t) if t[desc_key] else ""}</p>
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-3">
         <span class="text-[13px] text-neutral-600 tabular-nums">{esc(s['visit'])} {esc(t['visit'])}</span>
         {cost}{wait}

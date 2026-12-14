@@ -1,0 +1,68 @@
+# Data licences and attribution / データのライセンスと出典
+
+The MIT licence in `LICENSE` covers the **source code** of this repository
+(and the hand-written project data listed under "Project data" below). It
+does **not** cover the third-party data below, which stays under its own
+terms. If you redistribute these files, keep the notices.
+
+本リポジトリの MIT ライセンス（`LICENSE`）はソースコード（と下記「プロジェクト独自データ」）
+にのみ適用されます。以下の第三者由来データはそれぞれの条件に従います。
+
+## OpenStreetMap — `data/spots_extended.json` (ODbL 1.0)
+
+The tier-2 spot catalogue is derived from OpenStreetMap data (Geofabrik
+Kanto extract, built by `tools/build_spots_pbf.py`; Overpass variant
+`tools/build_spots_osm.py`; station re-assignment by
+`tools/reassign_spot_stations.py`).
+
+- © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+- This file is a derived database and is made available under the
+  **Open Database License (ODbL) 1.0**: https://opendatacommons.org/licenses/odbl/1-0/
+- If you publicly use an adapted version of this database, you must also
+  offer it under the ODbL.
+- Changes made here: POIs filtered by category and a quality gate, assigned
+  to the nearest station of this project's rail network within 1.5 km,
+  de-duplicated, and tagged with this project's tag vocabulary.
+
+The web UI shows the OSM attribution on every page.
+
+## Wikipedia — `desc_*` fields with `"desc_source": "Wikipedia"` (CC BY-SA 4.0)
+
+2,319 entries of `data/spots_extended.json` carry a description taken from
+the opening of a Wikipedia article (via the REST summary API,
+`tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
+under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/
+
+- Attribution is per entry: `desc_url` is the article URL (its history
+  page lists the authors); `wiki` holds the language edition and title.
+- Modification: the summary is truncated to at most 140 characters.
+- These text fields remain CC BY-SA 4.0 inside the ODbL database; if you
+  reuse them, keep the article link and the licence.
+
+The web UI links "Wikipedia (CC BY-SA 4.0)" to the article next to any
+such description it shows.
+
+## 国土数値情報（鉄道データ） — `data/rail_network_full.json`, `data/station_coords.json`
+
+「国土数値情報（鉄道データ）」（国土交通省）
+（https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2022.html ，N02-22）を加工して作成
+
+- 利用条件: 国土数値情報ダウンロードサイト コンテンツ利用規約
+  （https://nlftp.mlit.go.jp/ksj/other/agreement_01.html ；政府標準利用規約
+  第 2.0 版準拠、CC BY 4.0 と互換）。
+- 主な加工内容（`tools/build_network.py`）: 首都圏の矩形範囲で切り出し、区間ジオメトリから
+  隣接駅と駅間距離を復元、離れた同名駅の分離、駅座標の平均化、所要時間の推定と時刻表照合値
+  での上書き、山手線の環状運転の復元。
+- これらのファイルは本プロジェクトが加工したものであり、国土交通省が作成したものではありません。
+
+Processed from MLIT's National Land Numerical Information (railway data,
+N02-22); the processing is this project's, not the Ministry's.
+
+## Project data (MIT, with the code)
+
+- `data/spots.json` — 128 hand-curated tier-1 spots (prices, opening hours,
+  descriptions in zh/ja/en written and checked for this project).
+- `data/fare_tables.json`, `data/edge_km_overrides.json` — fare bands and
+  official route kilometres transcribed from the operators' published fare
+  tables and station lists (sources are recorded in each file's `_meta`).
+  Fares and distances are facts; the compilation is part of this project.

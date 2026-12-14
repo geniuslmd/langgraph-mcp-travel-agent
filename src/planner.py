@@ -413,6 +413,7 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "name_en": spot.get("name_en", spot["name"]),
             "desc_zh": spot.get("desc_zh", ""), "desc_ja": spot.get("desc_ja", ""),
             "desc_en": spot.get("desc_en", ""),
+            "desc_source": spot.get("desc_source", ""), "desc_url": spot.get("desc_url", ""),
             "station": spot["station"],
             "travel_min": travel, "arrive": _fmt(arrive),
             "wait_min": start_visit - arrive,

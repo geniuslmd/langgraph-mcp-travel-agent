@@ -39,3 +39,13 @@ def test_tier1_hours_are_machine_readable():
     bad = [(s["name"], s["hours"]) for s in tier1
            if not re.fullmatch(r"\d{1,2}:\d{2}-\d{1,2}:\d{2}", s["hours"])]
     assert not bad, bad
+
+
+def test_wikipedia_descriptions_carry_their_article_url():
+    # CC BY-SA attribution needs the article, not just "Wikipedia".
+    from urllib.parse import unquote
+    wiki = [s for s in EXT if s.get("desc_source") == "Wikipedia"]
+    assert wiki
+    for s in wiki:
+        lang, title = s["wiki"].split(":", 1)
+        assert unquote(s["desc_url"]) == f"https://{lang}.wikipedia.org/wiki/{title.strip().replace(' ', '_')}"
