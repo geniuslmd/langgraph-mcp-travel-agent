@@ -60,6 +60,10 @@ def band_fare(operator: str, km: float, line: str = "") -> int | None:
     if only and line not in only:
         return None
     km = km * GEOMETRY_CALIBRATION.get(operator, 1.0)
+    # Each table's top band reaches the operator's longest journey inside
+    # the (clipped) network, so a distance past it can only be calibration
+    # overshoot (e.g. Hamamatsucho-Haneda T2: 16.0 km x 1.12 > 17.8 km,
+    # the whole Monorail line) and takes the top band.
     if entry.get("exact_km"):
         # Fractional band edges (Tokyo Monorail's 0.5 km zones): compare
         # the calibrated distance directly instead of rounding up.
@@ -74,6 +78,17 @@ def band_fare(operator: str, km: float, line: str = "") -> int | None:
     return entry["bands"][-1][1]
 
 
+def _fare_rule(operator: str, line: str) -> str:
+    """How one line is priced: "band" (operator table), "flat", or "none"."""
+    entry = _load_tables().get(operator) or {}
+    if line in (entry.get("flat_by_line") or {}):
+        return "flat"
+    only = entry.get("lines_only")
+    if not entry or (only and line not in only):
+        return "none"
+    return "band"
+
+
 def route_fare(legs: list[dict]) -> dict:
     """Price a routed itinerary leg by leg.
 
@@ -84,58 +99,81 @@ def route_fare(legs: list[dict]) -> dict:
     # across that operator's lines, not per line segment — merge directly
     # consecutive same-operator legs before pricing. (Found via Seibu:
     # Shinjuku-line + Haijima-line priced separately gave 646 instead of
-    # the correct through fare 521.)
+    # the correct through fare 521.) Only lines priced by the operator's
+    # band table merge: a flat-fare line (Tokyu Setagaya line) or a line
+    # outside the table (Toei Arakawa tram, Keisei Narita Airport line) is
+    # always its own unit, so its rule is applied to it and not to
+    # whichever line happens to come first in the unit.
     units: list[dict] = []
     for leg in legs:
         op = leg.get("operator", "")
+        line = leg.get("line", "")
         if op in ("", "徒歩"):
-            units.append({"operator": "", "line": leg.get("line", ""), "km": 0.0})
+            units.append({"operator": "", "line": line, "km": 0.0, "rule": "walk"})
             continue
-        if units and units[-1].get("operator") == op:
-            units[-1]["km"] += float(leg.get("km", 0))
-            units[-1]["line"] += "+" + leg.get("line", "")
-            units[-1]["to"] = leg.get("to", units[-1].get("to", ""))
+        rule = _fare_rule(op, line)
+        prev = units[-1] if units else None
+        if prev and prev["operator"] == op and rule == "band" and prev["rule"] == "band":
+            prev["km"] += float(leg.get("km", 0))
+            prev["line"] += "+" + line
+            prev["to"] = leg.get("to", prev.get("to", ""))
         else:
-            units.append({"operator": op, "line": leg.get("line", ""),
+            units.append({"operator": op, "line": line, "rule": rule,
                           "km": float(leg.get("km", 0)),
                           "from": leg.get("from", ""), "to": leg.get("to", "")})
     total = 0
     priced: list[str] = []
     unpriced: list[str] = []
-    ops_priced: set[str] = set()
-    for leg in units:
-        op = leg.get("operator", "")
-        if op in ("", "徒歩"):
+    for unit in units:
+        op = unit["operator"]
+        if unit["rule"] == "walk":
+            unit["fare"] = 0
             continue
-        first_line = leg["line"].split("+")[0]
         entry = _load_tables().get(op) or {}
-        pair = (entry.get("pair_fares") or {})
-        fare = pair.get(f"{leg.get('from', '')}|{leg.get('to', '')}")
-        if fare is None:
-            fare = pair.get(f"{leg.get('to', '')}|{leg.get('from', '')}")
-        if fare is None:
-            fare = band_fare(op, float(leg.get("km", 0)), first_line)
-        if fare is not None:
+        fare = None
+        if unit["rule"] == "flat":
+            fare = int(entry["flat_by_line"][unit["line"]])
+        elif unit["rule"] == "band":
+            pair = entry.get("pair_fares") or {}
+            fare = pair.get(f"{unit.get('from', '')}|{unit.get('to', '')}")
+            if fare is None:
+                fare = pair.get(f"{unit.get('to', '')}|{unit.get('from', '')}")
+            if fare is None:
+                fare = band_fare(op, unit["km"], unit["line"].split("+")[0])
             sur = entry.get("airport_surcharge")
-            if sur and sur["line_contains"] in leg["line"] and (
-                    leg.get("from", "").startswith(sur["station_prefix"])
-                    or leg.get("to", "").startswith(sur["station_prefix"])):
+            if fare is not None and sur and sur["line_contains"] in unit["line"] and (
+                    unit.get("from", "").startswith(sur["station_prefix"])
+                    or unit.get("to", "").startswith(sur["station_prefix"])):
                 fare += int(sur["amount"])
+        unit["fare"] = fare
         if fare is None:
-            unpriced.append(leg["line"])
+            unpriced.append(unit["line"])
         else:
             total += fare
-            priced.append(leg["line"])
-            ops_priced.add(op)
-    # Official through-ticketing rule: a journey combining Tokyo Metro
-    # and Toei subway legs gets JPY 70 off the combined IC fare.
+            priced.append(unit["line"])
+    # Official through-ticketing rule: transferring between Tokyo Metro and
+    # a Toei subway line gets JPY 70 off the combined IC fare. It needs a
+    # direct transfer — the two priced units adjacent, at most a station
+    # walking link between them — not merely both operators somewhere in
+    # the journey (三田線 -> JR -> 南北線 is not a Metro-Toei transfer).
     discount = 0
-    if priced and "東京地下鉄" in ops_priced and "東京都" in ops_priced:
-        discount = METRO_TOEI_DISCOUNT_JPY
-        total -= discount
+    for i in range(len(units) - 1):
+        a = units[i]
+        j = i + 1
+        if units[j]["rule"] == "walk" and j + 1 < len(units):
+            j += 1
+        b = units[j]
+        ops = {a["operator"], b["operator"]}
+        if (ops == {"東京地下鉄", "東京都"} and a["rule"] == b["rule"] == "band"
+                and a["fare"] is not None and b["fare"] is not None):
+            discount = METRO_TOEI_DISCOUNT_JPY
+            break
+    total -= discount
     return {
         "transfer_discount_jpy": discount,
-        "fare_ic_jpy": total if priced else None,
+        # None only when something needed a price and nothing could be
+        # priced; a walk-only or empty journey costs 0.
+        "fare_ic_jpy": total if (priced or not unpriced) else None,
         "priced_legs": priced,
         "unpriced_legs": unpriced,
         "complete": not unpriced,

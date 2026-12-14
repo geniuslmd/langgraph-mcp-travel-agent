@@ -71,6 +71,8 @@ def test_tokyu_anchors_and_flat_lines():
         out = r.route(a, b)
         assert out["fare"]["fare_ic_jpy"] == expected, (a, b, out["fare"], out["distance_km"])
     assert band_fare("東急電鉄", 3.0, "東急電鉄世田谷線") == 160
+
+
 def test_odakyu_anchors():
     r = get_router()
     # Official cumulative km: Machida 30.8, Sagami-Ono 32.3 (band 30-33 -> 387);
@@ -119,9 +121,66 @@ def test_small_operator_anchors():
         assert out["fare"]["fare_ic_jpy"] == expected, (a, b, out["fare"], out["distance_km"])
 
 
-def test_yokohama_subway_table_level():
-    # Table-level check only: the rail network is missing several Blue
-    # Line stations (Nakagawa and the whole southern half), so no
-    # router anchor is claimed for this operator.
-    # Centre-Kita - Shin-Yokohama official 7.4 km -> band <=11 -> 272
+def test_yokohama_subway_anchor():
+    # Centre-Kita - Shin-Yokohama official 7.4 km -> band 7-11 -> 272.
+    # (The Blue Line used to be missing from the network entirely: its
+    # N02 name collided with the Green Line's.)
     assert band_fare("横浜市", 5.9) == 272
+    out = get_router().route("センター北", "新横浜")
+    assert [l["line"] for l in out["legs"]] == ["横浜市営地下鉄ブルーライン"]
+    assert out["fare"]["fare_ic_jpy"] == 272, out["fare"]
+
+
+# ---------- per-line fare rules inside merged same-operator units ----------
+
+def _leg(line, operator, km, a="A", b="B"):
+    return {"line": line, "operator": operator, "km": km, "from": a, "to": b}
+
+
+def test_flat_line_is_priced_on_its_own_not_as_the_whole_unit():
+    # 世田谷線 (flat 160) + 田園都市線 used to be priced as one flat 160.
+    legs = [_leg("東急電鉄世田谷線", "東急電鉄", 1.0, "松陰神社前", "三軒茶屋"),
+            _leg("東急電鉄田園都市線", "東急電鉄", 2.9, "三軒茶屋", "渋谷")]
+    f = route_fare(legs)
+    assert f["fare_ic_jpy"] == 160 + band_fare("東急電鉄", 2.9) and f["complete"]
+    out = get_router().route("松陰神社前", "渋谷")
+    assert out["fare"]["fare_ic_jpy"] > 160, out["fare"]
+
+
+def test_line_outside_the_table_is_unpriced_in_either_order():
+    main = _leg("京成電鉄本線", "京成電鉄", 10.0)
+    narita = _leg("京成電鉄成田空港線", "京成電鉄", 7.0)
+    for legs in ([main, narita], [narita, main]):
+        f = route_fare(legs)
+        assert f["complete"] is False, legs
+        assert f["unpriced_legs"] == ["京成電鉄成田空港線"]
+        assert f["fare_ic_jpy"] == band_fare("京成電鉄", 10.0, "京成電鉄本線")
+
+
+def test_toei_tram_is_not_band_priced_with_the_subway():
+    f = route_fare([_leg("都営新宿線", "東京都", 3.0), _leg("都営荒川線", "東京都", 10.0)])
+    assert f["unpriced_legs"] == ["都営荒川線"] and f["complete"] is False
+    assert f["fare_ic_jpy"] == band_fare("東京都", 3.0, "都営新宿線")
+
+
+def test_metro_toei_discount_needs_a_direct_transfer():
+    metro = _leg("東京メトロ南北線", "東京地下鉄", 2.0)
+    toei = _leg("都営三田線", "東京都", 1.0)
+    jr = _leg("JR山手線", "東日本旅客鉄道", 0.8)
+    walk = {"line": "徒歩連絡", "operator": "徒歩", "km": 0.2}
+    assert route_fare([toei, jr, metro])["transfer_discount_jpy"] == 0
+    assert route_fare([toei, metro])["transfer_discount_jpy"] == 70
+    assert route_fare([toei, walk, metro])["transfer_discount_jpy"] == 70
+    # Real route: 三田線 -> JR -> 南北線 used to get the discount.
+    out = get_router().route("西巣鴨", "王子")
+    ops = [l["operator"] for l in out["legs"]]
+    if "東日本旅客鉄道" in ops:
+        assert out["fare"]["transfer_discount_jpy"] == 0, out["legs"]
+
+
+def test_walk_only_and_empty_journeys_cost_zero():
+    assert route_fare([])["fare_ic_jpy"] == 0
+    walk = {"line": "徒歩連絡", "operator": "徒歩", "km": 0.6}
+    f = route_fare([walk])
+    assert f["fare_ic_jpy"] == 0 and f["complete"] is True
+
