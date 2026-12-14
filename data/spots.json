@@ -44,7 +44,7 @@
  {
   "area": "原宿",
   "cost_jpy": 0,
-  "hours": "日出-日落",
+  "hours": "6:40-16:00",
   "name": "明治神宫",
   "note": "市中心的森林神社，适合慢节奏散步。",
   "station": "原宿",
@@ -60,7 +60,8 @@
   "name_en": "Meiji Jingu Shrine",
   "desc_zh": "市中心的森林神域，初诣人数日本第一。",
   "desc_ja": "都心の森に鎮座する神域。初詣の参拝者数は日本一。",
-  "desc_en": "A forested shrine precinct in the city center; Japan's busiest New Year shrine."
+  "desc_en": "A forested shrine precinct in the city center; Japan's busiest New Year shrine.",
+  "hours_note": "Gates open at sunrise and close at sunset, varying by month (about 5:00-18:30 in summer, 6:40-16:00 in December). 6:40-16:00 is the window open in every month, so the timed planner never schedules a visit outside opening hours."
  },
  {
   "area": "押上",
@@ -170,7 +171,7 @@
  {
   "area": "原宿",
   "cost_jpy": 0,
-  "hours": "全天",
+  "hours": "0:00-24:00",
   "name": "代代木公园",
   "note": "面积大、草坪多，周末常有市集和街头表演。",
   "station": "原宿",
@@ -186,7 +187,8 @@
   "name_en": "Yoyogi Park",
   "desc_zh": "涩谷旁的大草坪公园，周末活动多。",
   "desc_ja": "大きな芝生広場。週末は大道芸やピクニックで賑わう。",
-  "desc_en": "A big lawn park by Shibuya, lively with weekend events."
+  "desc_en": "A big lawn park by Shibuya, lively with weekend events.",
+  "hours_note": "Always open (常時開園, Tokyo Metropolitan Park Association)."
  },
  {
   "area": "丸之内",
