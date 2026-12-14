@@ -26,7 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import osmium  # noqa: E402
 
-from build_spots_osm import BBOX, categorise, haversine_m  # noqa: E402
+from build_spots_osm import BBOX, categorise, haversine_m, load_stations, nearest_station  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 PBF = ROOT / ".cache-osm" / "kanto-latest.osm.pbf"
@@ -39,9 +39,7 @@ def in_bbox(lat: float, lon: float) -> bool:
 def main() -> None:
     if not PBF.exists():
         raise SystemExit(f"missing {PBF} — download the Kanto extract first")
-    coords = json.loads((ROOT / "data" / "station_coords.json").read_text(encoding="utf-8"))
-    stations = {k: (v[1], v[0]) for k, v in coords.items()
-                if BBOX[1] <= v[0] <= BBOX[3] and BBOX[0] <= v[1] <= BBOX[2]}
+    stations = load_stations()
     curated = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
 
     raw: list[tuple[dict, float, float]] = []
@@ -102,11 +100,7 @@ def main() -> None:
                    for ch in name_ja):
             dropped_quality += 1
             continue
-        best, best_d = None, 1500.0
-        for st, (slat, slon) in stations.items():
-            d = haversine_m(lat, lon, slat, slon)
-            if d < best_d:
-                best, best_d = st, d
+        best, best_d = nearest_station(lat, lon, stations)
         if best is None:
             continue
         key = (name_ja, best)

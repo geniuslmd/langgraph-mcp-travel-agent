@@ -118,11 +118,31 @@ def haversine_m(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return 12742 * math.asin(math.sqrt(a)) * 1000
 
 
-def main() -> None:
+MAX_WALK_M = 1500.0
+
+
+def load_stations() -> dict[str, tuple[float, float]]:
+    """Station -> (lat, lon) for every network station inside BBOX."""
     coords = json.loads((ROOT / "data" / "station_coords.json").read_text(encoding="utf-8"))
     # station_coords values are [lon, lat]; keep only the greater-Tokyo box
-    stations = {k: (v[1], v[0]) for k, v in coords.items()
-                if BBOX[1] <= v[0] <= BBOX[3] and BBOX[0] <= v[1] <= BBOX[2]}
+    return {k: (v[1], v[0]) for k, v in coords.items()
+            if BBOX[1] <= v[0] <= BBOX[3] and BBOX[0] <= v[1] <= BBOX[2]}
+
+
+def nearest_station(lat: float, lon: float, stations: dict[str, tuple[float, float]],
+                    max_m: float = MAX_WALK_M) -> tuple[str | None, float]:
+    """Nearest station within max_m metres (ties: first in sorted order)."""
+    best, best_d = None, max_m
+    for st in sorted(stations):
+        slat, slon = stations[st]
+        d = haversine_m(lat, lon, slat, slon)
+        if d < best_d:
+            best, best_d = st, d
+    return best, best_d
+
+
+def main() -> None:
+    stations = load_stations()
     curated = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
 
     elements: list[dict] = []
@@ -148,12 +168,7 @@ def main() -> None:
             if not c:
                 continue
             lat, lon = c["lat"], c["lon"]
-        # nearest station within 1.5 km
-        best, best_d = None, 1500.0
-        for st, (slat, slon) in stations.items():
-            d = haversine_m(lat, lon, slat, slon)
-            if d < best_d:
-                best, best_d = st, d
+        best, best_d = nearest_station(lat, lon, stations)
         if best is None:
             continue
         key = (name_ja, best)
