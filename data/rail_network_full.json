@@ -7193,44 +7193,6 @@
   "category": "private",
   "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override"
  },
- "東武鉄道越生線": {
-  "stations": [
-   "一本松",
-   "川角",
-   "東毛呂",
-   "武州長瀬",
-   "西大家"
-  ],
-  "edges": [
-   [
-    "一本松",
-    "西大家",
-    2.3,
-    1.32
-   ],
-   [
-    "川角",
-    "武州長瀬",
-    2.6,
-    1.63
-   ],
-   [
-    "川角",
-    "西大家",
-    1.9,
-    0.99
-   ],
-   [
-    "東毛呂",
-    "武州長瀬",
-    1.8,
-    0.89
-   ]
-  ],
-  "operator": "東武鉄道",
-  "category": "private",
-  "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override"
- },
  "東武鉄道野田線": {
   "stations": [
    "七里",

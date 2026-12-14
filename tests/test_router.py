@@ -60,3 +60,12 @@ def test_search_spots_parses_the_catalogue_once(monkeypatch):
     monkeypatch.setattr(Path, "read_text", boom)
     assert local_server.search_spots(tag="室内")["count"] == first["count"]
     assert local_server.station_lines(station="新宿")["lines"]
+
+
+def test_every_station_is_reachable():
+    # Regression: the bounding box cut the Tobu Ogose line off at both
+    # junctions, leaving a 5-station island (~1% of random station pairs
+    # had no route at all).
+    router = get_router()
+    unreachable = [s for s in router.stations if "error" in router.route("新宿", s)]
+    assert not unreachable, unreachable

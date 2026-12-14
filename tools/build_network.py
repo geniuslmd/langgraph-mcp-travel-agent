@@ -216,6 +216,51 @@ def cluster_suffix(cluster):
     return OPERATOR_SHORT.get(ops[0], ops[0])
 
 
+def drop_islands(network, coords):
+    """Remove stations (and emptied lines) outside the largest component."""
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+    from rail_router import SAME_NAME_WALK_KM, WALK_RADIUS_KM, _SPLIT_NAME
+
+    adj = defaultdict(set)
+    for v in network.values():
+        for e in v["edges"]:
+            adj[e[0]].add(e[1])
+            adj[e[1]].add(e[0])
+    names = sorted(adj)
+    for i, a in enumerate(names):
+        for b in names[i + 1:]:
+            d = haversine_km(coords[a], coords[b])
+            m = _SPLIT_NAME.match(a) or _SPLIT_NAME.match(b)
+            same_name = m and {m.group(1)} & {a, b}
+            if 0 < d <= WALK_RADIUS_KM or (same_name and d <= SAME_NAME_WALK_KM):
+                adj[a].add(b)
+                adj[b].add(a)
+    seen, comps = set(), []
+    for s in names:
+        if s in seen:
+            continue
+        comp, stack = {s}, [s]
+        while stack:
+            for n in adj[stack.pop()]:
+                if n not in comp:
+                    comp.add(n)
+                    stack.append(n)
+        seen |= comp
+        comps.append(comp)
+    comps.sort(key=len, reverse=True)
+    dropped = set().union(*comps[1:]) if len(comps) > 1 else set()
+    if not dropped:
+        return
+    print("unreachable fragments dropped:", [sorted(c) for c in comps[1:]])
+    for name in list(network):
+        v = network[name]
+        v["stations"] = [s for s in v["stations"] if s not in dropped]
+        v["edges"] = [e for e in v["edges"] if e[0] not in dropped and e[1] not in dropped]
+        if not v["edges"]:
+            del network[name]
+
+
 def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
     stations_raw = json.loads((src / "N02-22_Station.geojson").read_text(encoding="utf-8"))["features"]
     sections_raw = json.loads((src / "N02-22_RailroadSection.geojson").read_text(encoding="utf-8"))["features"]
@@ -527,6 +572,12 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
         disp = "ゆりかもめ" if line_name == "ゆりかもめ" else line_name
         if set_edge(disp, x, y, m):
             network[disp]["audited"] = True
+
+    # Drop fragments the bounding box cut off from everything else: the
+    # Tobu Ogose line lost both junctions (坂戸, 越生) to the box edge and
+    # was left as a 5-station island no route could reach. Connectivity
+    # uses the router's own rules (rail edges + walking links).
+    drop_islands(network, coords)
 
     # Deterministic output: edge order used to follow set iteration order
     # (string hashing is randomised per process), so rebuilds differed.
