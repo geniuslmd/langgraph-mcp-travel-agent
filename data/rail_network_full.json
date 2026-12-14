@@ -5807,13 +5807,13 @@
    [
     "三越前",
     "日本橋",
-    1.1,
+    1,
     0.44
    ],
    [
     "三越前",
     "神田",
-    1.4,
+    1,
     0.62
    ],
    [
@@ -5869,12 +5869,6 @@
     "銀座",
     2,
     0.69
-   ],
-   [
-    "日本橋",
-    "神田",
-    2,
-    1.21
    ],
    [
     "末広町",
@@ -8710,23 +8704,6 @@
   ],
   "operator": "東京都",
   "category": "subway",
-  "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override"
- },
- "都営上野懸垂線": {
-  "stations": [
-   "上野動物園東園",
-   "上野動物園西園"
-  ],
-  "edges": [
-   [
-    "上野動物園東園",
-    "上野動物園西園",
-    1.1,
-    0.1
-   ]
-  ],
-  "operator": "東京都",
-  "category": "agt",
   "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override"
  },
  "都営大江戸線": {

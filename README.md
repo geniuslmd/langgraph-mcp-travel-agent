@@ -1,8 +1,8 @@
 # langgraph-mcp-travel-agent
 
-LangGraph + MCP で作る東京旅行アシスタント。チャット型エージェントに加えて、**天気・予算・経路の制約を検証可能な形で解くプランナー**と、**首都圏の鉄道網（95 路線・1,010 駅、国土数値情報から生成）上の経路探索**が核です。思いつきのデモではなく、数字を実測と監査で裏づけることに手を抜いていません。
+LangGraph + MCP で作る東京旅行アシスタント。チャット型エージェントに加えて、**天気・予算・経路の制約を検証可能な形で解くプランナー**と、**首都圏の鉄道網（94 路線・1,008 駅、国土数値情報から生成）上の経路探索**が核です。思いつきのデモではなく、数字を実測と監査で裏づけることに手を抜いていません。
 
-A Tokyo travel assistant built with LangGraph + MCP: a chat agent, a deterministic constraint-based itinerary planner (weather-aware, budget-enforced), and route search over a greater-Tokyo rail network (95 lines, 1,010 stations; clipped to a bounding box, see below) built from official MLIT open data — with timetable checks in the test suite to keep the numbers honest.
+A Tokyo travel assistant built with LangGraph + MCP: a chat agent, a deterministic constraint-based itinerary planner (weather-aware, budget-enforced), and route search over a greater-Tokyo rail network (94 lines, 1,008 stations; clipped to a bounding box, see below) built from official MLIT open data — with timetable checks in the test suite to keep the numbers honest.
 
 ## 構成
 
@@ -16,7 +16,7 @@ flowchart LR
     A --> D
     P[planner.py<br/>StateGraph + checkpointer] -->|same tools, no LLM decisions| L
     P --> D
-    D --> N[(rail_network_full.json<br/>95 lines / 1,010 stations<br/>MLIT N02 open data)]
+    D --> N[(rail_network_full.json<br/>94 lines / 1,008 stations<br/>MLIT N02 open data)]
     W[web/app.py<br/>FastAPI 三言語 UI] --> P
     P --> R[rail_router.py<br/>共有ルーター（プロセス内）]
     D --> R
@@ -38,7 +38,7 @@ python tools/build_network.py --src n02-22/UTF-8
 python tools/reassign_spot_stations.py   # 駅座標が変わったら Tier 2 スポットの最寄り駅を再計算
 ```
 
-**収録範囲**: 東京都全域ではなく「首都圏の矩形範囲」（経度 138.85–139.98、緯度 35.45–35.95）で切り出した 95 路線・1,010 駅です。範囲外へ伸びる路線は境界で切れます（例: 京成成田空港線は京成高砂–東松戸のみ、横浜市営地下鉄ブルーラインは高島町まで、北は大宮付近まで）。新幹線は除外。範囲の切断で本体から孤立した断片（東武越生線の 5 駅）は除去しており、残る全駅間に経路があります（テストで検証）。元データが 2022 年版のため、それ以降の開業区間は含みません。
+**収録範囲**: 東京都全域ではなく「首都圏の矩形範囲」（経度 138.85–139.98、緯度 35.45–35.95）で切り出した 94 路線・1,008 駅です。範囲外へ伸びる路線は境界で切れます（例: 京成成田空港線は京成高砂–東松戸のみ、横浜市営地下鉄ブルーラインは高島町まで、北は大宮付近まで）。新幹線と、運休・廃止済みの上野動物園モノレール（都営上野懸垂線）は除外。範囲の切断で本体から孤立した断片（東武越生線の 5 駅）は除去しており、残る全駅間に経路があります（テストで検証）。元データが 2022 年版のため、それ以降の開業区間は含みません。
 
 - 区間ジオメトリを連結して駅間エッジを復元（断片化したジオメトリの端点を駅に吸着させる方式では中央線 新宿–中野のような区間が消えるため、軌道への射影吸着を採用）
 - 同名異駅の分離: 0.4 km を超えて離れた同名駅は別ノード（単連結クラスタ）。千代田線の赤坂と富士急行線の赤坂のような遠隔の同名駅に加え、つくばエクスプレスの浅草（銀座線・都営浅草線・東武の浅草から約 600 m）や都電の早稲田も別駅として扱い、1 km 以内なら徒歩連絡で結びます。新宿・池袋・大手町のような大きな乗換駅は一体のまま
@@ -109,7 +109,7 @@ pytest -q -m "not live"
 
 品質ゲート（2026-12-08）: 抜き取り確認で「電柱」などの非観光ノイズが混入していたため、`tourism=artwork` は Wikidata/Wikipedia 付きのものだけ残し（975 件→21 件）、インフラ名を除外し、同名 500 m 以内を重複排除。この時点で 1,093 件を除去、残り 20,680 件。その後 2026-12-14 に駅座標の誤り（約 90 駅が全国の同名駅の平均座標になっていた）を直して `tools/reassign_spot_stations.py` で最寄り駅を再割当てし、1.5 km 以内に駅がなくなった 39 件を除外して 20,641 件。うち 2,319 件は Wikipedia 記事冒頭の要約を紹介文に持ちます（記事 URL つき、`DATA_LICENSE.md`）。
 
-カバー率（`python tools/reassign_spot_stations.py --report` で再計算）: 全 1,010 駅のうち **986 駅に 1.5 km 以内の Tier 2 スポットがあり、744 駅は Tier 2 だけで 10 件以上**（Tier 1 も数えると 986 駅・747 駅）。Tier 2 には料金・開場時間を捏造しない: 屋外は常時開放扱い、屋内で時間不明のものは時刻表プランから除外し検索専用にします。プランナーの候補は Tier 1 を全件保持し Tier 2 は最寄り 40 件に制限、経路の貪欲選択でも Tier 2 に +15 分相当のハンディを付けて「駅前の銅像ばかり」にならないようにしています。
+カバー率（`python tools/reassign_spot_stations.py --report` で再計算）: 全 1,008 駅のうち **984 駅に 1.5 km 以内の Tier 2 スポットがあり、742 駅は Tier 2 だけで 10 件以上**（Tier 1 も数えると 984 駅・745 駅）。Tier 2 には料金・開場時間を捏造しない: 屋外は常時開放扱い、屋内で時間不明のものは時刻表プランから除外し検索専用にします。プランナーの候補は Tier 1 を全件保持し Tier 2 は最寄り 40 件に制限、経路の貪欲選択でも Tier 2 に +15 分相当のハンディを付けて「駅前の銅像ばかり」にならないようにしています。
 
 ## ODPT 連携（進行中）
 

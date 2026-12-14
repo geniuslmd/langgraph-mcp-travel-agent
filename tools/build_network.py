@@ -80,8 +80,8 @@ AUDITED = {
     ),
     "東京メトロ銀座線": (
         ["渋谷", "表参道", "外苑前", "青山一丁目", "赤坂見附", "溜池山王", "虎ノ門", "新橋", "銀座", "京橋",
-         "日本橋", "神田", "末広町", "上野広小路", "上野", "稲荷町", "田原町", "浅草"],
-        [2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 2, 2, 2, 1, 2, 2, 3],
+         "日本橋", "三越前", "神田", "末広町", "上野広小路", "上野", "稲荷町", "田原町", "浅草"],
+        [2, 2, 2, 2, 2, 2, 2, 2, 1, 2, 1, 1, 2, 2, 1, 2, 2, 3],
     ),
     "東京メトロ丸ノ内線": (
         ["池袋", "新大塚", "茗荷谷", "後楽園", "本郷三丁目", "御茶ノ水", "淡路町", "大手町", "東京", "銀座",
@@ -124,6 +124,11 @@ PAIR_OVERRIDES = {
     ("ゆりかもめ", "台場海浜公園", "市場前"): 9, ("ゆりかもめ", "市場前", "新豊洲"): 2,
 }
 YURIKAMOME_NAME = "東京臨海新交通臨海線"
+# Lines in N02-22 that carry no passengers today; routing over them would
+# send people to a closed line.
+EXCLUDED_LINES = {
+    "都営上野懸垂線": "Ueno Zoo monorail: suspended 2019-11, abolished 2023-12",
+}
 
 
 def haversine_km(a, b):
@@ -512,6 +517,8 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
     for name, rl in raw_lines.items():
         if "新幹線" in name:
             continue  # Shinkansen is not part of a local trip planner
+        if name in EXCLUDED_LINES:
+            continue
         a, s = MONORAIL_PARAMS if rl["operator"] == "東京モノレール" else CATEGORY_PARAMS[rl["category"]]
         edges = []
         seen = set()

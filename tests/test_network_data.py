@@ -70,3 +70,19 @@ def test_yokohama_blue_line_is_present():
     assert {"中川", "あざみ野", "新横浜", "横浜"} <= set(blue)
     assert "中山" in NETWORK["横浜市営地下鉄グリーンライン"]["stations"]
     assert "横浜市" not in NETWORK
+
+
+def test_closed_lines_are_not_routable():
+    # The Ueno Zoo monorail (都営上野懸垂線) stopped in 2019 and was
+    # abolished in 2023; N02-22 still lists it.
+    net = NETWORK
+    assert "都営上野懸垂線" not in net
+    assert not any("上野動物園" in s for v in net.values() for s in v["stations"])
+
+
+def test_ginza_line_has_no_chord_past_mitsukoshimae():
+    # The audited station list used to skip 三越前, inserting a 日本橋–神田
+    # chord that bypassed a real stop.
+    edges = {frozenset(e[:2]) for e in NETWORK["東京メトロ銀座線"]["edges"]}
+    assert frozenset({"日本橋", "神田"}) not in edges
+    assert frozenset({"日本橋", "三越前"}) in edges and frozenset({"三越前", "神田"}) in edges
