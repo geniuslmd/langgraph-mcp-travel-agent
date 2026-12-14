@@ -1,7 +1,8 @@
-# Render deploy config for the G2 Tokyo day-planner web UI (web/app.py).
+# Render deploy config for the Tokyo day-planner web UI (web/app.py).
 # Free plan: 750 h/month, sleeps after 15 min idle (cold start ~30 s).
-# Deploy only when the user picks it in chat; this file just makes that a
-# one-click step. Start command uses Render's $PORT. Health check hits /health.
+# autoDeploy is off: deploys are started manually from the Render dashboard.
+# Installs the pinned requirements.txt (the same set CI tests). Start
+# command uses Render's $PORT. Health check hits /health.
 services:
   - type: web
     name: tokyo-day-planner
