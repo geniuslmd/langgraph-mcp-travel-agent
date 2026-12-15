@@ -295,6 +295,16 @@ def test_plan_shows_the_bus_to_a_sight_far_from_its_station(client, monkeypatch)
     assert " + バス（深大寺・運賃別）" in r.text
 
 
+@pytest.mark.parametrize("lang,want", [("ja", "予算 ¥500 を超える"), ("zh", "超出预算 ¥500"),
+                                       ("en", "Over the ¥500 budget")])
+def test_an_empty_plan_page_says_why(client, monkeypatch, lang, want):
+    sky = next(s for s in catalogue.all_spots() if s["name_ja"] == "東京スカイツリー")
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [sky])
+    r = client.post(f"/plan?lang={lang}", data={"start_station": "押上", "tags": "viewpoint", "rain": "sun",
+                                               "budget": "500"})
+    assert r.status_code == 200 and want in r.text
+
+
 def test_plan_shows_weather_mode_lines_and_fares(client):
     # Forecast 20 % (fixture): normal plan, and each rail move shows its lines and fare.
     r = client.post("/plan?lang=en", data={"start_station": "新宿", "tags": ["nature"], "rain": "auto",

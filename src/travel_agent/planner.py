@@ -214,6 +214,7 @@ class PlanState(TypedDict, total=False):
     unpriced: list[dict]
     dropped: list[dict]
     itinerary: str
+    empty_reason: dict | None
 
 
 def _parse_hours(hours: str | None) -> tuple[int, int] | None:
@@ -575,6 +576,83 @@ def _after_budget(state: PlanState) -> str:
     return "compose"
 
 
+# Why a plan is empty: one clause per reason, in this order.
+EMPTY_REASONS = ("closed", "over_budget", "price_unknown", "outdoor", "hours", "unreachable")
+EMPTY_TEXT = {
+    "ja": {"intro": "条件に合う行程が組めませんでした。", "none": "この興味に合う場所が登録されていません。",
+           "closed": "{date}（{weekday}）は休み: {n} 件（{names}）",
+           "over_budget": "予算 ¥{budget} を超える: {n} 件（{names}）",
+           "price_unknown": "料金が展覧会ごとで、無料と確認できない: {n} 件（{names}）",
+           "outdoor": "雨のため屋外は対象外: {n} 件（{names}）",
+           "hours": "{time} 発では開場時間に間に合わない、または開場待ちが 60 分を超える: {n} 件（{names}）",
+           "unreachable": "電車で行けない: {n} 件（{names}）",
+           "weekdays": "月火水木金土日", "more": "など", "sep": "、", "join": "。", "end": "。"},
+    "zh": {"intro": "没有可行的行程。", "none": "没有收录符合该兴趣的地点。",
+           "closed": "{date}（周{weekday}）休息：{n} 处（{names}）",
+           "over_budget": "超出预算 ¥{budget}：{n} 处（{names}）",
+           "price_unknown": "票价因展览而异，无法确认免费：{n} 处（{names}）",
+           "outdoor": "下雨，不安排室外：{n} 处（{names}）",
+           "hours": "{time} 出发赶不上开放时间，或等开门超过 60 分钟：{n} 处（{names}）",
+           "unreachable": "乘电车无法到达：{n} 处（{names}）",
+           "weekdays": "一二三四五六日", "more": "等", "sep": "、", "join": "。", "end": "。"},
+    "en": {"intro": "No itinerary fits.", "none": "No spot in the catalogue matches this interest.",
+           "closed": "closed on {date} ({weekday}): {n} ({names})",
+           "over_budget": "over the ¥{budget} budget: {n} ({names})",
+           "price_unknown": "priced per exhibition, so not known to be free: {n} ({names})",
+           "outdoor": "outdoors, left out for rain: {n} ({names})",
+           "hours": "not open in time from a {time} start, or more than 60 min to wait: {n} ({names})",
+           "unreachable": "not reachable by train: {n} ({names})",
+           "weekdays": ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+           "more": ", ...", "sep": ", ", "join": "; ", "end": "."},
+}
+EMPTY_NAMES = 3  # nearest examples named per reason
+
+
+def empty_reason(state: PlanState) -> dict:
+    """Why no spot could be planned: every spot that matches the tags, sorted
+    by the first condition it fails, nearest first. ``text`` has the
+    sentence in each UI language."""
+    day = dt.date.fromisoformat(state["date"])
+    start, clock, people = state["start_station"], parse_start_time(state["start_time"]), state["people"]
+    reach = get_router().minutes_from(start)
+    kept = {_key(s) for s in state["candidates"]}
+    failed: dict[str, list[dict]] = {code: [] for code in EMPTY_REASONS}
+    pool = catalogue.candidates(state["tags"], start)
+    for spot in sorted(pool, key=lambda s: (catalogue.distance_km(s, start) or 0.0, _key(s))):
+        hours = spot_hours(spot, day)
+        price_unknown = spot.get("tier", 1) == 1 and spot.get("cost_jpy") is None
+        if hours is None:
+            code = "closed"
+        elif max(_cheapest(spot), spot.get("cost_jpy_max") or 0) * people > state["budget_jpy"]:
+            code = "over_budget"
+        elif state["budget_jpy"] == 0 and price_unknown:
+            code = "price_unknown"
+        elif _key(spot) not in kept:
+            code = "outdoor"
+        else:
+            code = "unreachable" if _hop_minutes(None, start, spot, reach) is None else "hours"
+        failed[code].append(spot)
+    reasons = [{"code": c, "count": len(v),
+                "examples": [{k: ref[k] for k in ("name", "name_ja", "name_en")}
+                             for ref in (_spot_ref(s, c) for s in v[:EMPTY_NAMES])]}
+               for c, v in failed.items() if v]
+    return {"reasons": reasons, "text": {lang: _empty_text(state, reasons, lang, day, clock) for lang in EMPTY_TEXT}}
+
+
+def _empty_text(state: PlanState, reasons: list[dict], lang: str, day: dt.date, clock: int) -> str:
+    t = EMPTY_TEXT[lang]
+    if not reasons:
+        return t["intro"] + (" " if lang == "en" else "") + t["none"]
+    name = {"ja": "name_ja", "zh": "name", "en": "name_en"}[lang]
+    parts = []
+    for x in reasons:
+        names = t["sep"].join(e[name] for e in x["examples"]) + (t["more"] if x["count"] > len(x["examples"]) else "")
+        parts.append(t[x["code"]].format(date=day.isoformat(), weekday=t["weekdays"][day.weekday()], n=x["count"],
+                                         names=names, budget=state["budget_jpy"], time=_fmt(clock)))
+    body = t["join"].join(parts)
+    return (f"{t['intro']} {body[0].upper()}{body[1:]}" if lang == "en" else t["intro"] + body) + t["end"]
+
+
 TEXT = {
     "ja": {"title": "日帰りプラン（{start} 発 {time}、{people} 人）", "drop": "予算超過のため除外: {names}",
            "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{bus}{wait}）滞在 {visit}、入場料 {cost}",
@@ -585,8 +663,7 @@ TEXT = {
            "total": "合計: 移動 {move} 分、入場料 ¥{cost}{unpriced}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
            "unpriced": " ＋ 料金未定 {n} 件（{names}）",
            "range": "¥{low}–{high}/人",
-           "partial": "（一部未定価の区間あり）",
-           "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
+           "partial": "（一部未定価の区間あり）"},
     "en": {"title": "Day plan (from {start} at {time}, {people} {persons})",
            "drop": "Dropped to meet the budget: {names}",
            "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{bus}{wait}), visit {visit}, admission {cost}",
@@ -596,8 +673,7 @@ TEXT = {
            "total": ("Total: {move} min travel, admissions ¥{cost}{unpriced} (budget ¥{budget}), "
                      "fares about ¥{fare}{partial}"),
            "unpriced": " + {n} not priced ({names})", "range": "¥{low}-{high} pp",
-           "partial": " (some legs unpriced)",
-           "empty": "No matching spot is open within the opening hours from the start time."},
+           "partial": " (some legs unpriced)"},
 }
 
 
@@ -630,15 +706,16 @@ async def _compose(state: PlanState) -> PlanState:
             bus=t["bus"].format(to=spot["bus"]["to"]) if leg["route"] and _takes_bus(spot) else "",
             wait=t["wait"].format(n=leg["wait"]) if leg["wait"] else "",
             visit=f"{_fmt(leg['start'])}-{_fmt(leg['end'])}", cost=cost))
-    if not state["legs"]:
-        lines.append(t["empty"])
+    empty = None if state["legs"] else empty_reason(state)
+    if empty:
+        lines.append(empty["text"][lang])
     unpriced = state.get("unpriced") or []
     lines.append(t["total"].format(
         move=move, cost=state["total_cost_jpy"], budget=state["budget_jpy"],
         unpriced=t["unpriced"].format(n=len(unpriced), names=", ".join(d[name_key] for d in unpriced))
         if unpriced else "",
         fare=fare * state["people"], partial="" if fare_complete else t["partial"]))
-    return {"itinerary": "\n".join(lines)}
+    return {"itinerary": "\n".join(lines), "empty_reason": empty}
 
 
 def _compile():
@@ -744,6 +821,8 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             # Curated spots priced per exhibition: not in the total, not free.
             "unpriced": final.get("unpriced", []),
             "fare_total_jpy": fare_total * people, "fare_complete": fare_complete,
+            # Why there is no stop at all (None when there is one).
+            "empty_reason": final.get("empty_reason"),
             "weather": {"rainy": final.get("rainy", False), "source": final.get("weather_source", "unavailable"),
                         "precip_pct": final.get("precip_pct")},
             "text": final["itinerary"], "base_plan": final, "request": request}

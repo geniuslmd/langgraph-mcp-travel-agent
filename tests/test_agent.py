@@ -99,6 +99,17 @@ def test_plan_day_tool_returns_the_planners_plan():
     assert "error" in (bad if isinstance(bad, str) else json.dumps(bad, ensure_ascii=False))
 
 
+def test_plan_day_tool_says_why_a_plan_is_empty():
+    tools = {t.name: t for t in run(load_tools())}
+    out = run(tools["plan_day"].ainvoke({"start_station": "上野", "tags": ["museum"], "budget_jpy": 1200,
+                                         "people": 2, "date": "2026-12-14", "weather": "sun", "lang": "en"}))
+    text = out if isinstance(out, str) else out[0]["text"] if isinstance(out[0], dict) else out[0].text
+    payload = json.loads(text)
+    assert payload["timeline"] == []
+    assert payload["empty_reason"]["reasons"][0]["code"] == "closed"
+    assert "周一" in payload["empty_reason"]["text"]["zh"]
+
+
 def test_find_rail_route_shinjuku_to_asakusa():
     tools = {t.name: t for t in run(load_tools())}
     out = run(tools["find_rail_route"].ainvoke({"from_station": "新宿", "to_station": "浅草"}))

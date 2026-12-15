@@ -106,7 +106,9 @@ async def plan_day(start_station: str, tags: list[str], budget_jpy: int = 3000, 
     """Plan a day trip in Tokyo: spots that match the tags, in an order that
     fits opening hours (closing days and seasonal hours on ``date``), the
     admission budget and the weather, with the rail route and fare of each
-    move. Deterministic: the same input gives the same plan.
+    move. Deterministic: the same input gives the same plan. With no stop
+    in ``timeline``, ``empty_reason`` says why (closed that day, over budget,
+    outdoors in the rain, opening hours), with counts and examples.
 
     Args:
         start_station: Station to start from, e.g. "上野".

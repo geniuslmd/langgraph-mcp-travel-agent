@@ -55,7 +55,7 @@
   {%- endfor -%}
   </div>
   {%- else -%}
-  <p class='text-neutral-500'>{{ s.no_plan }}</p>
+  <p class='text-neutral-500'>{{ empty_reason.text[lang] if empty_reason else s.no_plan }}</p>
   {%- endif -%}
   </div>
   {% for d in dropped %}<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{{ s.dropped }}：{{ d[name_key] }}</div>{% endfor %}

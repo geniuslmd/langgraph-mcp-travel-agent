@@ -363,3 +363,40 @@ def test_the_official_bus_is_used_where_it_beats_the_walk():
     assert planner._access_min(asakusa) == planner._walk_min(catalogue.walk_m(asakusa))
     near = dict(jindaiji, walk_m_from_station=200)
     assert planner._access_min(near) == planner._walk_min(200)  # never a bus for a short walk
+
+
+def empty(**kw):
+    final = plan(**{"people": 2, "budget_jpy": 2000, **kw})
+    assert final["selected"] == []
+    return final
+
+
+def test_an_empty_plan_says_why():
+    # Regression: 上野 + museums on a Monday was an empty page with no reason.
+    final = empty(start_station="上野", tags=["museum"], date="2026-12-14", budget_jpy=1200)
+    reasons = {r["code"]: r for r in final["empty_reason"]["reasons"]}
+    assert reasons["closed"]["count"] >= 10 and reasons["over_budget"]["count"] >= 1
+    assert "国立西洋美術館" in [e["name_ja"] for e in reasons["closed"]["examples"]]
+    text = final["empty_reason"]["text"]
+    assert "2026-12-14（月）は休み" in text["ja"] and "予算 ¥1200 を超える" in text["ja"]
+    assert "（周一）休息" in text["zh"] and "超出预算" in text["zh"]
+    assert "Closed on 2026-12-14 (Mon)" in text["en"] and "over the ¥1200 budget" in text["en"]
+    assert text["ja"] in final["itinerary"]
+
+
+def test_empty_plan_reasons_cover_hours_budget_and_price(monkeypatch):
+    late = empty(start_station="上野", tags=["museum"], start_time="21:30", budget_jpy=9000, date="2026-12-16")
+    assert {r["code"] for r in late["empty_reason"]["reasons"]} >= {"hours", "closed"}
+    nact = _spot("国立新美術館")
+    free = planner.empty_reason({"start_station": "乃木坂", "tags": ["art"], "budget_jpy": 0, "people": 1,
+                                 "start_time": "10:00", "date": "2026-12-16", "candidates": []})
+    assert nact["cost_jpy"] is None and "price_unknown" in [r["code"] for r in free["reasons"]]
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [_spot("東京スカイツリー")])
+    dear = empty(start_station="押上", tags=["viewpoint"], budget_jpy=500)
+    assert [r["code"] for r in dear["empty_reason"]["reasons"]] == ["over_budget"]
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [])
+    assert "登録されていません" in empty(start_station="押上", tags=["viewpoint"])["empty_reason"]["text"]["ja"]
+
+
+def test_a_plan_with_stops_has_no_empty_reason():
+    assert plan(tags=["art"])["empty_reason"] is None

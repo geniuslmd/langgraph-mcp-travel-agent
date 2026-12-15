@@ -319,7 +319,7 @@ async def plan(
         return _error_page(lang, message, str(exc))
     return _render("plan.html", lang, shown=out["request"], timeline=out["timeline"], dropped=out["dropped"],
                    total_travel_min=out["total_travel_min"], total_cost_jpy=out["total_cost_jpy"],
-                   unpriced=out["unpriced"],
+                   unpriced=out["unpriced"], empty_reason=out["empty_reason"],
                    fare_total_jpy=out["fare_total_jpy"], fare_complete=out["fare_complete"],
                    weather=_weather_text(out["weather"], s),
                    name_key={"ja": "name_ja", "zh": "name", "en": "name_en"}[lang])
