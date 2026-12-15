@@ -4,18 +4,21 @@
    "effective": "2026-03-14",
    "known_deviation": "八高線 is 地方交通線; its 7-10 km band is 220 instead of 209. Treated with the 幹線 table here and disclosed.",
    "source": "JR East fare-history table (jikokuhyo.train-times.net/column/jreast_fare), 2026/3/14 column; cross-validated against press reports of the revision: 立川→新宿 IC 528, 立川→東京 IC 715, 東京→新宿 ticket 260 (= IC 253 rounded up), 初乗り IC 155 / ticket 160",
-   "system": "幹線 (the 2026-03-14 revision abolished 電車特定区間/山手線内 and integrated them into 幹線; ticket fare = IC fare rounded UP to the next 10 yen)"
+   "system": "幹線 (the 2026-03-14 revision abolished 電車特定区間/山手線内 and integrated them into 幹線; ticket fare = IC fare rounded UP to the next 10 yen)",
+   "shortest_route": "Inside the Tokyo 大都市近郊区間 (all JR lines of this network) a journey is charged on the cheapest route between its two stations, whatever route is ridden (JR East 旅客営業規則, 大都市近郊区間内相互発着の場合の特例). With one fare table that is the shortest 営業キロ."
   },
-  "note": "Distance-band fare tables (IC fares) transcribed from published tables. Distances here are track-geometry kilometres computed from MLIT N02 geometry, not official 営業キロ; a route near a band edge can land one band off. Operators without a verified table return no fare rather than a guess.",
+  "note": "Distance-band fare tables (IC fares) transcribed from published tables, with each operator's source below. Fares are looked up on official 営業キロ per edge where data/edge_km_official.json has it and on calibrated MLIT N02 geometry kilometres elsewhere, so a leg on a fallback edge near a band boundary can land one band off. Operators without a verified table return no fare rather than a guess.",
   "tokyo_metro": {
    "effective": "2023-03-18 (incl. barrier-free fee)",
-   "source": "Tokyo Metro official fare page + 営業のご案内 (2025-04-01): IC bands 1-6:178, 7-11:209, 12-19:252, 20-27:293, 28-40:324",
-   "shortest_route": "Fares are computed on the shortest distance between the two stations, whatever route is ridden (営業のご案内 2026-03-14: 「実際にご乗車になる経路に関わらず、発駅から着駅までの最短のキロ程により計算」)."
+   "source": "東京メトロ 営業のご案内 (2026-03-14 edition, https://www.tokyometro.jp/support/guide/operation/pdf/information_20260314.pdf), p. 1: IC bands 1-6 km 178, 7-11 209, 12-19 252, 20-27 293, 28-40 324 (barrier-free fee included).",
+   "shortest_route": "Fares are computed on the shortest distance between the two stations, whatever route is ridden (営業のご案内 2026-03-14: 「実際にご乗車になる経路に関わらず、発駅から着駅までの最短のキロ程により計算」).",
+   "through_walks": "Metro-to-Metro transfers between differently named stations that keep one through fare: in_gate pairs are connected inside the gates; out_of_gate_60min pairs are the guide's list of 「改札口をいったん出場する東京メトロ線の乗換駅」 (re-entry within 60 minutes). Source: 東京メトロ 営業のご案内 (2026-03-14 edition, https://www.tokyometro.jp/support/guide/operation/pdf/information_20260314.pdf), p. 6."
   },
   "toei_subway": {
    "effective": "current as of TOEI TRANSPORTATION GUIDE 2025 (official)",
    "source": "Toei Guide 2025 fare table (kotsu.metro.tokyo.jp): IC bands ~4:178, ~9:220, ~15:272, ~21:325, ~27:377, ~46:430. Applies to the four Toei subway lines only; 都電荒川線 and 日暮里・舎人ライナー (same operator field) are excluded, not guessed.",
-   "transfer_discount": "Metro <-> Toei subway through journeys get JPY 70 off the combined IC fare (official through-ticketing rule)."
+   "transfer_discount": "Metro <-> Toei subway through journeys get JPY 70 off the combined IC fare (official through-ticketing rule).",
+   "shortest_route": "Toei publishes one fare per station pair, the shortest route's, whatever route is ridden (ODPT odpt:RailwayFare, operator-provided; e.g. 牛込柳町-浜町 220 although the 大江戸線 the long way round is 272 by distance)."
   },
   "seibu": {
    "effective": "2026-03-14",
@@ -27,8 +30,7 @@
   },
   "tokyu": {
    "effective": "2023-03-18",
-   "source": "Tokyu official press release (tokyu.co.jp): IC bands; Setagaya line flat IC 160, Kodomonokuni line flat IC 157. Tokyu Shin-Yokohama line segment surcharge (+70) not modeled.",
-   "odakyu_note": "Odakyu deliberately NOT priced: geometry ratio varies 0.60-0.72 along the Odawara line (Shinjuku-Machida 25.4/42.5, Shinjuku-Sagamiono 26.6/36.9), so no uniform calibration passes both anchors; needs per-segment official km first."
+   "source": "Tokyu official press release (tokyu.co.jp): IC bands; Setagaya line flat IC 160, Kodomonokuni line flat IC 157. Tokyu Shin-Yokohama line segment surcharge (+70) not modeled."
   },
   "odakyu": {
    "effective": "2023-03-18 (incl. barrier-free fee)",
@@ -159,7 +161,8 @@
    "品川|逗子": 803,
    "新橋|逗子": 902,
    "横浜|逗子": 440
-  }
+  },
+  "fare_on_shortest_route": true
  },
  "東京地下鉄": {
   "bands": [
@@ -185,7 +188,49 @@
    ]
   ],
   "table": "tokyo_metro",
-  "fare_on_shortest_route": true
+  "fare_on_shortest_route": true,
+  "through_walks": {
+   "in_gate": [
+    [
+     "赤坂見附",
+     "永田町"
+    ],
+    [
+     "溜池山王",
+     "国会議事堂前"
+    ]
+   ],
+   "out_of_gate_60min": [
+    [
+     "日比谷",
+     "有楽町"
+    ],
+    [
+     "淡路町",
+     "新御茶ノ水"
+    ],
+    [
+     "上野広小路",
+     "仲御徒町"
+    ],
+    [
+     "人形町",
+     "水天宮前"
+    ],
+    [
+     "築地",
+     "新富町"
+    ],
+    [
+     "銀座",
+     "銀座一丁目"
+    ],
+    [
+     "虎ノ門",
+     "虎ノ門ヒルズ"
+    ]
+   ]
+  }
  },
  "東京都": {
   "bands": [
@@ -220,7 +265,8 @@
    "都営三田線",
    "都営新宿線",
    "都営大江戸線"
-  ]
+  ],
+  "fare_on_shortest_route": true
  },
  "西武鉄道": {
   "bands": [

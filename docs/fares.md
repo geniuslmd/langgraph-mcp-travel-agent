@@ -77,6 +77,7 @@ blind score are scored with `score --current` and reported as post-hoc
 | 2026-12-14 | Reference set built: 70 journeys from Yahoo!乗換案内 (`eval/reference/journeys.json`). Called held-out at first; every later change was scored on it, so it is a dev set. | 50/70 |
 | 2026-12-14 | Official 営業キロ per edge instead of re-calibrated kilometres; removed a double calibration (東京→三鷹 now 440, not 528). | 64/70 (JR-only 18/22) |
 | 2026-12-15 | JR East 特定区間 pair fares; Tokyo Metro shortest-distance rule. | 68/70 (JR-only 21/22) |
+| 2026-12-15 | After the blind score: shortest-distance charging for JR East (大都市近郊区間) and Toei; Tokyo Metro transfers through a walk (赤坂見附–永田町, the guide's out-of-gate list) are one fare. Blind set post-hoc 19/19 (dev number). | 69/70 (JR-only 21/22) |
 
 Earlier corrections, kept here because the README used to carry them:
 
@@ -92,19 +93,17 @@ Earlier corrections, kept here because the README used to carry them:
 - Flat-fare and out-of-table lines used to merge with the neighbouring
   line of the same operator and take its rule. Fixed.
 
-## Remaining misses (2 of 70)
+## Remaining miss (1 of 70)
 
-- 表参道 → 大手町 (千代田線): ours 209, reference 178. The official
-  kilometres give 6.2 km on 千代田線 (cumulative 営業キロ, so no rounding
-  build-up), and no shorter Metro path exists in the network, which puts the
-  journey in the 7–11 km band. The reference charges the 1–6 km band. We
-  have not found the reason; Tokyo Metro's station-pair fare table would
-  settle it.
 - 渋谷 → 横浜: the router takes 東急東横線 (309) and the reference JR
   湘南新宿ライン (440, the 特定区間 fare). Both fares are right for their
   route; this is a route-choice difference, not a fare error.
 
-Three of the four hits gained on 2026-12-15 (新宿–八王子, 品川–横浜,
-東京–西船橋) are 特定区間 pairs whose fares now come from a table. They
-check that the rule is applied, not the distance model; without them the
-distance model scores 65/67 on the rest.
+表参道 → 大手町 (千代田線, 6.2 km, charged 209 against 178) was the other
+miss until the through-walk rule: the shortest Metro path runs 銀座線 to
+赤坂見附, through the in-gate transfer to 永田町 and 半蔵門線 to 大手町,
+6.0 km, the 1–6 km band.
+
+Three of the hits gained on 2026-12-15 (新宿–八王子, 品川–横浜,
+東京–西船橋) are 特定区間 pairs whose fares come from a table. They
+check that the rule is applied, not the distance model.

@@ -89,3 +89,16 @@ def test_latency_figures_match_the_measurement():
 def test_readme_makes_no_checkpointer_claim():
     # The planner has no checkpointer; the README once said it had.
     assert "checkpointer" not in README.lower()
+
+
+def test_blind_fare_score_is_quoted_from_the_score_file():
+    import re
+
+    score = (ROOT / "eval" / "blind" / "score.md").read_text(encoding="utf-8")
+    m = re.search(r"Blind score \(predictions frozen at commit (\w+)\): (\d+)/(\d+)", score)
+    assert m, "eval/blind/score.md has no blind score"
+    commit, hits, known = m.groups()
+    assert f"コミット {commit} で凍結" in README
+    assert f"**ブラインドスコア {hits}/{known}**" in README
+    pairs = json.loads((ROOT / "eval" / "blind" / "pairs.json").read_text(encoding="utf-8"))
+    assert pairs["_meta"]["commit"] == commit and len(pairs["pairs"]) >= 100

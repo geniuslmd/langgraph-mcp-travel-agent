@@ -403,15 +403,18 @@ class RailRouter:
         (official 営業キロ, calibrated geometry km where none is known).
 
         For operators that charge on the shortest distance whatever route is
-        ridden (Tokyo Metro). None if ``b`` cannot be reached that way.
+        ridden (Tokyo Metro, Toei, JR East). The operator's through-transfer
+        walks (fares.through_walks) are crossed at no distance. None if
+        ``b`` cannot be reached that way.
         """
-        from travel_agent.fares import GEOMETRY_CALIBRATION
+        from travel_agent.fares import GEOMETRY_CALIBRATION, through_walks
 
         key = (operator, a, b)
         with self._lock:
             if key in self._shortest_cache:
                 return self._shortest_cache[key]
         cal = GEOMETRY_CALIBRATION.get(operator, 1.0)
+        walks = through_walks(operator)
         best = {a: (0.0, 0.0, 0.0)}  # station -> (fare km, km, official km)
         pq = [(0.0, a)]
         out = None
@@ -423,7 +426,9 @@ class RailRouter:
                 out = (round(best[st][1], 2), round(best[st][2], 2))
                 break
             for nxt, line, _mins, km, exact in self._graph.get(st, ()):
-                if self._line_operator.get(line) != operator:
+                if line == WALK_LINK_LINE and frozenset((st, nxt)) in walks:
+                    km, exact = 0.0, True  # a through transfer: no distance charged
+                elif self._line_operator.get(line) != operator:
                     continue
                 nd = d + (km if exact else km * cal)
                 if nd < best.get(nxt, (float("inf"),))[0]:

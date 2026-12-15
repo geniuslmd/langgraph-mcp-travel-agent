@@ -2,6 +2,8 @@
 when the revision took effect (Sankei / Yahoo expert coverage)."""
 from pathlib import Path
 
+import pytest
+
 from travel_agent.fares import band_fare, route_fare
 from travel_agent.rail_router import get_router
 
@@ -248,10 +250,11 @@ def test_tokyo_metro_charges_the_shortest_distance():
     legs = [_pair_leg("東京地下鉄", "東京メトロ千代田線", "A", "B", 19.2)]
     assert route_fare(legs)["fare_ic_jpy"] == 293
     assert route_fare(legs, shortest_km=lambda op, a, b: (18.2, 18.2))["fare_ic_jpy"] == 252
-    # A longer "shortest" path never raises the fare; other operators ignore it.
+    # A longer "shortest" path never raises the fare; operators that charge
+    # the distance ridden (Keio) ignore it.
     assert route_fare(legs, shortest_km=lambda op, a, b: (30.0, 30.0))["fare_ic_jpy"] == 293
-    jr = [_pair_leg("東日本旅客鉄道", "JR中央線", "東京", "三鷹", 24.1)]
-    assert route_fare(jr, shortest_km=lambda op, a, b: (1.0, 1.0))["fare_ic_jpy"] == 440
+    keio = [_pair_leg("京王電鉄", "京王電鉄京王線", "新宿", "調布", 15.5)]
+    assert route_fare(keio, shortest_km=lambda op, a, b: (1.0, 1.0)) == route_fare(keio)
 
 
 def test_router_measures_the_shortest_metro_distance():
@@ -260,3 +263,32 @@ def test_router_measures_the_shortest_metro_distance():
     short = r.shortest_km("東京地下鉄", "代々木公園", "北千住")
     assert short is not None and short[0] <= sum(leg["km"] for leg in ride["legs"])
     assert r.shortest_km("東京地下鉄", "代々木公園", "立川") is None  # not on Metro
+
+
+def _walk(a, b):
+    return {"operator": "徒歩", "line": "徒歩連絡", "from": a, "to": b, "km": 0.3, "km_official": 0.0}
+
+
+def test_metro_through_walk_keeps_one_fare():
+    # Regression: Metro legs either side of a walking transfer were two
+    # fares. 赤坂見附–永田町 is a transfer inside the gates; 日比谷–有楽町 is
+    # on the guide's out-of-gate list. 有楽町–銀座 is on neither.
+    metro = "東京地下鉄"
+    for walk in (("赤坂見附", "永田町"), ("日比谷", "有楽町")):
+        legs = [_pair_leg(metro, "東京メトロ丸ノ内線", "四谷三丁目", walk[0], 3.0), _walk(*walk),
+                _pair_leg(metro, "東京メトロ有楽町線", walk[1], "東池袋", 4.0)]
+        assert route_fare(legs)["fare_ic_jpy"] == 209  # one unit of 7 km
+    legs = [_pair_leg(metro, "東京メトロ丸ノ内線", "四谷三丁目", "銀座", 3.0), _walk("銀座", "有楽町"),
+            _pair_leg(metro, "東京メトロ有楽町線", "有楽町", "東池袋", 4.0)]
+    assert route_fare(legs)["fare_ic_jpy"] == 178 + 178
+
+
+@pytest.mark.parametrize("a,b,fare", [
+    ("四谷三丁目", "東池袋", 209),  # Metro via 赤坂見附/永田町: one fare, shortest distance
+    ("吉祥寺", "分倍河原", 341),    # JR 大都市近郊区間: charged on the shortest route
+    ("東中野", "蒲田", 440),
+    ("牛込柳町", "浜町", 220),      # Toei: the station pair's published fare (ODPT)
+])
+def test_shortest_route_charging(a, b, fare):
+    # Regression: these were 387, 440, 528 and 272.
+    assert get_router().route(a, b)["fare"]["fare_ic_jpy"] == fare

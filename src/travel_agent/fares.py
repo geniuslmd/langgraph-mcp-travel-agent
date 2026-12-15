@@ -12,13 +12,19 @@ band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
 the ticket fare is the IC fare rounded up to the next 10 yen, per the
 revised rules.
 
-Two operator rules beyond the distance bands are modelled:
+Operator rules beyond the distance bands (sources in the file's _meta):
 - JR East 特定区間運賃: fixed, lower fares between named station pairs
   (品川–横浜, 新宿–八王子 ...), applied when a JR journey starts and ends
   at the pair (``pair_fares``, as for Keikyu's specific fares).
-- Tokyo Metro charges on the shortest distance between the two stations,
-  whatever route is ridden (``fare_on_shortest_route``); the router passes
-  a ``shortest_km`` function that measures it on the Metro network.
+- Shortest-distance charging (``fare_on_shortest_route``): Tokyo Metro,
+  Toei subway, and JR East inside the Tokyo 大都市近郊区間 charge the
+  shortest distance between the two stations, whatever route is ridden;
+  the router passes a ``shortest_km`` function that measures it on the
+  operator's own lines.
+- Tokyo Metro transfers between differently named stations that keep one
+  through fare (``through_walks``: 赤坂見附–永田町 inside the gates,
+  日比谷–有楽町 and others out of them): the legs either side of the walk
+  are one fare unit.
 """
 
 from __future__ import annotations
@@ -108,6 +114,13 @@ def _fare_rule(operator: str, line: str) -> str:
     return "band"
 
 
+def through_walks(operator: str) -> set[frozenset]:
+    """Station pairs joined by a walk that still count as one journey on
+    ``operator`` (the walk is not a fare break)."""
+    walks = (_load_tables().get(operator) or {}).get("through_walks") or {}
+    return {frozenset(pair) for pairs in walks.values() for pair in pairs}
+
+
 def _fare_km(operator: str, km: float, official_km: float) -> float:
     """Distance as the band lookup sees it (geometry part calibrated)."""
     official_km = min(official_km, km)
@@ -139,10 +152,17 @@ def route_fare(legs: list[dict],
         line = leg.get("line", "")
         if op in ("", "徒歩"):
             units.append({"operator": "", "line": line, "km": 0.0, "km_official": 0.0,
-                          "rule": "walk"})
+                          "rule": "walk", "from": leg.get("from", ""), "to": leg.get("to", "")})
             continue
         rule = _fare_rule(op, line)
         prev = units[-1] if units else None
+        # A walk the operator counts as an in-journey transfer is no fare
+        # break: drop it and continue the unit before it.
+        if (prev and prev["rule"] == "walk" and len(units) >= 2 and rule == "band"
+                and units[-2]["operator"] == op and units[-2]["rule"] == "band"
+                and frozenset((prev["from"], prev["to"])) in through_walks(op)):
+            units.pop()
+            prev = units[-1]
         if prev and prev["operator"] == op and rule == "band" and prev["rule"] == "band":
             prev["km"] += float(leg.get("km", 0))
             prev["km_official"] += float(leg.get("km_official", 0))
@@ -218,6 +238,6 @@ def route_fare(legs: list[dict],
         "note": ("Fares are distance-band lookups from published tables using "
                  "official 営業キロ where known (calibrated track km otherwise), "
                  "plus the published specific fares for JR East and Keikyu station "
-                 "pairs and Tokyo Metro's shortest-distance rule; unpriced legs are "
-                 "listed, never guessed."),
+                 "pairs and shortest-distance charging for JR East, Tokyo Metro and "
+                 "Toei; unpriced legs are listed, never guessed."),
     }
