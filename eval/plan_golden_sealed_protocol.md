@@ -1,6 +1,6 @@
 # Sealed held-out set: protocol
 
-The first held-out set was used up at `a74671c`, so the ranking is measured
+The first held-out set was used up at `e46a1f0`, so the ranking is measured
 once more on cases it was not tuned on.
 
 - **Written by the reviewer**, 24 cases. Whoever tunes the ranking has not seen
@@ -29,7 +29,7 @@ A case is written as in `eval/plan_golden.json` and may override `date`,
 `budget_jpy`, `start_time`, `people` and `assume_rain`. It passes when every
 expectation it sets holds and the plan has at least one stop, or none if the
 case says `"expect_empty": true`. Sights are named as in the catalogue at
-`a653c7c`; `eval/plan_golden_renamed.json` lists those renamed or removed since.
+`1324634`; `eval/plan_golden_renamed.json` lists those renamed or removed since.
 
 Two mismatches with the file were found with `--validate`, before any case was
 planned:
@@ -40,3 +40,9 @@ planned:
   The rule above was committed before any ranking change and is stricter, so it
   gives the official result. The result under the file's rule is reported
   beside it.
+
+Commit messages were edited on 2026-12-16, before the branch was published, to
+remove co-author lines. Content, order and dates of the commits did not change,
+but every commit id did, and the ids in this repository were updated. The case
+file is left as it was, because its sha256 is committed: where it says
+`a653c7c`, read `1324634`.

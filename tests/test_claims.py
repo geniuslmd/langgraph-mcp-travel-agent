@@ -170,7 +170,7 @@ def test_golden_set_scores_are_quoted_from_the_reports():
     assert f"| — | — | {added[0]}/{added[1]} |" in README
     # The held-out set was scored once; the report must stay that run's.
     held = (ROOT / "eval" / "plan_golden_heldout.md").read_text(encoding="utf-8")
-    assert "at commit a74671c." in held and "**10/10 cases pass**" in held
+    assert "at commit e46a1f0." in held and "**10/10 cases pass**" in held
     assert "易しい 10 件、1 回だけ採点） | 7/10 | 10/10 | 採点しない |" in README
 
 

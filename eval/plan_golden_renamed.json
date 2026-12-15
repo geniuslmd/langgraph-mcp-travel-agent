@@ -1,5 +1,5 @@
 {
- "about": "Sights (name_ja@station) of the catalogue at a653c7c that a later change renamed or no longer plans. eval/plan_golden.py applies `renamed` to the expectations of every case.",
+ "about": "Sights (name_ja@station) of the catalogue at 1324634 that a later change renamed or no longer plans. eval/plan_golden.py applies `renamed` to the expectations of every case.",
  "renamed": {
   "芝公園@御成門": "芝公園@芝公園",
   "都立青山公園　北地区@青山一丁目": "都立青山公園 南地区@乃木坂"

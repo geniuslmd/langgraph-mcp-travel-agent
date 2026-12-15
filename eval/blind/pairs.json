@@ -1,7 +1,7 @@
 {
  "_meta": {
   "what": "Blind fare set: station pairs drawn at random, with the router's prediction frozen.",
-  "commit": "da7399d",
+  "commit": "19bf4f3",
   "seed": 20261215,
   "per_cell": 10,
   "draws": 4813,

@@ -2,7 +2,7 @@
 
 `pairs.json` holds 140 station pairs drawn at random (seed 20261215), ten per
 stratum (operator mix × transfers), with the router's route and IC fare
-frozen at commit da7399d. The fare model was then changed; the frozen
+frozen at commit 19bf4f3. The fare model was then changed; the frozen
 predictions were not. The score is the share of frozen fares that equal the
 official IC fare for the same route.
 

@@ -49,7 +49,7 @@ track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways
 `eval/blind_fares.py` drew 140 station pairs at random (seed 20261215), 10
 in each of 14 strata of operator mix and transfers, excluding the dev set
 and every pair named in a test, and froze the router's predictions at
-commit da7399d before any truth was collected. Truth is the operator's own
+commit 19bf4f3 before any truth was collected. Truth is the operator's own
 IC fare between the first and last stations ridden on the frozen route,
 one source per pair in `eval/blind/truth.json`.
 

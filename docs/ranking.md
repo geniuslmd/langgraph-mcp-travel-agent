@@ -5,14 +5,14 @@ counted, sights near the start lost to famous ones far away
 ([second part](#second-round-foreign-fame-swamped-locality)).
 
 **Result on requests nobody had tuned on: 16 of 24** (a sealed set written by
-the reviewer, scored once at the frozen ranking `30cde55`;
+the reviewer, scored once at the frozen ranking `89b815a`;
 [`eval/plan_golden_sealed.md`](../eval/plan_golden_sealed.md)). Run on the same
-cases afterwards, not blind, `a74671c` passes 15 and `a653c7c` 13
+cases afterwards, not blind, `e46a1f0` passes 15 and `1324634` 13
 ([`eval/plan_golden_sealed_older.md`](../eval/plan_golden_sealed_older.md)). So
-the two rounds below gained one case over `a74671c`. The 54 of 64 on the dev
+the two rounds below gained one case over `e46a1f0`. The 54 of 64 on the dev
 cases is not an estimate for new requests.
 
-The ranking frozen at `a74671c` passed 10/10 of the first, easier held-out
+The ranking frozen at `e46a1f0` passed 10/10 of the first, easier held-out
 cases and 7 of a
 reviewer's 10 fresh ones; the greedy ranking before it passed 8. It left out
 新宿御苑 and 明治神宮 for 新宿 + garden + nature, 深大寺 for 調布 + temple +
@@ -21,7 +21,7 @@ nature, 六本木's museums for 六本木 + art. Plans below are for a Wednesday
 
 ## Diagnosis
 
-The objective's terms at `144157a`, for the plan chosen and the best plan
+The objective's terms at `1e42118`, for the plan chosen and the best plan
 containing the missing sight (`python eval/plan_explain.py --start 調布 --tags
 temple,nature --with 深大寺` prints the same for the current code):
 
@@ -79,7 +79,7 @@ language, every one with a Japanese article is worth the same, so 調神社 lose
 to small shrines a few minutes nearer. Grading the article bonus by the length
 of the article's prose (log scale, 200 to 10,000 characters) was meant to tell
 them apart. On the 45 dev cases its best setting passed 32, against 36 for the
-best flat bonus in the same grid (commit `cd32572`), so the simpler rule stayed.
+best flat bonus in the same grid (commit `ca85271`), so the simpler rule stayed.
 Only that one scale was tried.
 
 The weights come from a grid search on the dev cases
@@ -89,7 +89,7 @@ the exact weights should not be read as precise.
 
 ## Second round: foreign fame swamped locality
 
-With fame measured by language editions, at `a653c7c`:
+With fame measured by language editions, at `1324634`:
 
 | Request | Plan | Left out |
 |---|---|---|
@@ -132,7 +132,7 @@ Data changes made with it:
 
 ## What the sealed set says
 
-| Category | `a74671c` | `a653c7c` | `30cde55` |
+| Category | `e46a1f0` | `1324634` | `89b815a` |
 |---|---|---|---|
 | international | 2/4 | 2/4 | 2/4 |
 | famous in Japan | 4/5 | 2/5 | 4/5 |
@@ -173,7 +173,7 @@ not tested, and nothing was changed for it.
   at that size.
 - The remaining dev misses are in `eval/plan_golden_dev.md`.
 - The dev cases are used for tuning, and the held-out set was used up at
-  `a74671c`. While the ranking was being changed, the plans for 押上 + viewpoint
+  `e46a1f0`. While the ranking was being changed, the plans for 押上 + viewpoint
   (the same request as held-out `oshiage-viewpoint`) and 両国 + museum, history
   (close to `ryogoku-museum`) were also read by eye; nothing was changed
   because of them. Only new cases can measure a later ranking.

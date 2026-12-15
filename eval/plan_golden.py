@@ -5,7 +5,7 @@ The cases are split once, with a fixed seed, into a dev set (used to tune
 the ranking) and a held-out set (scored once, at the end, to report how
 well the tuned ranking generalises). The split is committed before any
 tuning; ``score heldout`` refuses to run a second time so the held-out
-number cannot be tuned against. It was run on 2026-12-15 at a74671c; cases
+number cannot be tuned against. It was run on 2026-12-15 at e46a1f0; cases
 added since are dev cases (``dev_added``).
 
 Usage:
@@ -110,9 +110,9 @@ GRID = {
 }
 
 
-HELDOUT_NOTE = """Held-out: scored once, at a74671c (`eval/plan_golden_heldout.md`), and with the older greedy
-ranking (5445961) for a baseline; never with a later ranking. One exposure to know about: on 2026-12-15 the
-plans of 22 other requests were read by eye with the ranking of that day (between a74671c and the current
+HELDOUT_NOTE = """Held-out: scored once, at e46a1f0 (`eval/plan_golden_heldout.md`), and with the older greedy
+ranking (8e1a1de) for a baseline; never with a later ranking. One exposure to know about: on 2026-12-15 the
+plans of 22 other requests were read by eye with the ranking of that day (between e46a1f0 and the current
 one), and two of them touch the held-out set: 押上 + viewpoint, the same start and tag as `oshiage-viewpoint`,
 and 両国 + museum, history, close to `ryogoku-museum`. Nothing was changed because of those two plans. Another
 of the 22, 浦和 + shrine, did lead to the round6-local cases."""
@@ -317,7 +317,7 @@ def main() -> int:
         SPLIT.write_text(json.dumps(make_split(load_cases()), indent=1) + "\n", encoding="utf-8")
         return 0
     if args.cmd == "score" and args.which == "heldout" and (ROOT / "eval" / "plan_golden_heldout.md").exists():
-        print("the held-out set was scored once, at a74671c; it is not fresh any more", file=sys.stderr)
+        print("the held-out set was scored once, at e46a1f0; it is not fresh any more", file=sys.stderr)
         return 1
     if args.cmd == "tune":
         rows = tune()

@@ -6,7 +6,7 @@ Problem: the number of Wikipedia language editions decided too much. From
 御茶ノ水 + shrine got the same three shrines in central Tokyo.
 
 Variants (VARIANTS below), simplest first:
-  none        the ranking of a653c7c
+  none        the ranking of 1324634
   views       fame from reads of the Japanese article over 12 months
               (wiki_views) instead of language editions; 1,000 reads a year
               or fewer -> 0, 100,000 -> 1, log scale
@@ -23,7 +23,7 @@ simpler one. A setting that breaks a regression test (tests/test_planner.py)
 or one of the reviewer's round 6 cases is out.
 
 Second step, declared after the first run and before its own. The first run
-(commit 2bf4996's planner) had views+local far ahead, 55 of 64 against 46, but
+(commit 7e42ec1's planner) had views+local far ahead, 55 of 64 against 46, but
 every setting with locality is out by the rule above: from 大宮 the plan stops
 after 大宮公園, because its neighbours, as far from the start, are discounted
 by that distance and then pay for the way home as well. Two ways not to count
@@ -65,7 +65,7 @@ VARIANTS = {
 
 
 def fame_by_langs(spot: dict) -> float:
-    """The fame of a653c7c: language editions, log scale, 40 -> 1."""
+    """The fame of 1324634: language editions, log scale, 40 -> 1."""
     return min(math.log1p(spot.get("wiki_langs") or 0) / math.log1p(40), 1.0)
 
 

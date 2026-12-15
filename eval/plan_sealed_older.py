@@ -5,7 +5,7 @@ tune against.
 
 Each version is the whole tree at that commit (git archive into a temporary
 directory, so code and data belong together), judged by the checks of the
-current eval/plan_golden.py. Sights keep the names of a653c7c, so the mapping
+current eval/plan_golden.py. Sights keep the names of 1324634, so the mapping
 of later renames is not applied. The frozen version is not run again: its
 result is eval/plan_golden_sealed.md.
 
@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "eval" / "plan_golden_sealed_cases.json"
 SEALED_REPORT = ROOT / "eval" / "plan_golden_sealed.md"
 OUT = ROOT / "eval" / "plan_golden_sealed_older.md"
-VERSIONS = ("a74671c", "a653c7c")
+VERSIONS = ("e46a1f0", "1324634")
 
 
 def cases() -> list[dict]:
@@ -117,4 +117,4 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["--tree"]:
         _score_tree(sys.argv[2])
     else:
-        write({"frozen (30cde55)": frozen_result(), **{v: score_version(v) for v in VERSIONS}})
+        write({"frozen (89b815a)": frozen_result(), **{v: score_version(v) for v in VERSIONS}})
