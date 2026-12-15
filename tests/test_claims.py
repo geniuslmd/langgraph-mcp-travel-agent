@@ -127,6 +127,14 @@ def test_plannable_count_is_quoted_from_the_data():
     assert f"（{_n(sum(1 for s in ext if s.get('plannable')))} 件）" in README
 
 
+def test_tier2_counts_are_quoted_from_the_data():
+    ext = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
+    assert f"Tier 2（OSM 長尾 {_n(len(ext))} 件）" in README
+    assert f"を `tools/add_relation_parks.py` が加え（{_n(sum(1 for s in ext if s.get('osm_relation')))} 件" in README
+    wiki = sum(1 for s in ext if s.get("desc_source") == "Wikipedia")
+    assert f"うち {_n(wiki)} 件は Wikipedia 記事冒頭の要約" in README
+
+
 def test_tool_count_is_quoted_from_the_servers():
     import re
 

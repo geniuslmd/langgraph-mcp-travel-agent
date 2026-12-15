@@ -10,8 +10,9 @@ path for quieter days.
 Input:  .cache-osm/kanto-latest.osm.pbf  (download.geofabrik.de/asia/japan)
 Output: data/spots_extended.json + coverage report (same schema and
 honesty rules as build_spots_osm.py: no invented prices/hours for tier 2,
-curated spots win within 300 m, relations are skipped — nodes and ways
-cover the overwhelming majority of POIs).
+curated spots win within 300 m). Relations are not read here: park
+multipolygons (大宮公園) are added by tools/add_relation_parks.py, run next;
+nodes and ways cover the rest.
 
 Data © OpenStreetMap contributors, ODbL. Extract © Geofabrik GmbH.
 """
