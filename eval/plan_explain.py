@@ -41,7 +41,7 @@ def exact(req: dict, cands: list[dict], must: str | None = None) -> dict | None:
     home = router.minutes_from(req["start_station"])
     stops = p._stops(req, cands, day)
     best: dict | None = None
-    cap = max((p.value(s, req["tags"], []) - p.VISIT_COST for s in cands), default=0.0)
+    cap = max((s.worth[1] - p.VISIT_COST for s in stops), default=0.0)
 
     def total(plan: dict) -> float:
         return plan["score"] - p.RETURN_WEIGHT * p.travel_cost(home.get(plan["station"], 0.0))
@@ -70,12 +70,14 @@ def terms(req: dict, plan: dict) -> list[str]:
         mins = p._hop_minutes(state["prev"], state["station"], spot, router.minutes_from(state["station"]))
         arrive = p._depart(state["clock"], state["station"], spot) + mins
         begin = max(arrive, p.spot_hours(spot, day)[0])
-        added, wait = p.value(spot, req["tags"], state["selected"]), begin - arrive
-        gain = p.gain(spot, req["tags"], state["selected"], mins, wait)
-        out.append(f"{spot['name_ja']} ({spot['station']}): popularity {p.popularity(spot):.0f}, adds {added:.0f}; "
+        stop, wait = p._stops(req, [spot], day)[0], begin - arrive
+        added = p._set_value([*state["worths"], stop.worth]) - p._set_value(state["worths"])
+        gain = added - p.hop_cost(mins, wait)
+        out.append(f"{spot['name_ja']} ({spot['station']}): popularity {p.popularity(spot):.0f}, "
+                   f"worth {stop.worth[1]:.0f} from here, adds {added:.0f}; "
                    f"{mins:.0f} min = -{p.travel_cost(mins):.0f}; wait -{p.WAIT_WEIGHT * wait:.0f}; "
                    f"stop -{p.VISIT_COST:.0f}; gain {gain:+.1f}")
-        state = p._extend(state, -gain, p._stops(req, [spot], day)[0], begin)
+        state = p._extend(state, -gain, stop, begin)
     home = p.travel_cost(router.minutes_from(req["start_station"]).get(state["station"], 0.0))
     total = state["score"] - p.RETURN_WEIGHT * home
     return [*out, f"ride home -{p.RETURN_WEIGHT * home:.0f}", f"total {total:.1f}"]

@@ -105,7 +105,7 @@ GRID = {
     "CURATED_VALUE": [30.0, 40.0, 50.0],
     "FAME_VALUE": [30.0, 45.0, 60.0],
     "WIKI_VALUE": [10.0, 15.0, 25.0],
-    "PARK_AREA_VALUE": [15.0, 22.5],
+    "LOCAL_MIN": [45.0, 60.0, 90.0],
     "REPEAT_DISCOUNT": [0.75, 0.85],
 }
 
