@@ -11,6 +11,7 @@ A small local model is expected to be imperfect; the numbers are reported
 as measured, not rounded up.
 
 Usage: python eval/run_eval.py [--skip-llm]
+Part B needs a local Ollama server: see eval/PART_B_RERUN.md.
 Results — including the notes on how to read them — are written to
 eval/results.md by this script; do not edit that file by hand.
 """
@@ -140,9 +141,10 @@ def _route_truth(a: str, b: str) -> list:
 
 
 LLM_QUESTIONS = [
-    # 新宿 -> 浅草 is 24.5 min via 大江戸線 + 都営浅草線. Before the network
-    # fix it was "23 min via 大江戸線 + TX", because the TX 浅草 station was
-    # fused with the subway 浅草; truth is now derived from the router.
+    # The expected lines and minutes come from the router at run time
+    # (_route_truth), never from a number written here: they have changed
+    # with every network fix (the TX 浅草 station fused with the subway one,
+    # the Chuo local track, the Toei timetable minutes).
     {"id": "B1-route", "q": "新宿から浅草まで電車でどう行くのが速いですか？", "tool": "find_rail_route",
      "truth_terms": lambda: _route_truth("新宿", "浅草")},
     {"id": "B2-spots", "q": "上野の近くで室内の観光スポットを教えてください", "tool": "search_spots",
