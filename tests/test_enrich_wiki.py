@@ -97,3 +97,36 @@ def test_fetch_uses_the_article_page_not_the_api(monkeypatch):
     monkeypatch.setattr(enrich_wiki.urllib.request, "urlopen", fake_urlopen)
     assert enrich_wiki.fetch_summary("ja", "大宮公園").startswith("大宮公園")
     assert seen and "/wiki/" in seen[0] and "/api/" not in seen[0]
+
+
+def test_a_title_match_needs_the_articles_own_coordinates(monkeypatch, tmp_path):
+    # Regression: 大國魂神社 has no wikipedia tag in OSM and ranked as unknown.
+    geo = '<span class="geo">35.6674639; 139.4789417</span>'
+    html = f"<body>{geo}<p>大國魂神社（おおくにたまじんじゃ）は、東京都府中市の神社。某神社を合祀する。</p></body>"
+    town = f"<body>{geo}<p>宮町（みやまち）は、東京都府中市の町名。</p></body>"
+    asked = []
+
+    def article(lang, title):
+        asked.append(title)
+        return town if title == "宮町稲荷" else html
+
+    monkeypatch.setattr(enrich_wiki, "_get_article", article)
+    monkeypatch.setattr(enrich_wiki, "MATCH_CACHE", tmp_path / "m.json")
+    monkeypatch.setattr(enrich_wiki.time, "sleep", lambda s: None)
+    base = {"plannable": True, "kind": "shrine", "wiki": "", "lat": 35.6675, "lon": 139.4789}
+    here = dict(base, name_ja="大國魂神社")
+    elsewhere = dict(base, name_ja="某神社", lat=35.70)  # a namesake's article is about another place
+    redirect = dict(base, name_ja="宮町稲荷")  # redirects to the town it stands in
+    twins = [dict(base, name_ja="稲荷神社"), dict(base, name_ja="稲荷神社", lat=35.8)]  # not a distinctive name
+    stats = enrich_wiki.match_titles([here, elsewhere, redirect, *twins])
+    assert asked == ["大國魂神社", "某神社", "宮町稲荷"] and stats["matched"] == 1
+    assert here["wiki"] == "ja:大國魂神社" and here["wiki_match"] == "title+coordinates" and here["desc_ja"]
+    assert not elsewhere["wiki"] and "desc_source" not in elsewhere
+    assert not redirect["wiki"]
+
+
+def test_lead_ignores_paragraphs_inside_the_infobox():
+    # Regression: 戸山公園's lead was the coordinates in its infobox.
+    html = ("<body><table><tr><td><p>北緯35度42分19秒</p></td></tr></table><figure><p>鳥居と拝殿</p></figure>"
+            "<p>戸山公園（とやまこうえん）は、東京都新宿区の都立公園。</p></body>")
+    assert enrich_wiki.lead_from_html(html).startswith("戸山公園")

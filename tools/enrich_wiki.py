@@ -19,19 +19,32 @@ Usage:
     python -m tools.enrich_wiki --backfill-urls  # add desc_url to existing ones (offline)
     python -m tools.enrich_wiki --clean          # re-clean stored descriptions (offline)
     python -m tools.enrich_wiki --source "OpenStreetMap (Overpass, multipolygon relation)"
+    python -m tools.enrich_wiki --match-titles   # link spots OSM has no wikipedia tag for (network)
+
+--match-titles: many well-known places have no ``wikipedia`` tag in OSM
+(大國魂神社), which made them look unknown to the planner. For every plannable
+spot without one whose name is unique in the catalogue, the article of
+exactly that name is read; it is taken as the spot's article only if its own
+coordinates are within MATCH_M of the spot, so a namesake elsewhere never
+matches, and its lead names the spot, so a redirect to the district or
+building around it (小黒公園 -> the town 荏田北) does not count either. Such links
+carry ``wiki_match: "title+coordinates"``.
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
+from collections import Counter
 from html.parser import HTMLParser
 
-from travel_agent.paths import DATA_DIR
+from travel_agent.paths import DATA_DIR, ROOT
 
 EXT = DATA_DIR / "spots_extended.json"
 FIELD = {"ja": "desc_ja", "en": "desc_en", "zh": "desc_zh"}
@@ -129,6 +142,7 @@ class _LeadParagraph(HTMLParser):
     whether the page is a disambiguation page."""
 
     SKIP = {"style", "script", "sup"}
+    BOXES = {"table", "figure"}  # an infobox has <p>s of its own (captions, coordinates)
 
     def __init__(self) -> None:
         super().__init__()
@@ -136,18 +150,23 @@ class _LeadParagraph(HTMLParser):
         self.disambiguation = False
         self._in_p = False
         self._skip = 0
+        self._box = 0
         self._buf: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
         if attrs.get("id") == "disambigbox" or "disambig" in (attrs.get("class") or "").split():
             self.disambiguation = True
-        if tag == "p" and not self.text and "mw-empty-elt" not in (attrs.get("class") or ""):
+        if tag in self.BOXES:
+            self._box += 1
+        if tag == "p" and not self._box and not self.text and "mw-empty-elt" not in (attrs.get("class") or ""):
             self._in_p, self._buf = True, []
         elif self._in_p and tag in self.SKIP:
             self._skip += 1
 
     def handle_endtag(self, tag):
+        if tag in self.BOXES and self._box:
+            self._box -= 1
         if self._in_p and tag in self.SKIP and self._skip:
             self._skip -= 1
         elif tag == "p" and self._in_p:
@@ -168,13 +187,71 @@ def lead_from_html(html: str) -> str:
     return "" if parser.disambiguation else clean_summary(parser.text)
 
 
-def fetch_summary(lang: str, title: str) -> str:
+MATCH_M = {"park": 800}  # a park's points can be far apart
+MATCH_M_DEFAULT = 400
+MATCH_CACHE = ROOT / ".cache-wiki" / "title_match.json"
+_GEO = re.compile(r'class="geo">\s*(-?[\d.]+)\s*;\s*(-?[\d.]+)\s*<')
+
+
+def article_coords(html: str) -> tuple[float, float] | None:
+    m = _GEO.search(html)
+    return (float(m.group(1)), float(m.group(2))) if m else None
+
+
+def matches(spot: dict, coords: tuple[float, float] | None, lead: str) -> bool:
+    if coords is None or spot["name_ja"] not in lead:
+        return False
+    d = math.hypot((spot["lat"] - coords[0]) * 111_320,
+                   (spot["lon"] - coords[1]) * 111_320 * math.cos(math.radians(coords[0])))
+    return d <= MATCH_M.get(spot.get("kind"), MATCH_M_DEFAULT)
+
+
+def match_candidates(spots: list[dict]) -> list[dict]:
+    names = Counter(s["name_ja"] for s in spots)
+    return [s for s in spots if s.get("plannable") and not s.get("wiki") and names[s["name_ja"]] == 1
+            and not re.search(r"[\s\u3000（(・、;/?#]", s["name_ja"])]
+
+
+def match_titles(spots: list[dict]) -> dict[str, int]:
+    """One article page per candidate name, one request at a time; what was
+    read is cached, so a stopped run resumes."""
+    cache = json.loads(MATCH_CACHE.read_text(encoding="utf-8")) if MATCH_CACHE.exists() else {}
+    stats = Counter()
+    for i, s in enumerate(match_candidates(spots)):
+        name = s["name_ja"]
+        if name not in cache:
+            try:
+                html = _get_article("ja", name)
+                cache[name] = {"coords": article_coords(html), "lead": lead_from_html(html)}
+            except urllib.error.HTTPError as e:
+                if e.code != 404:
+                    raise
+                cache[name] = {}
+            time.sleep(0.3)
+            if i % 50 == 0:
+                MATCH_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+        page = cache[name]
+        stats["asked"] += 1
+        stats["articles"] += bool(page)
+        if matches(s, page.get("coords"), page.get("lead", "")):
+            s.update(wiki=f"ja:{name}", wiki_match="title+coordinates", desc_ja=page["lead"],
+                     desc_source="Wikipedia", desc_url=article_url(f"ja:{name}"))
+            stats["matched"] += 1
+    MATCH_CACHE.write_text(json.dumps(cache, ensure_ascii=False), encoding="utf-8")
+    return dict(stats)
+
+
+def _get_article(lang: str, title: str) -> str:
     # The article page itself: robots.txt allows /wiki/ for every agent but
     # disallows /api/ (the REST summary endpoint used before 2026-12-15).
     req = urllib.request.Request(article_url(f"{lang}:{title}"),
                                  headers={"User-Agent": "travel-agent-demo/0.3 (python urllib)"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        return lead_from_html(r.read().decode("utf-8", "replace"))
+        return r.read().decode("utf-8", "replace")
+
+
+def fetch_summary(lang: str, title: str) -> str:
+    return lead_from_html(_get_article(lang, title))
 
 
 def main() -> None:
@@ -184,8 +261,14 @@ def main() -> None:
     ap.add_argument("--clean", action="store_true",
                     help="only re-clean the stored Wikipedia descriptions (no network)")
     ap.add_argument("--source", help="only fetch for spots whose `source` is this (e.g. newly added ones)")
+    ap.add_argument("--match-titles", action="store_true",
+                    help="link spots without an OSM wikipedia tag to the article of the same name and place")
     args = ap.parse_args()
     spots = json.loads(EXT.read_text(encoding="utf-8"))
+    if args.match_titles:
+        print(match_titles(spots))
+        EXT.write_text(json.dumps(spots, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        return
     if args.clean:
         stats = clean_stored(spots)
         EXT.write_text(json.dumps(spots, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

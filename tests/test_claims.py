@@ -133,6 +133,20 @@ def test_tier2_counts_are_quoted_from_the_data():
     assert f"を `tools/add_relation_parks.py` が加え（{_n(sum(1 for s in ext if s.get('osm_relation')))} 件" in README
     wiki = sum(1 for s in ext if s.get("desc_source") == "Wikipedia")
     assert f"うち {_n(wiki)} 件は Wikipedia 記事冒頭の要約" in README
+    assert f"大國魂神社など {_n(sum(1 for s in ext if s.get('wiki_match')))} 件" in README
+
+
+def test_the_ranking_weights_are_quoted_from_the_planner():
+    from travel_agent import planner as p
+
+    line = next(x for x in README.splitlines() if x.startswith("- **選び方**"))
+    for text in (f"（Tier 1）が {p.TIER1_VALUE:g}", f"OSM スポットが {p.OSM_VALUE:g} に", f"有無（+{p.WIKI_VALUE:g}）",
+                 f"長さ（最大 +{p.LEAD_VALUE:g}）", f"英語名（+{p.EN_NAME_VALUE:g}）",
+                 f"面積（最大 +{p.PARK_AREA_VALUE:g}）",
+                 f"{p.REPEAT_DISCOUNT:g} 倍", f"t/{p.TRAVEL_SCALE_MIN:g}", f"待ち × {p.WAIT_WEIGHT:g}",
+                 f"1 か所 {p.VISIT_COST:g} 分"):
+        assert text in line, text
+    assert p.RETURN_WEIGHT == 1.0  # quoted without a factor
 
 
 def test_tool_count_is_quoted_from_the_servers():
