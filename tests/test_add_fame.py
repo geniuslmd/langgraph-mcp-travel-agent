@@ -33,12 +33,13 @@ def test_the_article_must_be_about_the_spot():
 def test_apply_writes_tier1_and_plannable_osm_spots():
     cache = {"ja:深大寺": add_fame.parse(PAGE)}
     tier1, ext = [dict(SPOT), dict(SPOT, name_ja="無名")], [dict(SPOT, wiki="ja:深大寺"), dict(SPOT, wiki_langs=9)]
-    assert add_fame.apply(tier1, ext, {}, cache) == {"tier1": 1, "tier2": 1, "wrong_link": 0,
+    assert add_fame.apply(tier1, ext, {}, cache, {"深大寺": 5000}) == {"tier1": 1, "tier2": 1, "wrong_link": 0,
                                                           "mapped_twice": 1}
+    assert tier1[0]["wiki_views"] == ext[0]["wiki_views"] == 5000
     assert tier1[0]["wiki_langs"] == 2 and "wiki_langs" not in tier1[1]
     assert ext[0]["wiki_langs"] == 2 and "wiki_langs" not in ext[1]
     wrong = [dict(SPOT, lon=139.565)]
-    add_fame.apply(wrong, [], {}, cache, move=("深大寺",))
+    add_fame.apply(wrong, [], {"coords_from_article": ["深大寺"]}, cache, {})
     assert (wrong[0]["lat"], wrong[0]["lon"]) == (35.66752, 139.55047)
 
 
@@ -49,21 +50,69 @@ def test_one_place_mapped_twice_is_planned_once():
            dict(SPOT, wiki="ja:深大寺", lat=35.68)]
     cache["ja:別名"]["lead"] += "別名。"
     for _ in range(2):  # running it again changes nothing
-        stats = add_fame.apply([], ext, {}, cache)
+        stats = add_fame.apply([], ext, {}, cache, {})
         assert [s["plannable"] for s in ext] == [False, True, True] and stats["mapped_twice"] == 1
     assert ext[0]["same_article_as"] == "深大寺"
 
 
+def test_a_park_mapped_in_parts_is_planned_once():
+    # Regression: 武蔵小山 + park planned 芝公園 → 芝公園, 736 m apart, one
+    # linked to the Japanese article and the other to the English one.
+    en = dict(add_fame.parse(PAGE), title="Jindai-ji", lead="深大寺", ja="深大寺")
+    ext = [dict(SPOT, wiki="en:Jindai-ji", tags=["park"], park_m2=32_366),
+           dict(SPOT, wiki="ja:深大寺", tags=["park"], park_m2=67_640, lat=35.6735)]
+    for _ in range(2):
+        add_fame.apply([], ext, {}, {"en:Jindai-ji": en, "ja:深大寺": add_fame.parse(PAGE)}, {})
+        assert [s["plannable"] for s in ext] == [False, True]
+
+
 def test_osm_links_to_something_else_do_not_count():
-    # Regression: 座間公園's link redirects to 座間市 (47 languages), and 若林's
-    # 松陰神社 is linked to the one in 山口県, 756 km away.
+    # Regression: 座間公園's link redirects to 座間市 (47 languages), and 大乗院
+    # in 松戸 is linked to the one in 加須.
     town = {"langs": 47, "coords": None, "title": "座間市", "lead": "座間市（ざまし）は、神奈川県の市。"}
-    far = dict(add_fame.parse(PAGE), coords=(34.41, 131.41))
+    far = dict(add_fame.parse(PAGE), coords=(34.41, 131.41), sites=[(34.41, 131.41)])
     ext = [dict(SPOT, name_ja="座間公園", wiki="ja:座間公園"), dict(SPOT, wiki="ja:寺#子院"),
            dict(SPOT, wiki="ja:深大寺", desc_ja="x", desc_source="Wikipedia")]
-    add_fame.apply([], ext, {}, {"ja:座間公園": town, "ja:寺#子院": town, "ja:深大寺": far})
+    add_fame.apply([], ext, {}, {"ja:座間公園": town, "ja:寺#子院": town, "ja:深大寺": far}, {})
     assert not any("wiki_langs" in s for s in ext)
-    assert "desc_source" not in ext[2] and "wiki" not in ext[2] and "wiki" in ext[0]
+    assert "desc_source" not in ext[2] and "wiki" not in ext[2] and "wiki" not in ext[0]
+
+
+def test_an_article_that_covers_several_sites_is_kept():
+    # Regression: 松陰神社's article gives 萩 first and 世田谷 second; the link
+    # from 若林 was removed. Its readers are shared between the two.
+    page = dict(add_fame.parse(PAGE), coords=(34.41, 131.41), sites=[(34.41, 131.41), (35.6675, 139.5505)])
+    ext = [dict(SPOT, wiki="ja:深大寺")]
+    assert add_fame.apply([], ext, {}, {"ja:深大寺": page}, {"深大寺": 900})["wrong_link"] == 0
+    assert ext[0]["wiki_views"] == 450
+    # 原稲荷神社: the article's coordinates are wrong, but it names the station.
+    lost = dict(page, sites=[(34.41, 131.41)], stations=["調布"])
+    assert not add_fame.elsewhere(dict(SPOT, station="調布"), lost)
+    assert add_fame.elsewhere(dict(SPOT, station="松戸"), lost)
+
+
+def test_parse_reads_sites_stations_and_the_japanese_title():
+    html = PAGE + ('<span class="geo">34.4; 131.4</span>調布駅から<li class="interlanguage-link interwiki-ja">'
+                   '<a href="x" data-title="芝公園">')
+    page = add_fame.parse(html)
+    assert page["sites"] == [(35.667525, 139.550472), (34.4, 131.4)] and page["ja"] == "芝公園"
+    assert "調布" in page["stations"]
+    assert add_fame.ja_title({"name_ja": "x", "tier": 2, "wiki": "en:Shiba Park"}, page, {}) == "芝公園"
+
+
+def test_a_part_does_not_borrow_the_fame_of_the_whole():
+    # Regression: 東京駅丸の内駅舎 had the 37 languages of 東京駅.
+    spot = dict(SPOT, name_ja="丸の内駅舎")
+    given = {"part_of": {"丸の内駅舎": "深大寺"}}
+    add_fame.apply([spot], [], given, {"ja:深大寺": add_fame.parse(PAGE)}, {"深大寺": 9999, "丸の内駅舎": 12})
+    assert (spot["wiki"], spot["wiki_langs"], spot["wiki_views"]) == ("ja:深大寺", 0, 12)
+
+
+def test_the_page_view_window_is_twelve_months_and_stored():
+    stored = json.loads(add_fame.VIEWS.read_text(encoding="utf-8"))["_meta"]
+    y0, m0, y1, m1 = (int(x) for x in (stored["from"] + "-" + stored["to"]).split("-"))
+    assert (y1 - y0) * 12 + m1 - m0 == 11
+    assert (stored["from"], stored["to"]) == (add_fame.VIEWS_FROM, add_fame.VIEWS_TO)
 
 
 def test_shipped_tier1_positions():

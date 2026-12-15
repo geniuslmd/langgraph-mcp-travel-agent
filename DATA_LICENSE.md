@@ -31,7 +31,7 @@ The web UI shows the OSM attribution on every page.
 
 ## Wikipedia — `desc_*` fields with `"desc_source": "Wikipedia"` (CC BY-SA 4.0)
 
-2,479 entries of `data/spots_extended.json` carry a description taken from
+2,478 entries of `data/spots_extended.json` carry a description taken from
 the opening of a Wikipedia article (the article page, `tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
 under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/
 
@@ -48,7 +48,10 @@ such description it shows.
 
 `wiki_langs` (both spot files, `tools/add_fame.py`) is a count taken from the
 article pages on 2026-12-15: the number of other language editions with an
-article. Seven tier-1 positions are also the articles' coordinates (`data/tier1_wiki.json`).
+article. `wiki_views` (`data/wiki_views.json`) is the number of times people
+read the Japanese article from 2025-12-01 to 2026-11-30, all devices, from the
+[Wikimedia pageviews API](https://doc.wikimedia.org/generated-data-platform/aqs/analytics-api/reference/page-views.html)
+(CC0), fetched 2026-12-15/16. Seven tier-1 positions are also the articles' coordinates (`data/tier1_wiki.json`).
 
 ## 国土数値情報（鉄道データ） — `data/rail_network_full.json`, `data/station_coords.json`
 
