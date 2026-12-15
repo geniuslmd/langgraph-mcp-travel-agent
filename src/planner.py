@@ -176,6 +176,27 @@ def spot_hours(spot: dict) -> tuple[int, int] | None:
     return _parse_hours(spot.get("hours"))
 
 
+def latest_start(spot: dict, hours: tuple[int, int]) -> int:
+    """Latest minute a visit may start: before closing minus the stay, and
+    no later than the last entry when the spot has one."""
+    latest = hours[1] - int(spot.get("stay_min", 60))
+    m = _HHMM.match(spot.get("last_entry") or "")
+    if m:
+        latest = min(latest, int(m.group(1)) * 60 + int(m.group(2)))
+    return latest
+
+
+def visit_cost(spot: dict, start: int) -> int | None:
+    """Per-person admission for a visit starting at ``start`` (minutes),
+    honouring time-of-day prices (``cost_jpy_from``); None if unknown."""
+    cost = spot.get("cost_jpy")
+    for hhmm, later in sorted((spot.get("cost_jpy_from") or {}).items(),
+                              key=lambda kv: parse_start_time(kv[0])):
+        if start >= parse_start_time(hhmm):
+            cost = later
+    return cost
+
+
 def _fmt(minutes: int) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
@@ -246,7 +267,7 @@ def schedule(state: PlanState) -> PlanState:
                 continue
             arrive = _depart(clock, station, spot) + mins
             start = max(arrive, hours[0])
-            if start - arrive > MAX_WAIT_MIN or start + int(spot.get("stay_min", 60)) > hours[1]:
+            if start - arrive > MAX_WAIT_MIN or start > latest_start(spot, hours):
                 continue
             handicap = TIER2_HANDICAP_MIN if spot.get("tier") == 2 else 0
             scored.append((mins + (start - arrive) + handicap, _key(spot), spot))
@@ -260,7 +281,7 @@ def schedule(state: PlanState) -> PlanState:
             arrive = _depart(clock, station, spot) + travel
             start = max(arrive, hours[0])
             end = start + int(spot.get("stay_min", 60))
-            if start - arrive > MAX_WAIT_MIN or end > hours[1]:
+            if start - arrive > MAX_WAIT_MIN or start > latest_start(spot, hours):
                 continue
             selected.append(spot)
             legs.append({"from": station, "to_station": spot["station"], "spot": spot["name"],
@@ -275,8 +296,13 @@ def schedule(state: PlanState) -> PlanState:
     return {"selected": selected, "legs": legs}
 
 
-def _admissions(selected: list[dict], people: int) -> int:
-    return sum(int(s.get("cost_jpy") or 0) for s in selected) * people
+def _cheapest(spot: dict) -> int:
+    prices = [spot.get("cost_jpy") or 0, *(spot.get("cost_jpy_from") or {}).values()]
+    return min(prices)
+
+
+def _admissions(selected: list[dict], legs: list[dict], people: int) -> int:
+    return sum(visit_cost(s, leg["start"]) or 0 for s, leg in zip(selected, legs)) * people
 
 
 async def _fetch_weather(state: PlanState, config) -> PlanState:
@@ -310,7 +336,7 @@ async def _select_candidates(state: PlanState) -> PlanState:
     # plan; leave it out up front rather than schedule it and drop it.
     budget, people = state["budget_jpy"], state["people"]
     candidates = [s for s in catalogue.candidates(state["tags"], state["start_station"])
-                  if (s.get("cost_jpy") or 0) * people <= budget]
+                  if _cheapest(s) * people <= budget]
     if state["rainy"]:
         indoor = [s for s in candidates if "室内" in s.get("tags", [])]
         if indoor:
@@ -324,11 +350,13 @@ async def _order_route(state: PlanState) -> PlanState:
 
 
 async def _budget_check(state: PlanState) -> PlanState:
-    total = _admissions(state["selected"], state["people"])
+    total = _admissions(state["selected"], state["legs"], state["people"])
     result: PlanState = {"total_cost_jpy": total}
-    paid = [s for s in state["selected"] if (s.get("cost_jpy") or 0) > 0]
+    paid = [(visit_cost(s, leg["start"]) or 0, _key(s), s)
+            for s, leg in zip(state["selected"], state["legs"])]
+    paid = [p for p in paid if p[0] > 0]
     if total > state["budget_jpy"] and paid:
-        worst = max(paid, key=lambda s: (s["cost_jpy"], _key(s)))
+        worst = max(paid, key=lambda p: (p[0], p[1]))[2]
         result["excluded"] = state.get("excluded", []) + [_key(worst)]
         result["dropped"] = state.get("dropped", []) + [_spot_ref(worst, "budget")]
     return result
@@ -336,7 +364,7 @@ async def _budget_check(state: PlanState) -> PlanState:
 
 def _after_budget(state: PlanState) -> str:
     over = state["total_cost_jpy"] > state["budget_jpy"]
-    if over and any((s.get("cost_jpy") or 0) > 0 for s in state["selected"]):
+    if over and any(visit_cost(s, leg["start"]) for s, leg in zip(state["selected"], state["legs"])):
         return "order_route"
     return "compose"
 
@@ -370,8 +398,9 @@ async def _compose(state: PlanState) -> PlanState:
         f = (leg["route"] or {}).get("fare") or {}
         fare += f.get("fare_ic_jpy") or 0
         fare_complete = fare_complete and (leg["route"] is None or bool(f.get("complete")))
-        cost = (t["unknown"] if spot.get("cost_jpy") is None
-                else t["free"] if spot["cost_jpy"] == 0 else t["per"].format(n=spot["cost_jpy"]))
+        price = visit_cost(spot, leg["start"])
+        cost = (t["unknown"] if price is None
+                else t["free"] if price == 0 else t["per"].format(n=price))
         lines.append(t["leg"].format(
             i=i, arrive=_fmt(leg["arrive"]), name=spot.get(name_key) or spot["name"],
             station=leg["to_station"], travel=leg["minutes"],
@@ -445,7 +474,8 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "route_lines": [x["line"] for x in (leg["route"] or {}).get("legs", [])],
             "arrive": _fmt(leg["arrive"]), "wait_min": leg["wait"],
             "visit": f"{_fmt(leg['start'])}-{_fmt(leg['end'])}",
-            "cost_jpy": spot.get("cost_jpy"),
+            "cost_jpy": visit_cost(spot, leg["start"]),
+            "price_note": spot.get("price_note") or {},
             "hours_verified": spot.get("tier", 1) == 1,
         })
     people = final["people"]

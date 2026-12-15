@@ -228,3 +228,28 @@ def test_rain_mode_keeps_only_indoor_spots():
                  assume_rain=True)
     assert final["rainy"] is True and final["selected"]
     assert all("室内" in s["tags"] for s in final["selected"]), final["itinerary"]
+
+
+# ---------- last entry and time-of-day prices ----------
+
+def test_visit_never_starts_after_the_last_entry():
+    # Regression: SHIBUYA SKY (last entry 21:20, closes 22:30) was scheduled
+    # at 21:30 because only closing time minus the stay was checked.
+    sky = next(s for s in TIER1 if s["name"] == "涩谷SKY")
+    lo, hi = planner.spot_hours(sky)
+    assert planner.latest_start(sky, (lo, hi)) == 21 * 60 + 20
+    final = plan(start_station="渋谷", tags=["展望"], start_time="21:15", max_spots=1,
+                 budget_jpy=100000, people=1)
+    for leg, s in zip(final["legs"], final["selected"]):
+        if s["name"] == "涩谷SKY":
+            assert leg["start"] <= 21 * 60 + 20
+
+
+def test_time_of_day_price_is_charged_by_visit_start():
+    sky = next(s for s in TIER1 if s["name"] == "涩谷SKY")
+    assert planner.visit_cost(sky, 14 * 60 + 59) == 2700
+    assert planner.visit_cost(sky, 15 * 60) == 3400
+    final = plan(start_station="渋谷", tags=["展望"], start_time="16:00", max_spots=1,
+                 budget_jpy=100000, people=2)
+    assert final["selected"][0]["name"] == "涩谷SKY", final["itinerary"]
+    assert final["total_cost_jpy"] == 2 * 3400

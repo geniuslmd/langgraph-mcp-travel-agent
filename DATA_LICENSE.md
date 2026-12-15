@@ -63,7 +63,7 @@ N02-22); the processing is this project's, not the Ministry's.
 
 ## Project data (MIT, with the code)
 
-- `data/spots.json` — 128 hand-curated tier-1 spots (prices, opening hours,
+- `data/spots.json` — 127 hand-curated tier-1 spots (prices, opening hours,
   descriptions in zh/ja/en written and checked for this project).
 - `data/fare_tables.json` — fare bands transcribed from the operators'
   published fare tables (sources in the file's `_meta`).

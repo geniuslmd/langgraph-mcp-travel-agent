@@ -91,7 +91,7 @@ python tools/reassign_spot_stations.py   # 駅座標が変わったら Tier 2 �
 
 ## スポットデータ（二層構造）
 
-- **Tier 1（精選 128 件）**: `data/spots.json`。入場料・開場時間・日中英の紹介文を手で確認したデータ。
+- **Tier 1（精選 127 件）**: `data/spots.json`。入場料・開場時間・日中英の紹介文を手で確認したデータ。2026-12-15 に公式・観光局の情報で見直した項目は `verified_at` と `source` を持ちます（東京タワー・渋谷スカイの料金と最終入場、庭の湯が有料であること、千駄木の名称。休館中の野間記念館は削除、`tools/fix_tier1.py`）。最終入場（`last_entry`）と時間帯で変わる料金（`cost_jpy_from`）もプランに反映します。
 - **Tier 2（OSM 長尾 20,361 件）**: `data/spots_extended.json`。Geofabrik の関東エクスポートから `tools/build_spots_pbf.py` が生成し、最寄り駅（1.5 km 以内）に割り当て、`tools/curate_tier2.py` で整理したもの。
 
 整理の内容: 有料施設の中にある地物（動物園の展示動物、ディズニーのアトラクション、博物館の展示物など 280 件）を OSM の施設ポリゴンで判定して除去。`cost_jpy` と `hours` はすべて `null`（OSM は料金も開場時間も信頼できる形で持たないため）。OSM 上の種別を `kind` に記録し、時刻つきプランに入れてよいもの（`plannable`）は神社・寺の境内（施設の敷地外）と、OSM の輪郭で 1 ha 以上・`fee` タグなし・児童遊園や運動場や有料庭園の名前でない公園に限定（6,287 件）。展望スポットは有料の展望台と区別できないため対象外。うち 2,287 件は Wikipedia 記事冒頭の要約を紹介文に持ちます（記事 URL つき、`DATA_LICENSE.md`）。

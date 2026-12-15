@@ -83,3 +83,21 @@ def test_curation_drops_venue_interiors_and_marks_only_free_outdoor_spots_planna
     assert "トラ" not in by and stats["dropped_inside_venue"] == 1
     assert {n for n, s in by.items() if s["plannable"]} == {"大公園", "某寺"}
     assert all(s["cost_jpy"] is None and s["hours"] is None for s in out)
+
+
+def test_tier1_corrections_are_applied_and_dated():
+    # Regressions: 庭の湯 was listed as free, Tokyo Tower at an old price,
+    # 野間記念館 (closed since 2019) as open, and a made-up zh name in 千駄木.
+    by = {s["name"]: s for s in json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))}
+    assert by["丰岛园庭之汤"]["cost_jpy"] > 0
+    assert by["东京塔"]["cost_jpy"] == 1500
+    assert "讲谈社野间纪念馆" not in by and "千驮木指观音" not in by
+    import re
+    for s in by.values():
+        if "verified_at" in s:
+            assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", s["verified_at"]) and s["source"]
+        if "last_entry" in s:
+            assert re.fullmatch(r"\d{1,2}:\d{2}", s["last_entry"])
+    sys.path.insert(0, str(ROOT / "tools"))
+    from fix_tier1 import apply
+    assert apply(list(by.values())) == list(by.values())  # idempotent: nothing left to apply

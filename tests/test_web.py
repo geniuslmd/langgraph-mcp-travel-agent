@@ -241,3 +241,9 @@ def test_missing_form_field_is_a_localised_400_page(client, path, data):
     # Regression: FastAPI answered a missing field with a JSON 422.
     r = client.post(path + "?lang=en", data=data)
     assert r.status_code == 400 and "<html" in r.text and "Please check your input" in r.text
+
+
+def test_price_note_is_shown_in_the_page_language(client):
+    r = client.post("/plan?lang=en", data={"start_station": "赤羽橋", "tags": "展望", "rain": "sun",
+                                           "max_spots": "1", "budget": "100000", "people": "1"})
+    assert r.status_code == 200 and "Main Deck only" in r.text and "メインデッキ" not in r.text

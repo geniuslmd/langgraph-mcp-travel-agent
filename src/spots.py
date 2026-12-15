@@ -6,7 +6,7 @@ web app, so every caller sees the same ranking and the ~9 MB tier-2 file
 is parsed once per process.
 
 What the catalogue knows, and what it does not:
-- Tier 1 (128 spots): hand-checked price, opening hours and descriptions.
+- Tier 1 (127 spots): hand-checked price, opening hours and descriptions.
 - Tier 2 (OSM): name, location, category (``kind``). Price and hours are
   null -- unknown. Only ``plannable`` tier-2 spots (shrine and temple
   grounds, viewpoints, parks of 1 ha or more) may enter a timed plan,

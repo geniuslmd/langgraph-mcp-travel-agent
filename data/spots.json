@@ -240,8 +240,8 @@
    "夜景",
    "地标"
   ],
-  "cost_jpy": 1200,
-  "hours": "9:00-22:30",
+  "cost_jpy": 1500,
+  "hours": "9:00-23:00",
   "lat": 35.6586,
   "lon": 139.7454,
   "stay_min": 60,
@@ -249,7 +249,15 @@
   "name_en": "Tokyo Tower",
   "desc_zh": "1958 年的红色地标，夜景比白天更值。",
   "desc_ja": "1958年完成の赤いランドマーク。夜景が見どころ。",
-  "desc_en": "The 1958 red landmark — best after dark."
+  "desc_en": "The 1958 red landmark — best after dark.",
+  "last_entry": "22:30",
+  "price_note": {
+   "ja": "メインデッキのみ（トップデッキは別料金）",
+   "en": "Main Deck only (Top Deck extra)",
+   "zh": "仅主展望台（顶层展望台另收费）"
+  },
+  "verified_at": "2026-12-15",
+  "source": "https://www.tokyotower.co.jp/fee/ (Main Deck, adult)"
  },
  {
   "name": "涩谷SKY",
@@ -260,7 +268,7 @@
    "夜景",
    "地标"
   ],
-  "cost_jpy": 2200,
+  "cost_jpy": 2700,
   "hours": "10:00-22:30",
   "lat": 35.6585,
   "lon": 139.7023,
@@ -269,7 +277,18 @@
   "name_en": "Shibuya Sky",
   "desc_zh": "229 米露天展望台，俯瞰涩谷十字路口。",
   "desc_ja": "229mの屋上展望台。スクランブル交差点を見下ろす。",
-  "desc_en": "A 229 m rooftop deck above the Shibuya Scramble."
+  "desc_en": "A 229 m rooftop deck above the Shibuya Scramble.",
+  "cost_jpy_from": {
+   "15:00": 3400
+  },
+  "last_entry": "21:20",
+  "price_note": {
+   "ja": "Web 購入の料金。15 時以降は 3,400 円、当日窓口は 3,000 円／3,700 円",
+   "en": "Online price; 3,400 from 15:00; at the counter 3,000 / 3,700",
+   "zh": "网上购票价；15 点后 3,400 日元，现场窗口 3,000／3,700 日元"
+  },
+  "verified_at": "2026-12-15",
+  "source": "https://www.gotokyo.org/jp/spot/1749/index.html (updated 2026-04-23)"
  },
  {
   "name": "国立新美术馆",
@@ -1553,7 +1572,7 @@
   "desc_en": "A thousand torii and azaleas — a hidden shrine downtown."
  },
  {
-  "name": "千驮木指观音",
+  "name": "千驮木团子坂一带",
   "area": "千駄木",
   "station": "千駄木",
   "tags": [
@@ -1565,11 +1584,13 @@
   "stay_min": 30,
   "lat": 35.725,
   "lon": 139.7635,
-  "name_ja": "千駄木・指人形笑吉堂周辺",
-  "name_en": "Sendagi Old Town",
+  "name_ja": "千駄木・団子坂周辺",
+  "name_en": "Sendagi & Dangozaka",
   "desc_zh": "谷根千散步的中心地带，老铺和坡道多。",
   "desc_ja": "谷根千散歩の中心。老舗と坂道が多い。",
-  "desc_en": "The heart of Yanesen, full of old shops and slopes."
+  "desc_en": "The heart of Yanesen, full of old shops and slopes.",
+  "verified_at": "2026-12-15",
+  "source": "name correction; place unchanged"
  },
  {
   "name": "本乡东大赤门",
@@ -1961,10 +1982,10 @@
   "station": "豊島園",
   "tags": [
    "体验",
-   "庭园"
+   "室内"
   ],
-  "cost_jpy": 0,
-  "hours": "10:00-19:00",
+  "cost_jpy": 2520,
+  "hours": "10:00-23:00",
   "stay_min": 60,
   "lat": 35.743,
   "lon": 139.647,
@@ -1972,7 +1993,15 @@
   "name_en": "Toshimaen Niwa-no-Yu",
   "desc_zh": "日式庭园里的温泉，成人向的安静设施。",
   "desc_ja": "日本庭園の中の温泉。大人向けの静かな施設。",
-  "desc_en": "A hot spring inside a Japanese garden, adults-oriented."
+  "desc_en": "A hot spring inside a Japanese garden, adults-oriented.",
+  "last_entry": "22:00",
+  "price_note": {
+   "ja": "平日の一般料金。土日祝・特定日は高くなります",
+   "en": "Weekday price; higher on weekends, holidays and special days",
+   "zh": "工作日价格；周末、节假日和特定日更贵"
+  },
+  "verified_at": "2026-12-15",
+  "source": "https://www.gotokyo.org/jp/spot/590/index.html (updated 2026-02-13)"
  },
  {
   "name": "石神井公园",
@@ -2456,25 +2485,6 @@
   "desc_zh": "46 层的免费观景区，圣诞灯饰是招牌。",
   "desc_ja": "46階の無料展望。クリスマスのイルミが看板。",
   "desc_en": "A free 46th-floor view, famous for Christmas lights."
- },
- {
-  "name": "讲谈社野间纪念馆",
-  "name_ja": "野間記念館",
-  "name_en": "Noma Memorial Museum",
-  "area": "護国寺",
-  "station": "護国寺",
-  "tags": [
-   "美术馆",
-   "室内"
-  ],
-  "cost_jpy": 500,
-  "hours": "10:00-17:00",
-  "stay_min": 45,
-  "lat": 35.72,
-  "lon": 139.7278,
-  "desc_zh": "近代日本画的专题馆，人少安静。",
-  "desc_ja": "近代日本画の専門館。静かで穴場。",
-  "desc_en": "Modern Japanese painting in a quiet museum."
  },
  {
   "name": "杂司谷灵园",

@@ -518,6 +518,8 @@ async def plan(
             cost = f"<span class='badge badge-outline border-emerald-700/40 text-emerald-800 font-medium'>{esc(s['free'])}</span>"
         wait = (f"<span class='text-xs text-neutral-400'>{esc(s['wait'])} {esc(t['wait_min'])} {esc(s['min'])}</span>"
                 if t["wait_min"] > 0 else "")
+        note = t["price_note"].get(lang, "")
+        price_note = f"<p class='text-[11.5px] text-neutral-500 mt-1.5'>{esc(note)}</p>" if note else ""
         line = "<div class='absolute left-1/2 -translate-x-1/2 top-[26px] bottom-[-8px] w-px bg-neutral-300'></div>" if i < len(out["timeline"]) - 1 else ""
         items.append(f"""
 <div class="flex">
@@ -535,6 +537,7 @@ async def plan(
         <span class="text-[13px] text-neutral-600 tabular-nums">{esc(s['visit'])} {esc(t['visit'])}</span>
         {cost}{wait}
       </div>
+      {price_note}
     </div>
   </div>
 </div>""")
