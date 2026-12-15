@@ -10,14 +10,22 @@ edge (1,077 of 1,235 edges) and calibrated geometry kilometres elsewhere,
 so a leg that falls back to geometry near a band boundary can land one
 band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
 the ticket fare is the IC fare rounded up to the next 10 yen, per the
-revised rules. Not modelled: JR 特定区間運賃 (e.g. 品川–横浜, 新宿–八王子)
-and fares charged on the shortest distance when the route taken is longer.
+revised rules.
+
+Two operator rules beyond the distance bands are modelled:
+- JR East 特定区間運賃: fixed, lower fares between named station pairs
+  (品川–横浜, 新宿–八王子 ...), applied when a JR journey starts and ends
+  at the pair (``pair_fares``, as for Keikyu's specific fares).
+- Tokyo Metro charges on the shortest distance between the two stations,
+  whatever route is ridden (``fare_on_shortest_route``); the router passes
+  a ``shortest_km`` function that measures it on the Metro network.
 """
 
 from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 
 _TABLES: dict | None = None
@@ -99,11 +107,21 @@ def _fare_rule(operator: str, line: str) -> str:
     return "band"
 
 
-def route_fare(legs: list[dict]) -> dict:
+def _fare_km(operator: str, km: float, official_km: float) -> float:
+    """Distance as the band lookup sees it (geometry part calibrated)."""
+    official_km = min(official_km, km)
+    return official_km + (km - official_km) * GEOMETRY_CALIBRATION.get(operator, 1.0)
+
+
+def route_fare(legs: list[dict],
+               shortest_km: Callable[[str, str, str], tuple[float, float] | None] | None = None) -> dict:
     """Price a routed itinerary leg by leg.
 
     Walking legs cost nothing. Returns the summed IC fare over priced
     legs plus coverage info so callers can label partial results.
+    ``shortest_km(operator, a, b)`` -> (km, official km) of the shortest
+    path on that operator's lines; used for operators whose table sets
+    ``fare_on_shortest_route`` (Tokyo Metro).
     """
     # Through journeys on one operator are charged on the TOTAL distance
     # across that operator's lines, not per line segment — merge directly
@@ -147,6 +165,11 @@ def route_fare(legs: list[dict]) -> dict:
         if unit["rule"] == "flat":
             fare = int(entry["flat_by_line"][unit["line"]])
         elif unit["rule"] == "band":
+            if entry.get("fare_on_shortest_route") and shortest_km is not None:
+                short = shortest_km(op, unit.get("from", ""), unit.get("to", ""))
+                if short is not None and (_fare_km(op, *short)
+                                          < _fare_km(op, unit["km"], unit["km_official"])):
+                    unit["km"], unit["km_official"] = short
             pair = entry.get("pair_fares") or {}
             fare = pair.get(f"{unit.get('from', '')}|{unit.get('to', '')}")
             if fare is None:
@@ -193,6 +216,7 @@ def route_fare(legs: list[dict]) -> dict:
         "complete": not unpriced,
         "note": ("Fares are distance-band lookups from published tables using "
                  "official 営業キロ where known (calibrated track km otherwise), "
-                 "not official station-pair fares; unpriced legs are listed, "
-                 "never guessed."),
+                 "plus the published specific fares for JR East and Keikyu station "
+                 "pairs and Tokyo Metro's shortest-distance rule; unpriced legs are "
+                 "listed, never guessed."),
     }

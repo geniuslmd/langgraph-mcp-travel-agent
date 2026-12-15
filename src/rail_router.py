@@ -165,6 +165,7 @@ class RailRouter:
         self._cache: OrderedDict[tuple[str, str], dict] = OrderedDict()
         self._lock = threading.Lock()
         self._reach_cache: OrderedDict[str, dict[str, float]] = OrderedDict()
+        self._shortest_cache: OrderedDict[tuple[str, str, str], tuple | None] = OrderedDict()
 
     def canonical(self, name: str) -> str | None:
         """The network's spelling of a station name, or None.
@@ -396,6 +397,45 @@ class RailRouter:
         edges.reverse()
         return edges
 
+    def shortest_km(self, operator: str, a: str, b: str) -> tuple[float, float] | None:
+        """(km, of which official km) of the shortest path from ``a`` to ``b``
+        on ``operator``'s lines alone, measured as the fare tables measure it
+        (official 営業キロ, calibrated geometry km where none is known).
+
+        For operators that charge on the shortest distance whatever route is
+        ridden (Tokyo Metro). None if ``b`` cannot be reached that way.
+        """
+        from fares import GEOMETRY_CALIBRATION
+
+        key = (operator, a, b)
+        with self._lock:
+            if key in self._shortest_cache:
+                return self._shortest_cache[key]
+        cal = GEOMETRY_CALIBRATION.get(operator, 1.0)
+        best = {a: (0.0, 0.0, 0.0)}  # station -> (fare km, km, official km)
+        pq = [(0.0, a)]
+        out = None
+        while pq:
+            d, st = heapq.heappop(pq)
+            if d > best[st][0]:
+                continue
+            if st == b:
+                out = (round(best[st][1], 2), round(best[st][2], 2))
+                break
+            for nxt, line, _mins, km, exact in self._graph.get(st, ()):
+                if self._line_operator.get(line) != operator:
+                    continue
+                nd = d + (km if exact else km * cal)
+                if nd < best.get(nxt, (float("inf"),))[0]:
+                    _, k, ko = best[st]
+                    best[nxt] = (nd, k + km, ko + (km if exact else 0.0))
+                    heapq.heappush(pq, (nd, nxt))
+        with self._lock:
+            self._shortest_cache[key] = out
+            while len(self._shortest_cache) > ROUTE_CACHE_SIZE:
+                self._shortest_cache.popitem(last=False)
+        return out
+
     def _result(self, from_station: str, to_station: str, edges: list) -> dict:
         from fares import route_fare
 
@@ -431,7 +471,7 @@ class RailRouter:
             "transfers": transfers,
             "ride_minutes": round(ride, 1),
             "distance_km": round(sum(e[4] for e in edges), 1),
-            "fare": route_fare(legs),
+            "fare": route_fare(legs, shortest_km=self.shortest_km),
             "total_minutes_approx": round(ride + transfers * TRANSFER_PENALTY_MIN),
             "note": ("Times are per-hop averages (all-stop speeds; express services are not "
                      "modelled) plus a 5 min/transfer allowance; not a timetable. Through "

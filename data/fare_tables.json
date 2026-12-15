@@ -9,7 +9,8 @@
   "note": "Distance-band fare tables (IC fares) transcribed from published tables. Distances here are track-geometry kilometres computed from MLIT N02 geometry, not official 営業キロ; a route near a band edge can land one band off. Operators without a verified table return no fare rather than a guess.",
   "tokyo_metro": {
    "effective": "2023-03-18 (incl. barrier-free fee)",
-   "source": "Tokyo Metro official fare page + 営業のご案内 (2025-04-01): IC bands 1-6:178, 7-11:209, 12-19:252, 20-27:293, 28-40:324"
+   "source": "Tokyo Metro official fare page + 営業のご案内 (2025-04-01): IC bands 1-6:178, 7-11:209, 12-19:252, 20-27:293, 28-40:324",
+   "shortest_route": "Fares are computed on the shortest distance between the two stations, whatever route is ridden (営業のご案内 2026-03-14: 「実際にご乗車になる経路に関わらず、発駅から着駅までの最短のキロ程により計算」)."
   },
   "toei_subway": {
    "effective": "current as of TOEI TRANSPORTATION GUIDE 2025 (official)",
@@ -52,6 +53,11 @@
   },
   "small_operators": {
    "source": "Yurikamome table (jikokuhyo, from official releases; anchors Shinbashi-Daiba IC 325, Shinbashi-Ariake-Tennis-no-Mori 388). Rinkai table (official TWR station fare tables + jikokuhyo agree; Shin-Kiba-Osaki 12.2 km IC 398). Tokyo Monorail 2024-03-16 table (official press release; fractional 0.5 km bands, exact_km lookup; Hamamatsucho-Haneda IC 519). TX 2026-03-14 table (official MIR news release incl. full band table; Akihabara-Kita-Senju IC 320). Yokohama subway band table (trainfare.net distance table, cross-checked against its station matrix: Azamino-Shonandai IC 524); Blue Line stations south of Yokohama/Takashimacho are outside the rail network bbox, so coverage stops there. (An earlier caveat blamed the N02 data for missing Blue Line stations such as Nakagawa; the real cause was a display-name collision in tools/build_network.py that let the Green Line overwrite the Blue Line, fixed since. Router anchor: Center-Kita->Shin-Yokohama IC 272.)"
+  },
+  "jr_east_specific_sections": {
+   "effective": "2026-03-14",
+   "rule": "特定区間運賃: JR East keeps lower fares between these station pairs, set against competing private lines; they apply only when the JR journey starts and ends at the pair (pair_fares). The 2026-03-14 revision kept 12 of the former 30 sections; the ten listed here are those published with fares.",
+   "source": "時刻表の達人, 'JR東日本運賃改定(2026年3月14日)' (jikokuhyo.train-times.net/news/jreast20260314), new-fare column, read 2026-12-15; the retained-section list matches digikippu.net/jreast-fare-hike-2026. JR East's own pages refused automated access (HTTP 403), so the figures are not yet checked against a JR East document."
   }
  },
  "東日本旅客鉄道": {
@@ -141,7 +147,19 @@
     3520
    ]
   ],
-  "table": "jr_east"
+  "table": "jr_east",
+  "pair_fares": {
+   "東京|西船橋": 341,
+   "新宿|八王子": 616,
+   "新宿|高尾": 715,
+   "新宿|拝島": 528,
+   "渋谷|吉祥寺": 281,
+   "渋谷|横浜": 440,
+   "品川|横浜": 341,
+   "品川|逗子": 803,
+   "新橋|逗子": 902,
+   "横浜|逗子": 440
+  }
  },
  "東京地下鉄": {
   "bands": [
@@ -166,7 +184,8 @@
     324
    ]
   ],
-  "table": "tokyo_metro"
+  "table": "tokyo_metro",
+  "fare_on_shortest_route": true
  },
  "東京都": {
   "bands": [

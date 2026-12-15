@@ -227,3 +227,39 @@ def test_keisei_matsudo_line_uses_its_own_table():
     # but keeps its own fare table: 松戸→常盤平 5.6 km -> IC 188.
     assert get_router().route("松戸", "常盤平")["fare"]["fare_ic_jpy"] == 188
 
+
+
+def _pair_leg(op, line, a, b, km):
+    return {"operator": op, "line": line, "from": a, "to": b, "km": km, "km_official": km}
+
+
+def test_jr_specific_section_fares_apply_to_the_exact_pair_only():
+    # 特定区間運賃 kept by the 2026-03-14 revision (see fare_tables _meta).
+    # Regression: 新宿–高尾 was priced on the 41-45 km band (803).
+    assert route_fare([_pair_leg("東日本旅客鉄道", "JR中央線", "新宿", "高尾", 42.8)])["fare_ic_jpy"] == 715
+    jr_via_shinjuku = [_pair_leg("東日本旅客鉄道", "JR山手線", "渋谷", "新宿", 3.4),
+                       _pair_leg("東日本旅客鉄道", "JR中央線", "新宿", "吉祥寺", 12.8)]
+    assert route_fare(jr_via_shinjuku)["fare_ic_jpy"] == 281
+    # One station further is an ordinary band fare.
+    assert route_fare([_pair_leg("東日本旅客鉄道", "JR中央線", "新宿", "西八王子", 39.8)])["fare_ic_jpy"] == 715
+
+
+def test_tokyo_metro_charges_the_shortest_distance():
+    # Tokyo Metro: 「実際にご乗車になる経路に関わらず、発駅から着駅までの最短の
+    # キロ程により計算」. Regression: a 19.2 km ride whose stations are
+    # 18.2 km apart on the shortest Metro path was charged 293, not 252.
+    legs = [_pair_leg("東京地下鉄", "東京メトロ千代田線", "A", "B", 19.2)]
+    assert route_fare(legs)["fare_ic_jpy"] == 293
+    assert route_fare(legs, shortest_km=lambda op, a, b: (18.2, 18.2))["fare_ic_jpy"] == 252
+    # A longer "shortest" path never raises the fare; other operators ignore it.
+    assert route_fare(legs, shortest_km=lambda op, a, b: (30.0, 30.0))["fare_ic_jpy"] == 293
+    jr = [_pair_leg("東日本旅客鉄道", "JR中央線", "東京", "三鷹", 24.1)]
+    assert route_fare(jr, shortest_km=lambda op, a, b: (1.0, 1.0))["fare_ic_jpy"] == 440
+
+
+def test_router_measures_the_shortest_metro_distance():
+    r = get_router()
+    ride = r.route("代々木公園", "北千住")
+    short = r.shortest_km("東京地下鉄", "代々木公園", "北千住")
+    assert short is not None and short[0] <= sum(leg["km"] for leg in ride["legs"])
+    assert r.shortest_km("東京地下鉄", "代々木公園", "立川") is None  # not on Metro
