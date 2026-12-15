@@ -137,3 +137,31 @@ def test_a_curated_spot_mapped_again_is_not_planned():
     ext = {(s["name_ja"], s["station"]): s for s in json.loads((ROOT / "data" / "spots_extended.json")
                                                                .read_text(encoding="utf-8"))}
     assert not ext[("宮下公園", "渋谷")]["plannable"]
+
+
+def test_places_closed_to_visitors_are_not_planned():
+    # Regression: 桜田門 + shrine started at 宮中三殿, inside the Imperial Palace.
+    from tools.curate_tier2 import curate
+
+    def spot(name, lat, lon, tags=("shrine", "history")):
+        return {"name_ja": name, "tags": list(tags), "lat": lat, "lon": lon, "station": "x"}
+
+    corners = ((35.0, 139.0), (35.0, 139.1), (35.1, 139.1), (35.1, 139.0), (35.0, 139.0))
+    square = [{"lat": a, "lon": b} for a, b in corners]
+    closed = {"elements": [
+        {"type": "way", "tags": {"access": "private", "name": "皇居"}, "geometry": square},
+        {"type": "node", "lat": 35.3, "lon": 139.3, "tags": {"access": "private", "name": "社内神社"}}]}
+    raw = [spot("宮中三殿", 35.05, 139.05), spot("外の神社", 35.2, 139.05), spot("社内神社", 35.3, 139.3),
+           spot("隣の神社", 35.3003, 139.3), spot("公園", 35.05, 139.05, ("park", "nature", "stroll"))]
+    raw[-1]["park_m2"] = 50_000  # its centre falls on the neighbour; the park itself is open
+    out, stats = curate(raw, None, None, [], closed)
+    assert [s["plannable"] for s in out] == [False, True, False, True, True]
+    assert out[0]["closed_area"] == "皇居" and stats["closed"] == 2
+    again, _ = curate(out, None, None, [], None)  # without the outlines the mark is kept
+    assert [s["plannable"] for s in again] == [False, True, False, True, True]
+
+
+def test_the_catalogue_has_no_closed_place_in_plans():
+    closed = {s["name_ja"] for s in EXT if s.get("closed_area")}
+    assert "宮中三殿" in closed
+    assert not any(s["plannable"] for s in EXT if s.get("closed_area"))

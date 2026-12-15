@@ -24,6 +24,10 @@ This pass, run after the build, makes each entry say only what is known:
   buildings (Sunshine 60, Roppongi Hills), and OSM does not say which.
   Everything else stays searchable but never enters a timed plan.
 - ``park_m2`` records the outline's bounding-box area when known.
+- A spot that is closed to visitors -- OpenStreetMap tags it, or an area
+  around it, ``access=private`` or ``no``, or it lies in a military area
+  (.cache-osm/osm_closed_areas.json) -- is not plannable and records
+  ``closed_area`` (宮中三殿 in the Imperial Palace).
 - A spot that is a curated spot mapped again (SAME_PLACE_M, PART_OF_M) is
   not plannable and records ``duplicate_of``.
 
@@ -47,11 +51,10 @@ ROOT = Path(__file__).resolve().parent.parent
 CACHE = ROOT / ".cache-osm"
 SPOTS = ROOT / "data" / "spots_extended.json"
 BBOX = (35.45, 139.05, 35.95, 140.05)  # S, W, N, E (same as build_spots_osm)
-UA = "langgraph-mcp-travel-agent/0.3 (tier-2 curation)"
-ENDPOINTS = ["https://overpass-api.de/api/interpreter",
-             "https://lz4.overpass-api.de/api/interpreter",
-             "https://z.overpass-api.de/api/interpreter",
-             "https://overpass.kumi.systems/api/interpreter"]
+UA = "travel-agent-demo/0.3 (tier-2 curation)"
+# Public Overpass servers whose robots.txt does not rule out automated queries.
+ENDPOINTS = ["https://overpass.kumi.systems/api/interpreter",
+             "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
 
 PARK_MIN_M2 = 10_000  # 1 ha: below this a "park" is a playground or pocket park
 PLANNABLE_KINDS = {"shrine", "temple", "park"}
@@ -104,6 +107,14 @@ PARKS_Q = """[out:json][timeout:300];
  relation["leisure"="park"]({bbox});
 );
 out tags bb;"""
+# Areas and places of worship the public may not enter. Large servers time out
+# on this in one go; the parts can be fetched apart and joined in the cache file.
+_CLOSED_KEYS = ("landuse", "historic", "leisure", "military", "tourism")
+CLOSED_Q = ("[out:json][timeout:600];\n(\n"
+            + "".join(f' nwr["amenity"="place_of_worship"]["access"="{v}"]({{bbox}});\n'
+                      + "".join(f' wr["{k}"]["access"="{v}"]({{bbox}});\n' for k in _CLOSED_KEYS)
+                      for v in ("private", "no"))
+            + ' wr["landuse"="military"]({bbox});\n);\nout tags geom;')
 
 
 def overpass(name: str, template: str, offline: bool) -> dict | None:
@@ -170,6 +181,35 @@ def _inside(lat: float, lon: float, ring: list[tuple[float, float]]) -> bool:
     return inside
 
 
+def closed_areas(closed: dict | None) -> list[tuple[dict, list]]:
+    """(tags, ring) of each area the public may not enter; a point (a place
+    of worship mapped as a node) is a ring of one."""
+    out = []
+    for el in (closed or {}).get("elements", []):
+        tags = el.get("tags") or {}
+        rings = [[(el["lat"], el["lon"])]] if el["type"] == "node" else _rings(el)
+        out += [(tags, ring) for ring in rings]
+    return out
+
+
+def closed_by(spot: dict, areas: list[tuple[dict, list]]) -> str | None:
+    """The closed area the spot is in (its name, or what it is). A park only
+    counts when the area is the park: its position is the centre of an
+    outline, which can fall on a neighbour (青山公園 and the base it wraps)."""
+    for tags, ring in areas:
+        if spot.get("kind") == "park" and tags.get("name") != spot["name_ja"]:
+            continue
+        if len(ring) == 1:
+            hit = tags.get("name") == spot["name_ja"] and _metres(
+                spot, {"lat": ring[0][0], "lon": ring[0][1]}) <= SAME_PLACE_M
+        else:
+            hit = (min(p[0] for p in ring) <= spot["lat"] <= max(p[0] for p in ring)
+                   and _inside(spot["lat"], spot["lon"], ring))
+        if hit:
+            return tags.get("name") or tags.get("landuse") or "access=" + tags.get("access", "private")
+    return None
+
+
 def _bbox_m2(b: dict) -> float:
     h = (b["maxlat"] - b["minlat"]) * 111_320
     w = (b["maxlon"] - b["minlon"]) * 111_320 * math.cos(math.radians((b["maxlat"] + b["minlat"]) / 2))
@@ -195,7 +235,8 @@ def duplicate_of(spot: dict, tier1: list[dict]) -> str | None:
 
 
 def curate(spots: list[dict], venues: dict | None, parks: dict | None,
-           tier1: list[dict] | None = None) -> tuple[list[dict], dict]:
+           tier1: list[dict] | None = None, closed: dict | None = None) -> tuple[list[dict], dict]:
+    closed_rings = closed_areas(closed)
     venue_rings = []
     for el in (venues or {}).get("elements", []):
         for ring in _rings(el):
@@ -214,7 +255,7 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None,
             paid_parks.add(name)
 
     out, stats = [], {"in": len(spots), "dropped_inside_venue": 0, "plannable": 0, "not_a_sight": 0,
-                      "parks_sized": 0, "parks_small": 0, "duplicate_of_tier1": 0}
+                      "parks_sized": 0, "parks_small": 0, "closed": 0, "duplicate_of_tier1": 0}
     for s in spots:
         s = dict(s)
         kind = s.get("kind") or KIND_BY_TAGS.get(tuple(s["tags"]), "other")
@@ -248,6 +289,13 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None,
             not_a_sight = bool(NOT_A_SIGHT.search(s["name_ja"]))
             stats["not_a_sight"] += kind in PLANNABLE_KINDS and not_a_sight
             s["plannable"] = kind in PLANNABLE_KINDS and not inside_venue and not not_a_sight
+        if closed is not None:
+            s.pop("closed_area", None)
+            if s["plannable"] and (area_name := closed_by(s, closed_rings)):
+                s["closed_area"] = area_name
+        if s.get("closed_area"):  # kept from the last run when the areas are not at hand
+            s["plannable"] = False
+            stats["closed"] += 1
         dup = duplicate_of(s, tier1 or []) if s["plannable"] else None
         if dup:
             s["plannable"], s["duplicate_of"] = False, dup
@@ -266,7 +314,11 @@ def main() -> int:
     venues = overpass("osm_paid_venues.json", VENUES_Q, args.offline)
     parks = overpass("osm_park_bounds.json", PARKS_Q, args.offline)
     tier1 = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
-    curated, stats = curate(spots, venues, parks, tier1)
+    closed = overpass("osm_closed_areas.json", CLOSED_Q, args.offline)
+    curated, stats = curate(spots, venues, parks, tier1, closed)
+    for s in curated:
+        if s.get("closed_area"):
+            print(f"closed to visitors: {s['name_ja']} ({s['station']}), in {s['closed_area']}")
     SPOTS.write_text(json.dumps(curated, ensure_ascii=False, separators=(",", ":")),
                      encoding="utf-8")
     print(json.dumps(stats, ensure_ascii=False))

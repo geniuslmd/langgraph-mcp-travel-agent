@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BBOX = (35.45, 139.05, 35.95, 140.05)  # S, W, N, E — greater Tokyo
-UA = "langgraph-mcp-travel-agent/0.2 (personal project; github geniuslmd)"
+UA = "travel-agent-demo/0.3 (tier-2 build)"
 
 QUERIES = {
     "osm_museums.json": 'nwr["tourism"~"museum|gallery|aquarium|zoo"]{bbox};',
@@ -84,10 +84,8 @@ def fetch(fname: str, body_tpl: str) -> dict:
     qfile = ROOT / ".cache-osm" / (fname + ".query")
     qfile.write_text(query, encoding="utf-8")
     import time as _time
-    endpoints = ["https://overpass-api.de/api/interpreter",
-                 "https://lz4.overpass-api.de/api/interpreter",
-                 "https://overpass.kumi.systems/api/interpreter",
-                 "https://overpass.nchc.org.tw/api/interpreter"]
+    endpoints = ["https://overpass.kumi.systems/api/interpreter",  # robots.txt allows these
+                 "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
     data = None
     last_err = ""
     for attempt in range(6):
