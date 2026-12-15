@@ -96,13 +96,15 @@ Earlier corrections, kept here because the README used to carry them:
 - Flat-fare and out-of-table lines used to merge with the neighbouring
   line of the same operator and take its rule. Fixed.
 
-## Remaining misses (2 of 70)
+## Remaining misses (3 of 70)
 
-Both are route-choice differences, not fare errors; each fare is right for
+All are route-choice differences, not fare errors; each fare is right for
 its route.
 
 - 渋谷 → 横浜: the router takes 東急東横線 (309) and the reference JR
   湘南新宿ライン (440, the 特定区間 fare).
+- 秋葉原 → 北千住: the router takes the 東京メトロ日比谷線 (209) and the
+  reference the つくばエクスプレス (320).
 - 中野 → 西船橋: the router takes the 東京メトロ東西線 through train (324)
   and the reference JR 中央線快速 + 総武線 (616). Since the fare counts in
   the route choice (¥40 a minute), the much cheaper direct train wins.
