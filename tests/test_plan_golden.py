@@ -154,3 +154,7 @@ def test_the_committed_hash_is_the_reviewers():
     meta = json.loads(pg.SEALED.read_text(encoding="utf-8"))
     assert meta["sha256"] == "eba6159be96409f436032c348df08c52c8bce4575050c0a02baa65469b450d54"
     assert meta["cases"] == 24 and dt.date.fromisoformat(meta["hash_committed"])
+
+
+def test_a_case_may_carry_a_category_label(sealed, monkeypatch):
+    assert _score(monkeypatch, sealed([dict(FIXTURE[0], category="museum")]), "--validate") == 0

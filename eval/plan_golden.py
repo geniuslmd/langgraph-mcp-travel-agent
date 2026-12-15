@@ -182,8 +182,8 @@ class Refused(Exception):
     """The sealed set may not be scored (or not yet, or not again)."""
 
 
-KNOWN_KEYS = {"id", "start", "tags", "max_spots", "expect_empty", "added", "note", "why", *OVERRIDES, *CHECKS} - {
-    "planned"}
+KNOWN_KEYS = ({"id", "start", "tags", "max_spots", "expect_empty", "added", "note", "why", "category"}
+              | set(OVERRIDES) | set(CHECKS)) - {"planned"}
 
 
 def load_sealed(path: Path, validate_only: bool = False) -> list[dict]:
