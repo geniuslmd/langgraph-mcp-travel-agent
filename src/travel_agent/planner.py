@@ -25,8 +25,9 @@ state machine with verifiable constraints.
   paid venues, and free parks of 1 ha or more; see tools/curate_tier2.py)
   are used, inside an assumed 09:00-17:00 window, and are labelled as
   unverified.
-- Popularity prior: curated sights, then OSM spots with a Wikipedia
-  article, are worth some extra travel (POPULARITY_MIN).
+- Quality prior: curated sights, then OSM spots with a Wikipedia article,
+  are worth proportionally more travel (QUALITY_WEIGHT), and a plan is
+  not padded with spots two quality levels below its best one.
 
 The planner is deterministic: weather comes from the get_weather tool
 (the caller supplies it, MCP or in-process), spots from spots.py and
@@ -71,12 +72,23 @@ def _today() -> dt.date:
     return dt.datetime.now(TOKYO).date()
 # Longest wait for a spot to open that a plan accepts.
 MAX_WAIT_MIN = 60
-# Popularity prior, in minutes of travel a spot is worth going further for
-# (steers the choice only; times stay real): a curated tier-1 sight beats
-# an OSM spot up to 30 minutes closer, and an OSM spot with a Wikipedia
-# article beats an unknown one up to 10 minutes closer. So 八王子 + nature
-# gives 高尾山, not the nearest neighbourhood park.
-POPULARITY_MIN = {"tier1": 30, "wikipedia": 10}
+# Quality prior (steers the choice only; times stay real). Each candidate
+# is ranked by its cost in minutes -- travel + wait + VISIT_OVERHEAD_MIN --
+# divided by a weight for how well known it is: a curated tier-1 sight 3,
+# an OSM spot with a Wikipedia article 2, any other OSM spot 1. The bonus is
+# relative, not a flat number of minutes: a famous sight is worth up to
+# about three times the trip to an unknown one and 1.5 times the trip to a
+# known local one, so it wins near the start and loses to a good local spot
+# far away. 八王子 + hiking -> 高尾山 (27 min) over a park 8 min away, but
+# 大宮 + parks -> 大宮公園 (Wikipedia, nearby) over 飛鳥山 (tier 1, 30 min).
+# The overhead keeps a spot next door from winning on a near-zero cost.
+QUALITY_WEIGHT = {"tier1": 3.0, "wikipedia": 2.0, "other": 1.0}
+VISIT_OVERHEAD_MIN = 10
+# After the first spot, a further spot is added only if its ranking cost is
+# at most this: about 35 min away for a tier-1 sight, 20 for a known local
+# spot, 5 for an unknown one. Otherwise the plan ends early and the time
+# stays free (the first spot is always the best one reachable).
+MAX_LATER_RANK_COST = 15.0
 WALK_M_PER_MIN = 80
 # First trains run from about 05:00; a plan that starts earlier waits for
 # them (walking between spots at the same station is not held back).
@@ -290,11 +302,27 @@ def _depart(clock: int, station: str, spot: dict) -> int:
     return clock if spot["station"] == station else max(clock, RAIL_FIRST_MIN)
 
 
-def popularity(spot: dict) -> int:
-    """Minutes of extra travel a spot is worth (POPULARITY_MIN)."""
+def quality(spot: dict) -> str:
+    """"tier1", "wikipedia" or "other" (see QUALITY_WEIGHT)."""
     if spot.get("tier", 1) == 1:
-        return POPULARITY_MIN["tier1"]
-    return POPULARITY_MIN["wikipedia"] if spot.get("desc_source") == "Wikipedia" else 0
+        return "tier1"
+    return "wikipedia" if spot.get("desc_source") == "Wikipedia" else "other"
+
+
+_LEVEL = {"other": 0, "wikipedia": 1, "tier1": 2}
+
+
+def rank_cost(minutes: int, spot: dict) -> float:
+    """Ranking cost of reaching ``spot`` in ``minutes`` (travel + wait)."""
+    return (minutes + VISIT_OVERHEAD_MIN) / QUALITY_WEIGHT[quality(spot)]
+
+
+def below_plan(spot: dict, selected: list[dict]) -> bool:
+    """True for a spot two quality levels below the plan's best (an
+    unknown neighbourhood park after 高尾山): such filler is left out and
+    the time stays free; a shorter honest plan is better than padding."""
+    best = max((_LEVEL[quality(s)] for s in selected), default=0)
+    return _LEVEL[quality(spot)] <= best - 2
 
 
 def schedule(state: PlanState) -> PlanState:
@@ -319,7 +347,12 @@ def schedule(state: PlanState) -> PlanState:
             start = max(arrive, hours[0])
             if start - arrive > MAX_WAIT_MIN or start > latest_start(spot, hours):
                 continue
-            scored.append((mins + (start - arrive) - popularity(spot), _key(spot), spot))
+            if below_plan(spot, selected):
+                continue
+            cost = rank_cost(mins + (start - arrive), spot)
+            if selected and cost > MAX_LATER_RANK_COST:
+                continue
+            scored.append((cost, _key(spot), spot))
         placed = False
         for _score, _k, spot in sorted(scored, key=lambda x: (x[0], x[1])):
             # Re-check with the full route (the ranking used one search).

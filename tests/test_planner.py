@@ -286,7 +286,27 @@ def test_bad_date_is_a_request_error():
         plan(date="2026-13-01")
 
 
-def test_popularity_prior_prefers_famous_sights():
-    # Regression: 八王子 + nature gave the three nearest neighbourhood parks.
-    final = plan(start_station="八王子", tags=["nature"], budget_jpy=0, people=1)
+def test_quality_prior_prefers_famous_sights_nearby():
+    # Regression: 八王子 + nature gave the three nearest neighbourhood parks;
+    # then a flat 30-min tier-1 bonus padded 高尾山 with unknown parks.
+    final = plan(start_station="八王子", tags=["hiking"], budget_jpy=0, people=1, max_spots=4)
     assert final["selected"][0]["name_ja"] == "高尾山"
+    assert all(planner.quality(s) != "other" for s in final["selected"]), [s["name_ja"] for s in final["selected"]]
+
+
+@pytest.mark.parametrize("start,tags,far", [
+    ("大宮", ["park"], {"王子", "上野", "日比谷"}),  # was 飛鳥山 (30 min) first, then central Tokyo
+    ("吉祥寺", ["temple"], {"新宿", "浅草", "上野"}),
+])
+def test_a_good_local_spot_beats_a_distant_famous_one(start, tags, far):
+    final = plan(start_station=start, tags=tags, budget_jpy=0, people=1, max_spots=4)
+    assert final["selected"]
+    assert not {s["station"] for s in final["selected"]} & far, [s["name_ja"] for s in final["selected"]]
+    assert all(leg["minutes"] <= 30 for leg in final["legs"]), [leg["minutes"] for leg in final["legs"]]
+
+
+def test_rank_cost_is_relative_to_travel():
+    tier1, wiki, other = {"tier": 1}, {"tier": 2, "desc_source": "Wikipedia"}, {"tier": 2}
+    assert planner.rank_cost(27, tier1) < planner.rank_cost(8, other)     # 高尾山 over a park nearby
+    assert planner.rank_cost(10, wiki) < planner.rank_cost(30, tier1)     # local 氷川神社 over 飛鳥山
+    assert planner.below_plan(other, [tier1]) and not planner.below_plan(wiki, [tier1])

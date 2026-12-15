@@ -68,7 +68,10 @@ SMALL_OR_PAID_PARK = re.compile(
 # ("金比羅社; 大鳥社; 稲荷社").
 NOT_A_SIGHT = re.compile(
     r"創価学会|立正佼成会|霊友会|真如苑|真光文明|崇教真光|宗教真光|金光教|天理教|生長の家|幸福の科学|PL教団|"
-    r"教会(\s|$)|会館|墓地|霊園|墓苑|納骨|斎場|[;；]")
+    r"教会(\s|$)|会館|墓地|霊園|墓苑|納骨|斎場|[;；]|"
+    # Several shrines listed in one name ("諏訪神社 稲荷神社", "山王社・水神社"):
+    # one OSM point for a group of small shrines, not one place to visit.
+    r"(神社|社)[\s　・、,]+\S*(神社|社)(?=[\s　・、,]|$)")
 
 KIND_BY_TAGS = {
     ("park", "nature", "stroll"): "park", ("shrine", "history"): "shrine", ("temple", "history"): "temple",

@@ -281,10 +281,10 @@ def test_route_page_shows_the_fare(client):
 
 def test_plan_shows_weather_mode_lines_and_fares(client):
     # Forecast 20 % (fixture): normal plan, and each rail move shows its lines and fare.
-    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["art", "history"], "rain": "auto",
+    r = client.post("/plan?lang=en", data={"start_station": "新宿", "tags": ["nature"], "rain": "auto",
                                            "max_spots": "4", "budget": "5000", "people": "2"})
     assert "Forecast: 20% chance of rain → normal plan" in r.text
-    assert re.search(r"· JR[^<·]+ · Fare ¥\d+/person", r.text)
+    assert re.search(r"· [^<·]+線[^<·]* · Fare ¥\d+/person", r.text)
     assert re.search(r"Fares ¥\d+", r.text)
     r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "art", "rain": "rain"})
     assert "雨を想定（指定）" in r.text
@@ -310,3 +310,13 @@ def test_english_only_wikipedia_text_is_shown_not_just_its_link(client, monkeypa
         r = client.post(f"/plan?lang={lang}", data={"start_station": "上野", "tags": "history", "rain": "sun"})
         assert 'lang="en">A temple of the Nichiren school.' in r.text
         assert "https://en.wikipedia.org/wiki/Some_Temple" in r.text
+
+
+def test_first_hop_shows_its_lines_and_fare(client):
+    # Regression: the template skipped the move line for the first stop
+    # (loop.first), so the ride from the start station had no line or fare.
+    r = client.post("/plan?lang=en", data={"start_station": "八王子", "tags": "hiking", "rain": "sun",
+                                           "max_spots": "1", "budget": "0", "people": "1"})
+    moves = re.findall(r"Travel (\d+) min\s*· ([^<]*)", r.text)
+    assert len(moves) == 1, moves
+    assert re.fullmatch(r"JR中央線 → 京王電鉄高尾線 · Fare ¥\d+/person\s*", moves[0][1]), moves
