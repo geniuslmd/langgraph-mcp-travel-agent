@@ -2,8 +2,8 @@
 
 Tools that call real external APIs (both free, no API key):
 - get_weather: Open-Meteo geocoding + forecast.
-- plan_walk: walking route between two known spots via the OSRM demo
-  server, using the coordinates in data/spots.json.
+- plan_walk: walking route between two curated spots via the OSRM foot
+  profile on the FOSSGIS server, using the coordinates in data/spots.json.
 
 Run:  python -m travel_agent.live_server
 """
@@ -20,6 +20,7 @@ from mcp.server.fastmcp import FastMCP
 from travel_agent.paths import DATA_DIR
 
 mcp = FastMCP("travel-live")
+USER_AGENT = "travel-agent-demo/0.3 (python urllib)"
 
 
 def _get_json(url: str, params: dict | None = None, timeout: float = 20) -> dict:
@@ -31,7 +32,10 @@ def _get_json(url: str, params: dict | None = None, timeout: float = 20) -> dict
     urllib's proxy handling copes. Stdlib also keeps the demo dependency-free.
     """
     full = url if not params else f"{url}?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(full, timeout=timeout) as resp:
+    # The FOSSGIS routing policy asks for a valid user agent (and at most
+    # one request per second, which a chat agent stays well under).
+    req = urllib.request.Request(full, headers={"User-Agent": USER_AGENT})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -123,45 +127,39 @@ class CachedWeather:
             return value
 
 
+OSRM_FOOT = "https://routing.openstreetmap.de/routed-foot/route/v1/foot/"
+
+
 @mcp.tool()
 def plan_walk(from_spot: str, to_spot: str) -> dict:
-    """Plan a walking route between two spots from the local spot dataset.
+    """Plan a walking route between two curated spots (tier 1).
 
-    Uses the OSRM public demo server with the spots' coordinates, so the
-    distance and duration follow real streets, not straight lines.
+    Uses the FOSSGIS OSRM server's foot profile (routing.openstreetmap.de),
+    so distance and duration follow footpaths and streets at walking speed.
 
     Args:
-        from_spot: Spot name as in the dataset, e.g. "浅草寺".
-        to_spot: Spot name as in the dataset, e.g. "东京晴空塔".
+        from_spot: Spot name in Chinese, Japanese or English, e.g. "浅草寺".
+        to_spot: Spot name, e.g. "東京スカイツリー" or "Tokyo Skytree".
     """
-    spots = {
-        s["name"]: s
-        for s in json.loads((DATA_DIR / "spots.json").read_text(encoding="utf-8"))
-    }
+    spots = {}
+    for s in json.loads((DATA_DIR / "spots.json").read_text(encoding="utf-8")):
+        for key in ("name", "name_ja", "name_en"):
+            if s.get(key):
+                spots.setdefault(s[key], s)
     for name in (from_spot, to_spot):
         if name not in spots:
-            return {"error": f"spot not in dataset: {name}", "known": sorted(spots)}
+            return {"error": f"spot not in dataset: {name}"}
     a, b = spots[from_spot], spots[to_spot]
-    url = (
-        "https://router.project-osrm.org/route/v1/foot/"
-        f"{a['lon']},{a['lat']};{b['lon']},{b['lat']}?overview=false"
-    )
-    data = _get_json(url)
+    data = _get_json(f"{OSRM_FOOT}{a['lon']},{a['lat']};{b['lon']},{b['lat']}", {"overview": "false"})
     if data.get("code") != "Ok" or not data.get("routes"):
         return {"error": f"no walking route found: {data.get('code')}"}
     route = data["routes"][0]
-    distance_m = route["distance"]
-    # The OSRM demo server's foot profile returns a duration of ~32 km/h
-    # (verified 2026-12: 1,903 m in 211 s), i.e. its duration is not a
-    # walking duration. Use its road-following distance, but estimate the
-    # time at a standard 80 m/min planning pace and say so.
     return {
         "from": from_spot,
         "to": to_spot,
-        "distance_km": round(distance_m / 1000, 2),
-        "duration_min": round(distance_m / 80),
-        "source": ("Distance: OSRM demo server (real streets). Duration: distance / 80 m/min; "
-                   "OSRM's own foot duration is misconfigured server-side and not used."),
+        "distance_km": round(route["distance"] / 1000, 2),
+        "duration_min": round(route["duration"] / 60),
+        "source": "OSRM foot profile, FOSSGIS server (routing.openstreetmap.de); map data © OpenStreetMap contributors",
     }
 
 
