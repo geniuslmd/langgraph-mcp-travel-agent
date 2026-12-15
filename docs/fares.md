@@ -26,8 +26,8 @@ Their legs are listed in `unpriced_legs`, never guessed.
 
 ## Distances
 
-`data/edge_km_official.json` holds official 営業キロ for 1,077 of the
-network's 1,235 edges, taken by `tools/build_official_km.py` from the
+`data/edge_km_official.json` holds official 営業キロ for 1,083 of the
+network's 1,238 edges, taken by `tools/build_official_km.py` from the
 cumulative-distance columns of the station tables in Japanese Wikipedia line
 articles (transcriptions of operator figures). The other edges use MLIT N02
 track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways

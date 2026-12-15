@@ -783,6 +783,59 @@
   "category": "jr",
   "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override"
  },
+ "JR宇都宮・高崎線": {
+  "operator": "東日本旅客鉄道",
+  "category": "jr",
+  "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override; 上野東京ライン rapid stops added by tools/split_jr_services.py (straight-line km, JR minutes model)",
+  "audited": true,
+  "stations": [
+   "さいたま新都心",
+   "上野",
+   "大宮",
+   "尾久",
+   "東京",
+   "浦和",
+   "赤羽"
+  ],
+  "edges": [
+   [
+    "大宮",
+    "さいたま新都心",
+    2.6,
+    1.71
+   ],
+   [
+    "さいたま新都心",
+    "浦和",
+    5.3,
+    4.42
+   ],
+   [
+    "浦和",
+    "赤羽",
+    11.5,
+    10.69
+   ],
+   [
+    "赤羽",
+    "尾久",
+    5.4,
+    4.51
+   ],
+   [
+    "尾久",
+    "上野",
+    5.1,
+    4.29
+   ],
+   [
+    "上野",
+    "東京",
+    4.5,
+    3.68
+   ]
+  ]
+ },
  "JR山手線": {
   "stations": [
    "東京",
@@ -1201,7 +1254,6 @@
    "南浦和",
    "土呂",
    "大宮",
-   "尾久",
    "川口",
    "御徒町",
    "戸田",
@@ -1235,12 +1287,6 @@
     "大宮",
     2.3,
     1.5
-   ],
-   [
-    "上中里",
-    "尾久",
-    2.5,
-    1.68
    ],
    [
     "上中里",
@@ -1373,18 +1419,6 @@
     "東大宮",
     5.9,
     5.1
-   ],
-   [
-    "尾久",
-    "王子",
-    2.2,
-    1.3
-   ],
-   [
-    "尾久",
-    "西日暮里",
-    2.7,
-    1.87
    ],
    [
     "川口",

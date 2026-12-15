@@ -23,7 +23,7 @@ JOURNEYS = [
     ("新宿", "東京", ["JR中央線"], 0),
     ("東京", "横浜", ["JR東海道線"], 0),
     ("新宿", "横浜", ["JR山手線", "JR横須賀線"], 0),  # 湘南新宿ライン
-    ("大宮", "横浜", ["JR東北線", "JR東海道線"], 0),
+    ("大宮", "横浜", ["JR宇都宮・高崎線", "JR東海道線"], 0),  # 上野東京ライン
     ("池袋", "東京", ["東京メトロ丸ノ内線"], 0),
     ("上野", "北千住", ["東京メトロ日比谷線"], 0),
     ("中目黒", "上野", ["東京メトロ日比谷線"], 0),
@@ -145,3 +145,16 @@ def test_through_train_beats_a_change_that_saves_minutes():
     out = get_router().route("巣鴨", "日吉")
     assert [leg["line"] for leg in out["legs"]][:2] == ["都営三田線", "東急電鉄目黒線"]
     assert out["transfers"] == 0
+
+
+def test_omiya_tokyo_uses_real_track_and_official_km():
+    # Regression: N02 snapped the 宇都宮線 track to 王子/西日暮里, and 大宮→東京
+    # rode 王子–尾久–西日暮里 (no train does) for 29.87 km, two of them geometry
+    # km; the official 営業キロ is 30.3.
+    out = get_router().route("大宮", "東京")
+    stations = {leg["from"] for leg in out["legs"]} | {leg["to"] for leg in out["legs"]}
+    assert "王子" not in stations and "西日暮里" not in stations
+    assert all(leg["km"] == leg["km_official"] for leg in out["legs"])
+    assert [u["fare_km"] for u in out["fare"]["fare_units"]] == [30.3]  # JR charges the shortest route
+    net = _load("rail_network_full.json")
+    assert not [e for e in net["JR東北線"]["edges"] if "尾久" in e[:2]]

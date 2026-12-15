@@ -104,6 +104,21 @@ AUDITED = {
     ),
 }
 
+# Constrained category model: minutes = dwell + km * (60 / cruise).
+# The slope is fixed from schedule-speed physics per category and only the
+# dwell constant is fitted to the audited hops — a free 2-parameter
+# least-squares fit measurably collapses (JR audited hops form two
+# clusters: dense Yamanote hops and long Chuo hops; the free fit priced
+# cruise speed at 272 km/h).
+CATEGORY_PARAMS = {
+    "subway": (0.55, 1.35),
+    "jr": (0.85, 1.0),
+    "private": (0.8, 1.1),
+    "agt": (0.9, 1.7),
+    "tram": (0.7, 2.4),
+}
+MONORAIL_PARAMS = (0.5, 0.85)  # Tokyo Monorail: measured ~56 km/h schedule speed
+
 # Audited hop overrides applied by station pair on other lines:
 # (line display name, from, to) -> minutes
 PAIR_OVERRIDES = {
@@ -523,21 +538,6 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
                 (renames.get((disp, x), x), renames.get((disp, y), y)): km
                 for (x, y), km in rl["edge_km"].items()
             }
-
-    # Constrained category model: minutes = dwell + km * (60 / cruise).
-    # The slope is fixed from schedule-speed physics per category and
-    # only the dwell constant is fitted to the audited hops — a free
-    # 2-parameter least-squares fit measurably collapses (JR audited
-    # hops form two clusters: dense Yamanote hops and long Chuo hops;
-    # the free fit priced cruise speed at 272 km/h).
-    CATEGORY_PARAMS = {
-        "subway": (0.55, 1.35),
-        "jr": (0.85, 1.0),
-        "private": (0.8, 1.1),
-        "agt": (0.9, 1.7),
-        "tram": (0.7, 2.4),
-    }
-    MONORAIL_PARAMS = (0.5, 0.85)  # Tokyo Monorail: measured ~56 km/h schedule speed
 
     network = {}
     for name, rl in raw_lines.items():

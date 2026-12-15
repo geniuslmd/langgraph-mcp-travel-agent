@@ -6,7 +6,7 @@ Operators without a verified table contribute no fare — the result says
 which legs were priced and which were not, instead of guessing.
 
 Distances are official 営業キロ where data/edge_km_official.json has the
-edge (1,077 of 1,235 edges) and calibrated geometry kilometres elsewhere,
+edge (1,083 of 1,238 edges) and calibrated geometry kilometres elsewhere,
 so a leg that falls back to geometry near a band boundary can land one
 band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
 the ticket fare is the IC fare rounded up to the next 10 yen, per the
@@ -204,6 +204,11 @@ def route_fare(legs: list[dict],
                     or unit.get("to", "").startswith(sur["station_prefix"])):
                 fare += int(sur["amount"])
         unit["fare"] = fare
+        if unit["rule"] == "band":
+            # The distance the band was looked up with: official 営業キロ,
+            # calibrated geometry elsewhere, the shortest path where the
+            # operator charges that (the band rounds it up to whole km).
+            unit["fare_km"] = round(_fare_km(op, unit["km"], unit["km_official"]), 1)
         if fare is None:
             unpriced.append(unit["line"])
         else:
@@ -229,6 +234,12 @@ def route_fare(legs: list[dict],
     total -= discount
     return {
         "transfer_discount_jpy": discount,
+        # Per fare unit: operator, stations, and the km the fare table was
+        # read at (may differ from the legs' km: shortest-route charging,
+        # calibration of non-official km). Flat and walking units omitted.
+        "fare_units": [{"operator": u["operator"], "from": u.get("from", ""), "to": u.get("to", ""),
+                        "fare_km": u["fare_km"], "fare_jpy": u["fare"]}
+                       for u in units if "fare_km" in u],
         # None only when something needed a price and nothing could be
         # priced; a walk-only or empty journey costs 0.
         "fare_ic_jpy": total if (priced or not unpriced) else None,

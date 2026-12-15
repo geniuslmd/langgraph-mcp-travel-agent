@@ -56,6 +56,7 @@ NO_EXPRESS_LINES = frozenset({
     "京王電鉄動物園線", "京王電鉄競馬場線", "東武鉄道亀戸線", "東武鉄道大師線",
     "京浜急行電鉄大師線", "西武鉄道多摩川線", "西武鉄道多摩湖線", "西武鉄道豊島線",
     "西武鉄道西武園線", "流鉄流山線", "JR中央・総武線各駅停車",
+    "JR宇都宮・高崎線",  # its hops are already the rapid's stops
 })
 # Continuing on the same line (or a through service) at an angle sharper
 # than this is a reversal at a branch junction: a change of train.
@@ -120,6 +121,10 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("立川", "JR中央線", "国立", "JR青梅線", "西立川"),
     ("拝島", "JR青梅線", "昭島", "JR五日市線", "熊川"),
     ("大宮", "JR東北線", "さいたま新都心", "JR高崎線", "宮原"),
+    # 上野東京ライン: 宇都宮線・高崎線 trains run through 東京 onto the 東海道線
+    ("東京", "JR宇都宮・高崎線", "上野", "JR東海道線", "有楽町"),
+    ("大宮", "JR宇都宮・高崎線", "さいたま新都心", "JR高崎線", "宮原"),
+    ("大宮", "JR宇都宮・高崎線", "さいたま新都心", "JR東北線", "土呂"),
     ("日暮里", "JR東北線", "鶯谷", "JR常磐線", "三河島"),
     ("赤羽", "JR赤羽線", "十条", "JR東北線", "北赤羽"),
     ("池袋", "JR赤羽線", "板橋", "JR山手線", "目白"),

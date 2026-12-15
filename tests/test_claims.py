@@ -56,6 +56,8 @@ def test_official_km_coverage_is_quoted_correctly():
     meta = json.loads((ROOT / "data" / "edge_km_official.json").read_text(encoding="utf-8"))["_meta"]
     doc = (ROOT / "src" / "travel_agent" / "fares.py").read_text(encoding="utf-8")
     assert f"({_n(meta['edges_official'])} of {_n(meta['edges_total'])} edges)" in doc
+    assert f"営業キロは {_n(meta['edges_total'])} 区間のうち {_n(meta['edges_official'])} 区間が公式値" in README
+    assert f"公式キロのない {meta['edges_total'] - meta['edges_official']} 区間" in README
     fares_md = (ROOT / "docs" / "fares.md").read_text(encoding="utf-8")
     assert f"for {_n(meta['edges_official'])} of the\nnetwork's {_n(meta['edges_total'])} edges" in fares_md
 
