@@ -218,3 +218,23 @@ def test_importing_the_agent_leaves_no_proxy_alone():
     out = subprocess.run([sys.executable, "-c", "import os, travel_agent.agent; print(os.environ['NO_PROXY'])"],
                          env=env, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "example.internal"
+
+
+def test_agent_trace_recorder_output_validates():
+    # The recorder used for the real Ollama run (eval/agent_trace.py), run on
+    # the scripted fake model with the real MCP servers. Validates the format
+    # only; this is not a recorded model run and is not written to eval/.
+    from eval import agent_trace
+
+    model = ScriptedModel(tool_name="plan_day",
+                          tool_args={"start_station": "八王子", "tags": ["hiking"], "budget_jpy": 3000,
+                                     "date": "2026-12-16", "weather": "sun"})
+    trace = run(agent_trace.record(model, agent_trace.QUESTION, "scripted-fake"))
+    assert agent_trace.validate(trace) == []
+    assert trace["called_plan_day"] is True and trace["model"] == "scripted-fake"
+    kinds = [s["type"] for s in trace["steps"]]
+    assert kinds == ["tool_call", "tool_result", "answer"]
+    assert "高尾山" in trace["steps"][1]["content"]
+    json.dumps(trace, ensure_ascii=False)  # serialisable as written
+    broken = dict(trace, steps=trace["steps"][:2])
+    assert "the last step must be the answer" in agent_trace.validate(broken)

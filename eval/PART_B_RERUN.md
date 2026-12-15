@@ -43,13 +43,30 @@ access; behind a proxy, set `HTTPS_PROXY` (the agent forwards proxy
 variables to the MCP server processes). Each question has a 420 s limit; a
 3B model on CPU takes one to three minutes per question.
 
-## 4. Record
+## 4. plan_day agent trace
+
+```bash
+.venv/bin/python eval/agent_trace.py
+```
+
+This asks the agent one planning question (a day out from 八王子 on foot
+in nature, ¥3,000, one person) and writes
+`eval/traces/plan_day_<date>_<commit>.json`: the model, the commit, the
+time, every tool call with its arguments, each tool result (the first
+4,000 characters) and the answer, plus `called_plan_day`. The script checks
+the format before it writes (`validate`; `tests/test_agent.py` runs the same
+recorder on a scripted fake model). It does not score the answer and does
+not retry: whatever the model did is the trace. Commit the file as written.
+Use `--question "..."` for another question, and keep every trace you
+record, not only the good ones.
+
+## 5. Record
 
 `eval/results.md` is rewritten with the commit, the date and every check.
 Keep it as written; do not edit it by hand.
 
 ```bash
-git add eval/results.md
+git add eval/results.md eval/traces/
 git commit -m "eval: Part B run on <date> with qwen2.5:3b-instruct"
 ```
 
