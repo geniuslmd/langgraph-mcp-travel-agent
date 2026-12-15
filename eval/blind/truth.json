@@ -1,0 +1,160 @@
+{
+ "_meta": {
+  "what": "Official IC fare per blind pair (eval/blind/pairs.json id), with its source and date.",
+  "licence": "Only the fare (a fact) and its source are stored. ODPT data is used under the ODPT terms of use (https://developer.odpt.org/); the Toei fares are provided by 東京都交通局."
+ },
+ "pairs": {
+  "B031": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "内幸町",
+    "西巣鴨"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B048": {
+   "fare_ic_jpy": 178,
+   "fare_between": [
+    "六本木",
+    "大門"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B074": {
+   "fare_ic_jpy": 377,
+   "fare_between": [
+    "白金台",
+    "新高島平"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B087": {
+   "fare_ic_jpy": 220,
+   "fare_between": [
+    "馬喰横山",
+    "西大島"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B094": {
+   "fare_ic_jpy": 178,
+   "fare_between": [
+    "菊川",
+    "岩本町"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B108": {
+   "fare_ic_jpy": 178,
+   "fare_between": [
+    "六本木",
+    "大門"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B110": {
+   "fare_ic_jpy": 220,
+   "fare_between": [
+    "東大島",
+    "馬喰横山"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B112": {
+   "fare_ic_jpy": 377,
+   "fare_between": [
+    "本八幡",
+    "新宿三丁目"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B118": {
+   "fare_ic_jpy": 220,
+   "fare_between": [
+    "牛込神楽坂",
+    "国立競技場"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B122": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "馬込",
+    "東銀座"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B005": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "東新宿",
+    "泉岳寺"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B054": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "清澄白河",
+    "新板橋"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B063": {
+   "fare_ic_jpy": 377,
+   "fare_between": [
+    "西高島平",
+    "新橋"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B064": {
+   "fare_ic_jpy": 325,
+   "fare_between": [
+    "西新宿五丁目",
+    "西馬込"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B109": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "上野御徒町",
+    "船堀"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B114": {
+   "fare_ic_jpy": 220,
+   "fare_between": [
+    "牛込柳町",
+    "浜町"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B131": {
+   "fare_ic_jpy": 325,
+   "fare_between": [
+    "馬喰横山",
+    "練馬春日町"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B132": {
+   "fare_ic_jpy": 272,
+   "fare_between": [
+    "曙橋",
+    "勝どき"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  },
+  "B133": {
+   "fare_ic_jpy": 178,
+   "fare_between": [
+    "小川町",
+    "白山"
+   ],
+   "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+  }
+ }
+}
