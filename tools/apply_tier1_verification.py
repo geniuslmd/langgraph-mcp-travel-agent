@@ -134,6 +134,8 @@ def apply(spots: list[dict], check: dict) -> dict[str, int]:
                 s.pop(key, None)
         if rec["last_entry"]:
             s["last_entry"] = rec["last_entry"]
+        if rec.get("bus"):
+            s["bus"] = {k: rec["bus"][k] for k in ("to", "ride_min", "walk_min", "url")}
         if rec["reservation_required"]:
             s["reservation_required"] = True
         if name in CLOSED_PERIODS:

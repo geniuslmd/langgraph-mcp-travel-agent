@@ -279,12 +279,28 @@ def test_route_page_shows_the_fare(client):
     assert "運賃 ¥209" in r.text
 
 
+def test_route_page_shows_official_km_and_flags_estimates(client):
+    r = client.post("/route?lang=ja", data={"from_station": "大宮", "to_station": "東京"})
+    assert "営業キロ 30.3 km" in r.text and "一部推定" not in r.text
+    r = client.post("/route?lang=ja", data={"from_station": "新宿", "to_station": "横浜"})
+    assert "JR湘南新宿ライン" in r.text and "営業キロ 8.6 km" in r.text and "（一部推定）" in r.text
+
+
+def test_plan_shows_the_bus_to_a_sight_far_from_its_station(client, monkeypatch):
+    jindaiji = next(s for s in catalogue.all_spots() if s["name_ja"] == "深大寺")
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [jindaiji])
+    r = client.post("/plan?lang=ja", data={"start_station": "調布", "tags": "temple", "rain": "sun"})
+    assert "バス（深大寺・運賃別）" in r.text and "· 徒歩" not in r.text
+    r = client.post("/plan?lang=ja", data={"start_station": "新宿", "tags": "temple", "rain": "sun"})
+    assert " + バス（深大寺・運賃別）" in r.text
+
+
 def test_plan_shows_weather_mode_lines_and_fares(client):
     # Forecast 20 % (fixture): normal plan, and each rail move shows its lines and fare.
     r = client.post("/plan?lang=en", data={"start_station": "新宿", "tags": ["nature"], "rain": "auto",
                                            "max_spots": "4", "budget": "5000", "people": "2"})
     assert "Forecast: 20% chance of rain → normal plan" in r.text
-    assert re.search(r"· [^<·]+線[^<·]* · Fare ¥\d+/person", r.text)
+    assert re.search(r"· [^<·]+線[^<·]* · [^<·]*[\d.]+ km \([^)]+\) · Fare ¥\d+/person", r.text)
     assert re.search(r"Fares ¥\d+", r.text)
     r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "art", "rain": "rain"})
     assert "雨を想定（指定）" in r.text
@@ -319,7 +335,7 @@ def test_first_hop_shows_its_lines_and_fare(client):
                                            "max_spots": "1", "budget": "0", "people": "1"})
     moves = re.findall(r"Travel (\d+) min\s*· ([^<]*)", r.text)
     assert len(moves) == 1, moves
-    assert re.fullmatch(r"JR中央線 → 京王電鉄高尾線 · Fare ¥\d+/person\s*", moves[0][1]), moves
+    assert re.fullmatch(r"JR中央線 → 京王電鉄高尾線 · [^·]*km \([^)]+\) · Fare ¥\d+/person\s*", moves[0][1]), moves
 
 
 def test_unpriced_admissions_are_shown_next_to_the_total(client, monkeypatch):

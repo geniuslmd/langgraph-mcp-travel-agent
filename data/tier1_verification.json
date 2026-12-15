@@ -3,7 +3,7 @@
   "what": "Official-site check of tier-1 spots (data/spots.json): what each official page said on the check date, with the URL and a short quote. tools/apply_tier1_verification.py applies it.",
   "how": "Each spot's own or operator's site only (no aggregators). A site that refused automated access was left unverified, not worked around. Values not stated on the page are null.",
   "checked": "2026-12-15",
-  "fields": "status: verified | price_only (price read, hours not) | unverified. cost_jpy is the lowest adult price the page states; cost_jpy_max the highest where it states a range; walk_up_extra_jpy what buying on the day at the venue adds to the online price."
+  "fields": "status: verified | price_only (price read, hours not) | unverified. cost_jpy is the lowest adult price the page states; cost_jpy_max the highest where it states a range; walk_up_extra_jpy what buying on the day at the venue adds to the online price. bus: the official page's bus from the spot's station (ride_min on the bus, walk_min from the stop), where walking is far."
  },
  "spots": {
   "浅草寺": {
@@ -715,7 +715,14 @@
     }
    ],
    "reservation_required": false,
-   "quote": "夏時間（春分の日～秋分の日） 開門 5：00 閉門 18：00 / 冬時間（秋分の日～春分の日） 開門 6：00 閉門 17：00 / (top page) 国宝・釈迦如来像 拝観時間 9時半～16時. NOTE: summer hours run vernal equinox (~20 Mar) to autumn equinox (~23 Sep); the months list is an approximation"
+   "quote": "夏時間（春分の日～秋分の日） 開門 5：00 閉門 18：00 / 冬時間（秋分の日～春分の日） 開門 6：00 閉門 17：00 / (top page) 国宝・釈迦如来像 拝観時間 9時半～16時. NOTE: summer hours run vernal equinox (~20 Mar) to autumn equinox (~23 Sep); the months list is an approximation",
+   "bus": {
+    "to": "深大寺",
+    "ride_min": 15,
+    "walk_min": 1,
+    "url": "https://www.jindaiji.or.jp/contact/general-information.php",
+    "quote": "11番乗り場「深大寺」行き（調34）（乗車時間 約15分）終点「深大寺」下車 深大寺まで徒歩１分"
+   }
   },
   "府中市郷土の森": {
    "status": "verified",
@@ -1134,7 +1141,14 @@
     }
    ],
    "reservation_required": false,
-   "quote": "4月～9月：午前9時30分～午後5時30分 / 10月～3月：午前9時30分～午後4時30分 / ※入園は閉園時刻の30分前までとなっています。/ 毎週月曜日（月曜日が祝日または振替休日の場合は、その翌日）/ 一般 400円"
+   "quote": "4月～9月：午前9時30分～午後5時30分 / 10月～3月：午前9時30分～午後4時30分 / ※入園は閉園時刻の30分前までとなっています。/ 毎週月曜日（月曜日が祝日または振替休日の場合は、その翌日）/ 一般 400円",
+   "bus": {
+    "to": "小金井公園西口",
+    "ride_min": 5,
+    "walk_min": 5,
+    "url": "https://www.tatemonoen.jp/raien/access.php",
+    "quote": "JR中央線武蔵小金井駅北口からバス5分 西武バス：2、3番のりばより、「小金井公園西口」下車。徒歩5分"
+   }
   },
   "スモールワールズTOKYO": {
    "status": "verified",

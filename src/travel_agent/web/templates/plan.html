@@ -21,7 +21,10 @@
     {#- every hop, the first from the start station included -#}
     <div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>{{ s.move }} {{ t.travel_min }} {{ s.min }}
       {%- set lines = t.route_lines | reject("equalto", "徒歩連絡") | list %}
-      · {{ lines | join(" → ") if lines else s.on_foot }}
+      {%- set by_bus = t.bus %}
+      · {{ lines | join(" → ") if lines else ("" if by_bus else s.on_foot) }}
+      {%- for to in by_bus %}{{ " + " if lines or not loop.first }}{{ s.bus.format(to=to) }}{% endfor %}
+      {%- if lines %} · {{ (s.km_est if t.distance_estimated else s.km).format(n=t.distance_km) }}{% endif %}
       {%- if lines %} · {{ s.fare }} {% if t.fare_jpy is none %}{{ s.fare_partial }}{% else %}¥{{ t.fare_jpy }}{{ s.per_person }}{% endif %}{% endif %}</div>
     <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
       <div class="text-[17px] font-semibold leading-snug">{{ t[name_key] }}</div>

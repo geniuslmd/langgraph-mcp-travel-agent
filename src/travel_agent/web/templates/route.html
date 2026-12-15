@@ -9,7 +9,8 @@
               <div class="w-1.5 rounded-full flex-none" style="background:{{ leg.color }}"></div>
               <div>
                 <div class="font-semibold text-[15px]">{{ leg.line }}</div>
-                <div class="text-xs text-neutral-500 mt-0.5">{{ leg.from }} → {{ leg.to }} · {{ leg.stops }} · {{ leg.minutes }} {{ s.min }}</div>
+                <div class="text-xs text-neutral-500 mt-0.5">{{ leg.from }} → {{ leg.to }} · {{ leg.stops }} · {{ leg.minutes }} {{ s.min }}
+                  {%- if leg.operator != "徒歩" %} · {{ (s.km_est if leg.km_estimated else s.km).format(n=leg.km) }}{% endif %}</div>
               </div></div>
       {%- endfor %}</div>
     <div class="flex items-baseline justify-between mt-4 pt-4 border-t border-black/5">

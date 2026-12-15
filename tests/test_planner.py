@@ -353,3 +353,13 @@ def test_budget_counts_the_top_of_a_price_range_and_walk_up_prices(monkeypatch):
     assert final["total_cost_jpy"] == 6400
     assert "¥2600-3200 pp" in plan(start_station="池袋", tags=["aquarium"], budget_jpy=10000, people=2,
                                    lang="en")["itinerary"]
+
+
+def test_the_official_bus_is_used_where_it_beats_the_walk():
+    # Regression: 深大寺 counted as a 29-minute walk from 調布; its own site
+    # gives a 15-minute bus to a stop 1 minute away.
+    jindaiji, asakusa = _spot("深大寺"), _spot("浅草寺")
+    assert planner._access_min(jindaiji) == planner.BUS_WAIT_MIN + 15 + 1
+    assert planner._access_min(asakusa) == planner._walk_min(catalogue.walk_m(asakusa))
+    near = dict(jindaiji, walk_m_from_station=200)
+    assert planner._access_min(near) == planner._walk_min(200)  # never a bus for a short walk

@@ -1597,7 +1597,13 @@
   ],
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.jindaiji.or.jp/contact/general-information.php"
+  "source": "https://www.jindaiji.or.jp/contact/general-information.php",
+  "bus": {
+   "to": "深大寺",
+   "ride_min": 15,
+   "walk_min": 1,
+   "url": "https://www.jindaiji.or.jp/contact/general-information.php"
+  }
  },
  {
   "name": "府中乡土之森",
@@ -2877,7 +2883,13 @@
   "last_entry": "17:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tatemonoen.jp/raien/holiday.php"
+  "source": "https://www.tatemonoen.jp/raien/holiday.php",
+  "bus": {
+   "to": "小金井公園西口",
+   "ride_min": 5,
+   "walk_min": 5,
+   "url": "https://www.tatemonoen.jp/raien/access.php"
+  }
  },
  {
   "name": "东京微缩世界",

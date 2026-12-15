@@ -120,6 +120,7 @@ VISIT_COST = 10.0
 BEAM_WIDTH = 6
 BRANCH = 8
 WALK_M_PER_MIN = 80
+BUS_WAIT_MIN = 5  # allowance for a bus, as for a change of train
 # First trains run from about 05:00; a plan that starts earlier waits for
 # them (walking between spots at the same station is not held back).
 RAIL_FIRST_MIN = 5 * 60
@@ -290,6 +291,20 @@ def _walk_min(metres: float) -> int:
     return math.ceil(metres * WALK_DETOUR / WALK_M_PER_MIN) if metres > 0 else 0
 
 
+def _takes_bus(spot: dict) -> bool:
+    """Whether the official bus from the station beats the walk."""
+    bus = spot.get("bus")
+    return bool(bus) and BUS_WAIT_MIN + bus["ride_min"] + bus["walk_min"] < _walk_min(catalogue.walk_m(spot))
+
+
+def _access_min(spot: dict) -> int:
+    """Minutes between the spot and its station: on foot, or by the bus its
+    official site names when that is quicker (深大寺, 江戸東京たてもの園)."""
+    if _takes_bus(spot):
+        return BUS_WAIT_MIN + spot["bus"]["ride_min"] + spot["bus"]["walk_min"]
+    return _walk_min(catalogue.walk_m(spot))
+
+
 def _spot_gap_m(a: dict, b: dict) -> float:
     dlat = (a["lat"] - b["lat"]) * 111_000
     dlon = (a["lon"] - b["lon"]) * 111_000 * math.cos(math.radians(a["lat"]))
@@ -314,8 +329,8 @@ def _hop_minutes(prev_spot: dict | None, station: str, spot: dict, reach: dict[s
     ride = reach.get(spot["station"])
     if ride is None:
         return None
-    out = _walk_min(catalogue.walk_m(prev_spot)) if prev_spot else 0
-    return out + ride + _walk_min(catalogue.walk_m(spot))
+    out = _access_min(prev_spot) if prev_spot else 0
+    return out + ride + _access_min(spot)
 
 
 def _full_hop(prev_spot: dict | None, station: str, spot: dict) -> tuple[int, dict | None, int]:
@@ -324,7 +339,7 @@ def _full_hop(prev_spot: dict | None, station: str, spot: dict) -> tuple[int, di
         walk = _walk_min(_spot_gap_m(prev_spot, spot))
         return walk, None, walk
     route = get_router().route(station, spot["station"])
-    walk = (_walk_min(catalogue.walk_m(prev_spot)) if prev_spot else 0) + _walk_min(catalogue.walk_m(spot))
+    walk = (_access_min(prev_spot) if prev_spot else 0) + _access_min(spot)
     return int(round(route["total_minutes_approx"])) + walk, route, walk
 
 
@@ -562,8 +577,9 @@ def _after_budget(state: PlanState) -> str:
 
 TEXT = {
     "ja": {"title": "日帰りプラン（{start} 発 {time}、{people} 人）", "drop": "予算超過のため除外: {names}",
-           "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{wait}）滞在 {visit}、入場料 {cost}",
-           "wait": "、開場待ち {n} 分", "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
+           "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{bus}{wait}）滞在 {visit}、入場料 {cost}",
+           "wait": "、開場待ち {n} 分", "bus": "、{to}までバス・運賃別",
+           "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
            "by_show": "展覧会ごとに異なる",
            "per": "¥{n}/人",
            "total": "合計: 移動 {move} 分、入場料 ¥{cost}{unpriced}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
@@ -573,8 +589,8 @@ TEXT = {
            "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
     "en": {"title": "Day plan (from {start} at {time}, {people} {persons})",
            "drop": "Dropped to meet the budget: {names}",
-           "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{wait}), visit {visit}, admission {cost}",
-           "wait": ", wait {n} min for opening", "free": "free",
+           "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{bus}{wait}), visit {visit}, admission {cost}",
+           "wait": ", wait {n} min for opening", "bus": ", bus to {to}, fare extra", "free": "free",
            "unknown": "unverified (outdoor; 9:00-17:00 assumed)", "by_show": "depends on the exhibition",
            "per": "¥{n} pp",
            "total": ("Total: {move} min travel, admissions ¥{cost}{unpriced} (budget ¥{budget}), "
@@ -611,6 +627,7 @@ async def _compose(state: PlanState) -> PlanState:
         lines.append(t["leg"].format(
             i=i, arrive=_fmt(leg["arrive"]), name=spot.get(name_key) or spot["name"],
             station=leg["to_station"], travel=leg["minutes"],
+            bus=t["bus"].format(to=spot["bus"]["to"]) if leg["route"] and _takes_bus(spot) else "",
             wait=t["wait"].format(n=leg["wait"]) if leg["wait"] else "",
             visit=f"{_fmt(leg['start'])}-{_fmt(leg['end'])}", cost=cost))
     if not state["legs"]:
@@ -684,7 +701,7 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
     final = await build_plan(tools, request)
     timeline = []
     fare_total, fare_complete = 0, True
-    for leg, spot in zip(final["legs"], final["selected"]):
+    for leg, spot, prev in zip(final["legs"], final["selected"], [None, *final["selected"]]):
         f = (leg["route"] or {}).get("fare") or {}
         if leg["route"] is not None:
             fare_total += f.get("fare_ic_jpy") or 0
@@ -701,6 +718,12 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "station": spot["station"], "tier": spot.get("tier", 1),
             "travel_min": leg["minutes"], "walk_min": leg["walk_min"],
             "route_lines": [x["line"] for x in (leg["route"] or {}).get("legs", [])],
+            # 営業キロ of the rail part; "estimated" when a hop has no published figure.
+            "distance_km": (leg["route"] or {}).get("distance_km"),
+            "distance_estimated": bool((leg["route"] or {}).get("distance_estimated")),
+            # Buses this move uses (to or from the spot): stop name, and a
+            # fare that is not in fare_jpy.
+            "bus": [s["bus"]["to"] for s in (prev, spot) if s and leg["route"] and _takes_bus(s)],
             # Rail fare of this move per person (IC); None when part of it is
             # unpriced, 0 on foot.
             "fare_jpy": (f.get("fare_ic_jpy") if f.get("complete") else None) if leg["route"] else 0,
