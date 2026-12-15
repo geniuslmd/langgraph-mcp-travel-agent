@@ -1,0 +1,4020 @@
+{
+ "_meta": {
+  "what": "Blind fare set: station pairs drawn at random, with the router's prediction frozen.",
+  "commit": "da7399d",
+  "seed": 20261215,
+  "per_cell": 10,
+  "draws": 4813,
+  "excluded": "pairs in eval/reference/journeys.json and pairs named together in tests/",
+  "cells": {
+   "JR-only/0": 10,
+   "JR-only/1+": 10,
+   "Metro-only/0": 10,
+   "Metro-only/1+": 10,
+   "Toei-only/0": 10,
+   "Toei-only/1+": 10,
+   "private-only/0": 10,
+   "private-only/1+": 10,
+   "Metro+Toei/1": 10,
+   "Metro+Toei/2+": 10,
+   "JR+subway/1": 10,
+   "JR+subway/2+": 10,
+   "mixed-private/1": 10,
+   "mixed-private/2+": 10
+  }
+ },
+ "pairs": [
+  {
+   "id": "B001",
+   "from": "川口",
+   "to": "京急鶴見",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 715,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "川口",
+      "to": "東京"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "鶴見"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "鶴見",
+      "to": "京急鶴見"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B028",
+   "from": "鶴見",
+   "to": "与野",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 902,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "鶴見",
+      "to": "東京"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "与野"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B033",
+   "from": "目白",
+   "to": "大塚駅前",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 155,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "目白",
+      "to": "大塚"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "大塚",
+      "to": "大塚駅前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B040",
+   "from": "浅草橋",
+   "to": "日野",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 803,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR総武線",
+      "operator": "東日本旅客鉄道",
+      "from": "浅草橋",
+      "to": "御茶ノ水"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "御茶ノ水",
+      "to": "日野"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B043",
+   "from": "東松戸",
+   "to": "潮見",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 528,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "東松戸",
+      "to": "西船橋"
+     },
+     {
+      "line": "JR京葉線",
+      "operator": "東日本旅客鉄道",
+      "from": "西船橋",
+      "to": "潮見"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B056",
+   "from": "与野",
+   "to": "市川大野",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 803,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "与野",
+      "to": "市川大野"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B062",
+   "from": "西大井",
+   "to": "馬橋",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 715,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "西大井",
+      "to": "東京"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "日暮里"
+     },
+     {
+      "line": "JR常磐線",
+      "operator": "東日本旅客鉄道",
+      "from": "日暮里",
+      "to": "馬橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B075",
+   "from": "北松戸",
+   "to": "北小金",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 199,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR常磐線",
+      "operator": "東日本旅客鉄道",
+      "from": "北松戸",
+      "to": "北小金"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B079",
+   "from": "尾久",
+   "to": "土呂",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 440,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "尾久",
+      "to": "土呂"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B085",
+   "from": "片倉",
+   "to": "八王子",
+   "stratum": "JR-only/0",
+   "predicted": {
+    "fare_ic_jpy": 155,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "JR横浜線",
+      "operator": "東日本旅客鉄道",
+      "from": "片倉",
+      "to": "八王子"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B037",
+   "from": "新芝浦",
+   "to": "田端",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 616,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR鶴見線",
+      "operator": "東日本旅客鉄道",
+      "from": "新芝浦",
+      "to": "鶴見"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "鶴見",
+      "to": "東京"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "田端"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B039",
+   "from": "拝島",
+   "to": "矢向",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 715,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "拝島",
+      "to": "立川"
+     },
+     {
+      "line": "JR南武線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "矢向"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B049",
+   "from": "相武台下",
+   "to": "大宮",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 1221,
+    "complete": true,
+    "transfers": 4,
+    "legs": [
+     {
+      "line": "JR相模線",
+      "operator": "東日本旅客鉄道",
+      "from": "相武台下",
+      "to": "橋本"
+     },
+     {
+      "line": "JR横浜線",
+      "operator": "東日本旅客鉄道",
+      "from": "橋本",
+      "to": "八王子"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "八王子",
+      "to": "西国分寺"
+     },
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "西国分寺",
+      "to": "与野"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "与野",
+      "to": "大宮"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B051",
+   "from": "昭島",
+   "to": "新秋津",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 341,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "昭島",
+      "to": "立川"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "西国分寺"
+     },
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "西国分寺",
+      "to": "新秋津"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B057",
+   "from": "越谷レイクタウン",
+   "to": "鳥沢",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 1782,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "越谷レイクタウン",
+      "to": "西国分寺"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "西国分寺",
+      "to": "鳥沢"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B060",
+   "from": "東浦和",
+   "to": "目黒",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 616,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "東浦和",
+      "to": "南浦和"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "南浦和",
+      "to": "赤羽"
+     },
+     {
+      "line": "JR赤羽線",
+      "operator": "東日本旅客鉄道",
+      "from": "赤羽",
+      "to": "池袋"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "池袋",
+      "to": "目黒"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B061",
+   "from": "東十条",
+   "to": "東小金井",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 715,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東十条",
+      "to": "秋葉原"
+     },
+     {
+      "line": "JR総武線",
+      "operator": "東日本旅客鉄道",
+      "from": "秋葉原",
+      "to": "御茶ノ水"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "御茶ノ水",
+      "to": "東小金井"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B065",
+   "from": "北朝霞",
+   "to": "蒲田",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 902,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "北朝霞",
+      "to": "武蔵浦和"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "武蔵浦和",
+      "to": "東京"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "蒲田"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B068",
+   "from": "蕨",
+   "to": "大口",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 902,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "蕨",
+      "to": "東京"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "東神奈川"
+     },
+     {
+      "line": "JR横浜線",
+      "operator": "東日本旅客鉄道",
+      "from": "東神奈川",
+      "to": "大口"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B071",
+   "from": "亀有",
+   "to": "指扇",
+   "stratum": "JR-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 803,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR常磐線",
+      "operator": "東日本旅客鉄道",
+      "from": "亀有",
+      "to": "日暮里"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "日暮里",
+      "to": "大宮"
+     },
+     {
+      "line": "JR川越線",
+      "operator": "東日本旅客鉄道",
+      "from": "大宮",
+      "to": "指扇"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B069",
+   "from": "稲荷町",
+   "to": "上野広小路",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "稲荷町",
+      "to": "上野広小路"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B076",
+   "from": "平和台",
+   "to": "東池袋四丁目",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "平和台",
+      "to": "東池袋"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "東池袋",
+      "to": "東池袋四丁目"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B078",
+   "from": "都電雑司ヶ谷",
+   "to": "飯田橋",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "都電雑司ヶ谷",
+      "to": "東池袋"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "東池袋",
+      "to": "飯田橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B102",
+   "from": "辰巳",
+   "to": "赤坂見附",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "辰巳",
+      "to": "永田町"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "永田町",
+      "to": "赤坂見附"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B119",
+   "from": "麻布十番",
+   "to": "白金台",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "麻布十番",
+      "to": "白金台"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B120",
+   "from": "半蔵門",
+   "to": "青山一丁目",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "半蔵門",
+      "to": "青山一丁目"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B121",
+   "from": "王子駅前",
+   "to": "春日",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "王子駅前",
+      "to": "王子"
+     },
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "王子",
+      "to": "後楽園"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "後楽園",
+      "to": "春日"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B123",
+   "from": "上野御徒町",
+   "to": "新御茶ノ水",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "上野御徒町",
+      "to": "湯島"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "湯島",
+      "to": "新御茶ノ水"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B124",
+   "from": "赤坂",
+   "to": "虎ノ門",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "赤坂",
+      "to": "霞ヶ関"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "霞ヶ関",
+      "to": "虎ノ門"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B129",
+   "from": "表参道",
+   "to": "新日本橋",
+   "stratum": "Metro-only/0",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "表参道",
+      "to": "三越前"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "三越前",
+      "to": "新日本橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B027",
+   "from": "淡路町",
+   "to": "早稲田（都電）",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "淡路町",
+      "to": "大手町"
+     },
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "大手町",
+      "to": "早稲田"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "早稲田",
+      "to": "早稲田（都電）"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B077",
+   "from": "辰巳",
+   "to": "茗荷谷",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 252,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "辰巳",
+      "to": "池袋"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "池袋",
+      "to": "茗荷谷"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B080",
+   "from": "赤羽岩淵",
+   "to": "銀座",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 252,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "赤羽岩淵",
+      "to": "後楽園"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "後楽園",
+      "to": "銀座"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B093",
+   "from": "江戸川橋",
+   "to": "虎ノ門",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "江戸川橋",
+      "to": "永田町"
+     },
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "永田町",
+      "to": "溜池山王"
+     },
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "溜池山王",
+      "to": "虎ノ門"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B097",
+   "from": "青山一丁目",
+   "to": "江戸川橋",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "青山一丁目",
+      "to": "永田町"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "永田町",
+      "to": "江戸川橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B100",
+   "from": "早稲田",
+   "to": "要町",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "早稲田",
+      "to": "飯田橋"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "飯田橋",
+      "to": "要町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B113",
+   "from": "神谷町",
+   "to": "新高円寺",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 252,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "神谷町",
+      "to": "霞ヶ関"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "霞ヶ関",
+      "to": "新高円寺"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B115",
+   "from": "四谷三丁目",
+   "to": "南砂町",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 252,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "四谷三丁目",
+      "to": "大手町"
+     },
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "大手町",
+      "to": "南砂町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B128",
+   "from": "竹橋",
+   "to": "霞ヶ関",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "竹橋",
+      "to": "大手町"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "大手町",
+      "to": "霞ヶ関"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B130",
+   "from": "住吉",
+   "to": "虎ノ門ヒルズ",
+   "stratum": "Metro-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "住吉",
+      "to": "三越前"
+     },
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "三越前",
+      "to": "虎ノ門"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "虎ノ門",
+      "to": "虎ノ門ヒルズ"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B031",
+   "from": "内幸町",
+   "to": "新庚申塚",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "内幸町",
+      "to": "西巣鴨"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "西巣鴨",
+      "to": "新庚申塚"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B048",
+   "from": "六本木",
+   "to": "モノレール浜松町",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "六本木",
+      "to": "大門"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "大門",
+      "to": "モノレール浜松町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B074",
+   "from": "白金台",
+   "to": "新高島平",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 377,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "白金台",
+      "to": "新高島平"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B087",
+   "from": "馬喰町",
+   "to": "西大島",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 220,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "馬喰町",
+      "to": "馬喰横山"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "馬喰横山",
+      "to": "西大島"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B094",
+   "from": "菊川",
+   "to": "岩本町",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "菊川",
+      "to": "岩本町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B108",
+   "from": "六本木",
+   "to": "大門",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "六本木",
+      "to": "大門"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B110",
+   "from": "東大島",
+   "to": "東日本橋",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 220,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "東大島",
+      "to": "馬喰横山"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "馬喰横山",
+      "to": "東日本橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B112",
+   "from": "本八幡",
+   "to": "新宿三丁目",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 377,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "本八幡",
+      "to": "新宿三丁目"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B118",
+   "from": "牛込神楽坂",
+   "to": "国立競技場",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 220,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "牛込神楽坂",
+      "to": "国立競技場"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B122",
+   "from": "馬込",
+   "to": "東銀座",
+   "stratum": "Toei-only/0",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "馬込",
+      "to": "東銀座"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B005",
+   "from": "東新宿",
+   "to": "泉岳寺",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "東新宿",
+      "to": "大門"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "大門",
+      "to": "泉岳寺"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B054",
+   "from": "清澄白河",
+   "to": "新板橋",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "清澄白河",
+      "to": "春日"
+     },
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "春日",
+      "to": "新板橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B063",
+   "from": "西高島平",
+   "to": "新橋",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 377,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "西高島平",
+      "to": "三田"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "三田",
+      "to": "新橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B064",
+   "from": "西新宿五丁目",
+   "to": "西馬込",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 325,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "西新宿五丁目",
+      "to": "大門"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "大門",
+      "to": "西馬込"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B109",
+   "from": "京成上野",
+   "to": "船堀",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "京成上野",
+      "to": "上野御徒町"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "上野御徒町",
+      "to": "森下"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "森下",
+      "to": "船堀"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B114",
+   "from": "牛込柳町",
+   "to": "浜町",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "牛込柳町",
+      "to": "森下"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "森下",
+      "to": "浜町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B126",
+   "from": "庚申塚",
+   "to": "住吉",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": false,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営荒川線",
+      "operator": "東京都",
+      "from": "庚申塚",
+      "to": "新庚申塚"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "新庚申塚",
+      "to": "西巣鴨"
+     },
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "西巣鴨",
+      "to": "神保町"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "神保町",
+      "to": "住吉"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B131",
+   "from": "馬喰横山",
+   "to": "練馬春日町",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 325,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "馬喰横山",
+      "to": "新宿"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "新宿",
+      "to": "練馬春日町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B132",
+   "from": "曙橋",
+   "to": "勝どき",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "曙橋",
+      "to": "森下"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "森下",
+      "to": "勝どき"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B133",
+   "from": "小川町",
+   "to": "白山",
+   "stratum": "Toei-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 178,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "小川町",
+      "to": "神保町"
+     },
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "神保町",
+      "to": "白山"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B072",
+   "from": "小台",
+   "to": "三ノ輪",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": null,
+    "complete": false,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "都営荒川線",
+      "operator": "東京都",
+      "from": "小台",
+      "to": "三ノ輪橋"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "三ノ輪橋",
+      "to": "三ノ輪"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B081",
+   "from": "瀬谷",
+   "to": "上星川",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "相模鉄道本線",
+      "operator": "相模鉄道",
+      "from": "瀬谷",
+      "to": "上星川"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B090",
+   "from": "登戸",
+   "to": "新百合ヶ丘",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 199,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "小田急電鉄小田原線",
+      "operator": "小田急電鉄",
+      "from": "登戸",
+      "to": "新百合ヶ丘"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B092",
+   "from": "京成西船",
+   "to": "京成曳舟",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 335,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "京成電鉄本線",
+      "operator": "京成電鉄",
+      "from": "京成西船",
+      "to": "青砥"
+     },
+     {
+      "line": "京成電鉄押上線",
+      "operator": "京成電鉄",
+      "from": "青砥",
+      "to": "京成曳舟"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B096",
+   "from": "羽田空港第3ターミナル",
+   "to": "新馬場",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 327,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "京浜急行電鉄空港線",
+      "operator": "京浜急行電鉄",
+      "from": "羽田空港第3ターミナル",
+      "to": "京急蒲田"
+     },
+     {
+      "line": "京浜急行電鉄本線",
+      "operator": "京浜急行電鉄",
+      "from": "京急蒲田",
+      "to": "新馬場"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B098",
+   "from": "下赤塚",
+   "to": "柳瀬川",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 261,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東武鉄道東上本線",
+      "operator": "東武鉄道",
+      "from": "下赤塚",
+      "to": "柳瀬川"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B101",
+   "from": "東武練馬",
+   "to": "池袋",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 209,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東武鉄道東上本線",
+      "operator": "東武鉄道",
+      "from": "東武練馬",
+      "to": "池袋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B103",
+   "from": "西新井",
+   "to": "浅草（つくばエクスプレス）",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 261,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東武鉄道伊勢崎線",
+      "operator": "東武鉄道",
+      "from": "西新井",
+      "to": "浅草"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "浅草",
+      "to": "浅草（つくばエクスプレス）"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B104",
+   "from": "若林",
+   "to": "宮の坂",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 160,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "東急電鉄世田谷線",
+      "operator": "東急電鉄",
+      "from": "若林",
+      "to": "宮の坂"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B107",
+   "from": "立会川",
+   "to": "神奈川新町",
+   "stratum": "private-only/0",
+   "predicted": {
+    "fare_ic_jpy": 313,
+    "complete": true,
+    "transfers": 0,
+    "legs": [
+     {
+      "line": "京浜急行電鉄本線",
+      "operator": "京浜急行電鉄",
+      "from": "立会川",
+      "to": "神奈川新町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B030",
+   "from": "京王よみうりランド",
+   "to": "西調布",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 160,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "京王電鉄相模原線",
+      "operator": "京王電鉄",
+      "from": "京王よみうりランド",
+      "to": "調布"
+     },
+     {
+      "line": "京王電鉄京王線",
+      "operator": "京王電鉄",
+      "from": "調布",
+      "to": "西調布"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B059",
+   "from": "京急新子安",
+   "to": "羽田空港第2ターミナル",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 363,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "京浜急行電鉄本線",
+      "operator": "京浜急行電鉄",
+      "from": "京急新子安",
+      "to": "京急蒲田"
+     },
+     {
+      "line": "京浜急行電鉄空港線",
+      "operator": "京浜急行電鉄",
+      "from": "京急蒲田",
+      "to": "羽田空港第1・第2ターミナル"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "羽田空港第1・第2ターミナル",
+      "to": "羽田空港第2ターミナル"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B084",
+   "from": "上町",
+   "to": "江田",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 448,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄世田谷線",
+      "operator": "東急電鉄",
+      "from": "上町",
+      "to": "三軒茶屋"
+     },
+     {
+      "line": "東急電鉄田園都市線",
+      "operator": "東急電鉄",
+      "from": "三軒茶屋",
+      "to": "江田"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B089",
+   "from": "三軒茶屋",
+   "to": "代官山",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 180,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄田園都市線",
+      "operator": "東急電鉄",
+      "from": "三軒茶屋",
+      "to": "渋谷"
+     },
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "渋谷",
+      "to": "代官山"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B091",
+   "from": "吉祥寺",
+   "to": "西調布",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 314,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "京王電鉄井の頭線",
+      "operator": "京王電鉄",
+      "from": "吉祥寺",
+      "to": "明大前"
+     },
+     {
+      "line": "京王電鉄京王線",
+      "operator": "京王電鉄",
+      "from": "明大前",
+      "to": "西調布"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B105",
+   "from": "渋谷",
+   "to": "沼部",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 227,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "渋谷",
+      "to": "多摩川"
+     },
+     {
+      "line": "東急電鉄東急多摩川線",
+      "operator": "東急電鉄",
+      "from": "多摩川",
+      "to": "沼部"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B106",
+   "from": "武蔵砂川",
+   "to": "秋津",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 323,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "西武鉄道拝島線",
+      "operator": "西武鉄道",
+      "from": "武蔵砂川",
+      "to": "小平"
+     },
+     {
+      "line": "西武鉄道新宿線",
+      "operator": "西武鉄道",
+      "from": "小平",
+      "to": "所沢"
+     },
+     {
+      "line": "西武鉄道池袋線",
+      "operator": "西武鉄道",
+      "from": "所沢",
+      "to": "秋津"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B117",
+   "from": "仲町台",
+   "to": "日吉",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 272,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "横浜市営地下鉄ブルーライン",
+      "operator": "横浜市",
+      "from": "仲町台",
+      "to": "センター南"
+     },
+     {
+      "line": "横浜市営地下鉄グリーンライン",
+      "operator": "横浜市",
+      "from": "センター南",
+      "to": "日吉"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B125",
+   "from": "桜新町",
+   "to": "田園調布",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 250,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄田園都市線",
+      "operator": "東急電鉄",
+      "from": "桜新町",
+      "to": "渋谷"
+     },
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "渋谷",
+      "to": "田園調布"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B127",
+   "from": "多摩湖",
+   "to": "東久留米",
+   "stratum": "private-only/1+",
+   "predicted": {
+    "fare_ic_jpy": 323,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "西武鉄道山口線",
+      "operator": "西武鉄道",
+      "from": "多摩湖",
+      "to": "西武球場前"
+     },
+     {
+      "line": "西武鉄道狭山線",
+      "operator": "西武鉄道",
+      "from": "西武球場前",
+      "to": "西所沢"
+     },
+     {
+      "line": "西武鉄道池袋線",
+      "operator": "西武鉄道",
+      "from": "西所沢",
+      "to": "東久留米"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B019",
+   "from": "仲御徒町",
+   "to": "新板橋",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 380,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "仲御徒町",
+      "to": "日比谷"
+     },
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "日比谷",
+      "to": "新板橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B026",
+   "from": "中井",
+   "to": "新富町",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 380,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "中井",
+      "to": "飯田橋"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "飯田橋",
+      "to": "新富町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B032",
+   "from": "千川",
+   "to": "大門",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 411,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ副都心線",
+      "operator": "東京地下鉄",
+      "from": "千川",
+      "to": "東新宿"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "東新宿",
+      "to": "大門"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B036",
+   "from": "神田",
+   "to": "蔵前",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 286,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "神田",
+      "to": "日本橋"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "日本橋",
+      "to": "蔵前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B047",
+   "from": "三ノ輪",
+   "to": "東大島",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 328,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "三ノ輪",
+      "to": "秋葉原"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "秋葉原",
+      "to": "岩本町"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "岩本町",
+      "to": "東大島"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B052",
+   "from": "高島平",
+   "to": "三越前",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 433,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "高島平",
+      "to": "神保町"
+     },
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "神保町",
+      "to": "三越前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B053",
+   "from": "新大塚",
+   "to": "森下",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 328,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "新大塚",
+      "to": "本郷三丁目"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "本郷三丁目",
+      "to": "森下"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B058",
+   "from": "葛西",
+   "to": "新宿",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 402,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "葛西",
+      "to": "九段下"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "九段下",
+      "to": "新宿"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B073",
+   "from": "西大島",
+   "to": "新大塚",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 328,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "西大島",
+      "to": "小川町"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "小川町",
+      "to": "淡路町"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "淡路町",
+      "to": "新大塚"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B088",
+   "from": "御成門",
+   "to": "飯田橋",
+   "stratum": "Metro+Toei/1",
+   "predicted": {
+    "fare_ic_jpy": 286,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "御成門",
+      "to": "大手町"
+     },
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "大手町",
+      "to": "飯田橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B099",
+   "from": "鬼子母神前",
+   "to": "中野富士見町",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 506,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "鬼子母神前",
+      "to": "雑司が谷"
+     },
+     {
+      "line": "東京メトロ副都心線",
+      "operator": "東京地下鉄",
+      "from": "雑司が谷",
+      "to": "東新宿"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "東新宿",
+      "to": "中野坂上"
+     },
+     {
+      "line": "東京メトロ丸ノ内線分岐線",
+      "operator": "東京地下鉄",
+      "from": "中野坂上",
+      "to": "中野富士見町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B111",
+   "from": "方南町",
+   "to": "豊洲",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 558,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線分岐線",
+      "operator": "東京地下鉄",
+      "from": "方南町",
+      "to": "中野坂上"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "中野坂上",
+      "to": "月島"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "月島",
+      "to": "豊洲"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B116",
+   "from": "中野富士見町",
+   "to": "田原町",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 558,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線分岐線",
+      "operator": "東京地下鉄",
+      "from": "中野富士見町",
+      "to": "中野坂上"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "中野坂上",
+      "to": "上野御徒町"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "上野御徒町",
+      "to": "上野広小路"
+     },
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "上野広小路",
+      "to": "田原町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B134",
+   "from": "浦安",
+   "to": "豊洲",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 495,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "浦安",
+      "to": "門前仲町"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "門前仲町",
+      "to": "月島"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "月島",
+      "to": "豊洲"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B135",
+   "from": "志村坂上",
+   "to": "外苑前",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 380,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "志村坂上",
+      "to": "神保町"
+     },
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "神保町",
+      "to": "青山一丁目"
+     },
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "青山一丁目",
+      "to": "外苑前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B136",
+   "from": "東大島",
+   "to": "中野富士見町",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 380,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "東大島",
+      "to": "新宿"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "新宿",
+      "to": "中野坂上"
+     },
+     {
+      "line": "東京メトロ丸ノ内線分岐線",
+      "operator": "東京地下鉄",
+      "from": "中野坂上",
+      "to": "中野富士見町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B137",
+   "from": "京橋",
+   "to": "船堀",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 359,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "京橋",
+      "to": "三越前"
+     },
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "三越前",
+      "to": "住吉"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "住吉",
+      "to": "船堀"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B138",
+   "from": "麻布十番",
+   "to": "明治神宮前",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 286,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "麻布十番",
+      "to": "青山一丁目"
+     },
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "青山一丁目",
+      "to": "表参道"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "表参道",
+      "to": "明治神宮前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B139",
+   "from": "要町",
+   "to": "宝町",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 317,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "要町",
+      "to": "飯田橋"
+     },
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "飯田橋",
+      "to": "日本橋"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "日本橋",
+      "to": "宝町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B140",
+   "from": "中野富士見町",
+   "to": "西大島",
+   "stratum": "Metro+Toei/2+",
+   "predicted": {
+    "fare_ic_jpy": 380,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線分岐線",
+      "operator": "東京地下鉄",
+      "from": "中野富士見町",
+      "to": "中野坂上"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "中野坂上",
+      "to": "新宿"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "新宿",
+      "to": "西大島"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B007",
+   "from": "立川南",
+   "to": "南阿佐ヶ谷",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 519,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "立川南",
+      "to": "立川"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "荻窪"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "荻窪",
+      "to": "南阿佐ヶ谷"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B023",
+   "from": "根津",
+   "to": "北戸田",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 519,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "根津",
+      "to": "西日暮里"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "西日暮里",
+      "to": "北戸田"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B029",
+   "from": "曙橋",
+   "to": "西国分寺",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 618,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "曙橋",
+      "to": "新宿"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "新宿",
+      "to": "西国分寺"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B034",
+   "from": "人形町",
+   "to": "牛浜",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 981,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "人形町",
+      "to": "秋葉原"
+     },
+     {
+      "line": "JR総武線",
+      "operator": "東日本旅客鉄道",
+      "from": "秋葉原",
+      "to": "御茶ノ水"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "御茶ノ水",
+      "to": "立川"
+     },
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "牛浜"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B035",
+   "from": "新富町",
+   "to": "浦和",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 618,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "新富町",
+      "to": "有楽町"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "有楽町",
+      "to": "東京"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "浦和"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B042",
+   "from": "京橋",
+   "to": "御嶽",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 1399,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ銀座線",
+      "operator": "東京地下鉄",
+      "from": "京橋",
+      "to": "神田"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "神田",
+      "to": "立川"
+     },
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "御嶽"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B044",
+   "from": "四谷三丁目",
+   "to": "南浦和",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 618,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "四谷三丁目",
+      "to": "新宿"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "新宿",
+      "to": "池袋"
+     },
+     {
+      "line": "JR赤羽線",
+      "operator": "東日本旅客鉄道",
+      "from": "池袋",
+      "to": "赤羽"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "赤羽",
+      "to": "南浦和"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B045",
+   "from": "小伝馬町",
+   "to": "馬橋",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 519,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "小伝馬町",
+      "to": "南千住"
+     },
+     {
+      "line": "JR常磐線",
+      "operator": "東日本旅客鉄道",
+      "from": "南千住",
+      "to": "馬橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B050",
+   "from": "西馬込",
+   "to": "浮間舟渡",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 660,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "西馬込",
+      "to": "五反田"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "五反田",
+      "to": "池袋"
+     },
+     {
+      "line": "JR赤羽線",
+      "operator": "東日本旅客鉄道",
+      "from": "池袋",
+      "to": "赤羽"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "赤羽",
+      "to": "浮間舟渡"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B055",
+   "from": "国分寺",
+   "to": "志茂",
+   "stratum": "JR+subway/1",
+   "predicted": {
+    "fare_ic_jpy": 737,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "国分寺",
+      "to": "飯田橋"
+     },
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "飯田橋",
+      "to": "志茂"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B038",
+   "from": "青梅",
+   "to": "中延",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 1212,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "青梅",
+      "to": "立川"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "代々木"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "代々木",
+      "to": "五反田"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "五反田",
+      "to": "中延"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B041",
+   "from": "西ヶ原",
+   "to": "新浦安",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 706,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東京メトロ南北線",
+      "operator": "東京地下鉄",
+      "from": "西ヶ原",
+      "to": "王子"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "王子",
+      "to": "東京"
+     },
+     {
+      "line": "JR京葉線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "新浦安"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B046",
+   "from": "葛西",
+   "to": "安善",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 757,
+    "complete": true,
+    "transfers": 3,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "葛西",
+      "to": "日本橋"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "日本橋",
+      "to": "新橋"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "新橋",
+      "to": "鶴見"
+     },
+     {
+      "line": "JR鶴見線",
+      "operator": "東日本旅客鉄道",
+      "from": "鶴見",
+      "to": "安善"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B066",
+   "from": "南古谷",
+   "to": "蔵前",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 893,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR川越線",
+      "operator": "東日本旅客鉄道",
+      "from": "南古谷",
+      "to": "大宮"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "大宮",
+      "to": "御徒町"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "御徒町",
+      "to": "上野御徒町"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "上野御徒町",
+      "to": "蔵前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B067",
+   "from": "箱根ヶ崎",
+   "to": "三ノ輪",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 1080,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR八高線",
+      "operator": "東日本旅客鉄道",
+      "from": "箱根ヶ崎",
+      "to": "拝島"
+     },
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "拝島",
+      "to": "立川"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "御茶ノ水"
+     },
+     {
+      "line": "JR総武線",
+      "operator": "東日本旅客鉄道",
+      "from": "御茶ノ水",
+      "to": "秋葉原"
+     },
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "秋葉原",
+      "to": "三ノ輪"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B070",
+   "from": "行徳",
+   "to": "武蔵白石",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 800,
+    "complete": true,
+    "transfers": 3,
+    "legs": [
+     {
+      "line": "東京メトロ東西線",
+      "operator": "東京地下鉄",
+      "from": "行徳",
+      "to": "日本橋"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "日本橋",
+      "to": "新橋"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "新橋",
+      "to": "鶴見"
+     },
+     {
+      "line": "JR鶴見線",
+      "operator": "東日本旅客鉄道",
+      "from": "鶴見",
+      "to": "武蔵白石"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B082",
+   "from": "馬込",
+   "to": "立川南",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 794,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "馬込",
+      "to": "五反田"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "五反田",
+      "to": "代々木"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "代々木",
+      "to": "立川"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "立川",
+      "to": "立川南"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B083",
+   "from": "新小平",
+   "to": "銀座",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 706,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR武蔵野線",
+      "operator": "東日本旅客鉄道",
+      "from": "新小平",
+      "to": "西国分寺"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "西国分寺",
+      "to": "四ツ谷"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "四ツ谷",
+      "to": "銀座"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B086",
+   "from": "舞浜",
+   "to": "雑司が谷",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 462,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR京葉線",
+      "operator": "東日本旅客鉄道",
+      "from": "舞浜",
+      "to": "東京"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "東京",
+      "to": "池袋"
+     },
+     {
+      "line": "東京メトロ副都心線",
+      "operator": "東京地下鉄",
+      "from": "池袋",
+      "to": "雑司が谷"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B095",
+   "from": "北八王子",
+   "to": "新大塚",
+   "stratum": "JR+subway/2+",
+   "predicted": {
+    "fare_ic_jpy": 1080,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR八高線",
+      "operator": "東日本旅客鉄道",
+      "from": "北八王子",
+      "to": "八王子"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "八王子",
+      "to": "御茶ノ水"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "御茶ノ水",
+      "to": "新大塚"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B002",
+   "from": "星川",
+   "to": "地下鉄赤塚",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 749,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "相模鉄道本線",
+      "operator": "相模鉄道",
+      "from": "星川",
+      "to": "横浜"
+     },
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "横浜",
+      "to": "渋谷"
+     },
+     {
+      "line": "東京メトロ副都心線",
+      "operator": "東京地下鉄",
+      "from": "渋谷",
+      "to": "小竹向原"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "小竹向原",
+      "to": "地下鉄赤塚"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B004",
+   "from": "洗足",
+   "to": "小伝馬町",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 508,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄目黒線",
+      "operator": "東急電鉄",
+      "from": "洗足",
+      "to": "目黒"
+     },
+     {
+      "line": "都営三田線",
+      "operator": "東京都",
+      "from": "目黒",
+      "to": "日比谷"
+     },
+     {
+      "line": "東京メトロ日比谷線",
+      "operator": "東京地下鉄",
+      "from": "日比谷",
+      "to": "小伝馬町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B006",
+   "from": "霞ヶ関",
+   "to": "京王堀之内",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 674,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "霞ヶ関",
+      "to": "新宿三丁目"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "新宿三丁目",
+      "to": "新宿"
+     },
+     {
+      "line": "京王電鉄京王線",
+      "operator": "京王電鉄",
+      "from": "新宿",
+      "to": "調布"
+     },
+     {
+      "line": "京王電鉄相模原線",
+      "operator": "京王電鉄",
+      "from": "調布",
+      "to": "京王堀之内"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B008",
+   "from": "西小山",
+   "to": "下板橋",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 393,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄目黒線",
+      "operator": "東急電鉄",
+      "from": "西小山",
+      "to": "目黒"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "目黒",
+      "to": "池袋"
+     },
+     {
+      "line": "JR赤羽線",
+      "operator": "東日本旅客鉄道",
+      "from": "池袋",
+      "to": "板橋"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "板橋",
+      "to": "下板橋"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B011",
+   "from": "大倉山",
+   "to": "上中里",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 708,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "大倉山",
+      "to": "武蔵小杉"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "武蔵小杉",
+      "to": "東京"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "東京",
+      "to": "上中里"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B014",
+   "from": "二子玉川",
+   "to": "海神",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 814,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "東急電鉄田園都市線",
+      "operator": "東急電鉄",
+      "from": "二子玉川",
+      "to": "渋谷"
+     },
+     {
+      "line": "東京メトロ半蔵門線",
+      "operator": "東京地下鉄",
+      "from": "渋谷",
+      "to": "押上"
+     },
+     {
+      "line": "京成電鉄押上線",
+      "operator": "京成電鉄",
+      "from": "押上",
+      "to": "青砥"
+     },
+     {
+      "line": "京成電鉄本線",
+      "operator": "京成電鉄",
+      "from": "青砥",
+      "to": "海神"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B021",
+   "from": "東宮原",
+   "to": "上野御徒町",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 528,
+    "complete": false,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "埼玉新都市交通伊奈線",
+      "operator": "埼玉新都市交通",
+      "from": "東宮原",
+      "to": "大宮"
+     },
+     {
+      "line": "JR東北線",
+      "operator": "東日本旅客鉄道",
+      "from": "大宮",
+      "to": "御徒町"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "御徒町",
+      "to": "上野御徒町"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B022",
+   "from": "田町",
+   "to": "鶴ヶ島",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 869,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "田町",
+      "to": "有楽町"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "有楽町",
+      "to": "和光市"
+     },
+     {
+      "line": "東武鉄道東上本線",
+      "operator": "東武鉄道",
+      "from": "和光市",
+      "to": "鶴ヶ島"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B024",
+   "from": "四ツ谷",
+   "to": "白糸台",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 548,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "四ツ谷",
+      "to": "武蔵境"
+     },
+     {
+      "line": "西武鉄道多摩川線",
+      "operator": "西武鉄道",
+      "from": "武蔵境",
+      "to": "白糸台"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B025",
+   "from": "猿橋",
+   "to": "代々木八幡",
+   "stratum": "mixed-private/1",
+   "predicted": {
+    "fare_ic_jpy": 1544,
+    "complete": true,
+    "transfers": 1,
+    "legs": [
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "猿橋",
+      "to": "新宿"
+     },
+     {
+      "line": "小田急電鉄小田原線",
+      "operator": "小田急電鉄",
+      "from": "新宿",
+      "to": "代々木八幡"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B003",
+   "from": "東京ディズニーシー･ステーション",
+   "to": "東大島",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 613,
+    "complete": false,
+    "transfers": 3,
+    "legs": [
+     {
+      "line": "舞浜リゾートラインディズニーリゾートライン",
+      "operator": "舞浜リゾートライン",
+      "from": "東京ディズニーシー･ステーション",
+      "to": "リゾートゲートウェイ･ステーション"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "リゾートゲートウェイ･ステーション",
+      "to": "舞浜"
+     },
+     {
+      "line": "JR京葉線",
+      "operator": "東日本旅客鉄道",
+      "from": "舞浜",
+      "to": "西船橋"
+     },
+     {
+      "line": "JR総武線",
+      "operator": "東日本旅客鉄道",
+      "from": "西船橋",
+      "to": "本八幡"
+     },
+     {
+      "line": "都営新宿線",
+      "operator": "東京都",
+      "from": "本八幡",
+      "to": "東大島"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B009",
+   "from": "東門前",
+   "to": "国会議事堂前",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 699,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "京浜急行電鉄大師線",
+      "operator": "京浜急行電鉄",
+      "from": "東門前",
+      "to": "京急川崎"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "京急川崎",
+      "to": "川崎"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "川崎",
+      "to": "東京"
+     },
+     {
+      "line": "東京メトロ丸ノ内線",
+      "operator": "東京地下鉄",
+      "from": "東京",
+      "to": "国会議事堂前"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B010",
+   "from": "中野島",
+   "to": "東松戸",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 947,
+    "complete": false,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "JR南武線",
+      "operator": "東日本旅客鉄道",
+      "from": "中野島",
+      "to": "武蔵小杉"
+     },
+     {
+      "line": "JR東海道線",
+      "operator": "東日本旅客鉄道",
+      "from": "武蔵小杉",
+      "to": "新橋"
+     },
+     {
+      "line": "都営浅草線",
+      "operator": "東京都",
+      "from": "新橋",
+      "to": "押上"
+     },
+     {
+      "line": "京成電鉄押上線",
+      "operator": "京成電鉄",
+      "from": "押上",
+      "to": "青砥"
+     },
+     {
+      "line": "京成電鉄本線",
+      "operator": "京成電鉄",
+      "from": "青砥",
+      "to": "京成高砂"
+     },
+     {
+      "line": "京成電鉄成田空港線",
+      "operator": "京成電鉄",
+      "from": "京成高砂",
+      "to": "東松戸"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B012",
+   "from": "和泉多摩川",
+   "to": "的場",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 1046,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "小田急電鉄小田原線",
+      "operator": "小田急電鉄",
+      "from": "和泉多摩川",
+      "to": "代々木上原"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "代々木上原",
+      "to": "明治神宮前"
+     },
+     {
+      "line": "東京メトロ副都心線",
+      "operator": "東京地下鉄",
+      "from": "明治神宮前",
+      "to": "小竹向原"
+     },
+     {
+      "line": "東京メトロ有楽町線",
+      "operator": "東京地下鉄",
+      "from": "小竹向原",
+      "to": "和光市"
+     },
+     {
+      "line": "東武鉄道東上本線",
+      "operator": "東武鉄道",
+      "from": "和光市",
+      "to": "川越"
+     },
+     {
+      "line": "JR川越線",
+      "operator": "東日本旅客鉄道",
+      "from": "川越",
+      "to": "的場"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B013",
+   "from": "東雲",
+   "to": "箱根ヶ崎",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 1300,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "りんかい線",
+      "operator": "東京臨海高速鉄道",
+      "from": "東雲",
+      "to": "大崎"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "大崎",
+      "to": "代々木"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "代々木",
+      "to": "立川"
+     },
+     {
+      "line": "JR青梅線",
+      "operator": "東日本旅客鉄道",
+      "from": "立川",
+      "to": "拝島"
+     },
+     {
+      "line": "JR八高線",
+      "operator": "東日本旅客鉄道",
+      "from": "拝島",
+      "to": "箱根ヶ崎"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B015",
+   "from": "東山田",
+   "to": "梅屋敷",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 771,
+    "complete": true,
+    "transfers": 3,
+    "legs": [
+     {
+      "line": "横浜市営地下鉄グリーンライン",
+      "operator": "横浜市",
+      "from": "東山田",
+      "to": "日吉"
+     },
+     {
+      "line": "東急電鉄東横線",
+      "operator": "東急電鉄",
+      "from": "日吉",
+      "to": "武蔵小杉"
+     },
+     {
+      "line": "JR南武線",
+      "operator": "東日本旅客鉄道",
+      "from": "武蔵小杉",
+      "to": "八丁畷"
+     },
+     {
+      "line": "京浜急行電鉄本線",
+      "operator": "京浜急行電鉄",
+      "from": "八丁畷",
+      "to": "梅屋敷"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B016",
+   "from": "荒川一中前",
+   "to": "稲田堤",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 681,
+    "complete": false,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営荒川線",
+      "operator": "東京都",
+      "from": "荒川一中前",
+      "to": "町屋駅前"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "町屋駅前",
+      "to": "町屋"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "町屋",
+      "to": "代々木上原"
+     },
+     {
+      "line": "小田急電鉄小田原線",
+      "operator": "小田急電鉄",
+      "from": "代々木上原",
+      "to": "登戸"
+     },
+     {
+      "line": "JR南武線",
+      "operator": "東日本旅客鉄道",
+      "from": "登戸",
+      "to": "稲田堤"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B017",
+   "from": "戸越銀座",
+   "to": "花小金井",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 716,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "東急電鉄池上線",
+      "operator": "東急電鉄",
+      "from": "戸越銀座",
+      "to": "五反田"
+     },
+     {
+      "line": "JR山手線",
+      "operator": "東日本旅客鉄道",
+      "from": "五反田",
+      "to": "高田馬場"
+     },
+     {
+      "line": "西武鉄道新宿線",
+      "operator": "西武鉄道",
+      "from": "高田馬場",
+      "to": "花小金井"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B018",
+   "from": "早稲田（都電）",
+   "to": "柏の葉キャンパス",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 804,
+    "complete": false,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "都営荒川線",
+      "operator": "東京都",
+      "from": "早稲田（都電）",
+      "to": "町屋駅前"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "町屋駅前",
+      "to": "町屋"
+     },
+     {
+      "line": "東京メトロ千代田線",
+      "operator": "東京地下鉄",
+      "from": "町屋",
+      "to": "北千住"
+     },
+     {
+      "line": "つくばエクスプレス常磐新線",
+      "operator": "首都圏新都市鉄道",
+      "from": "北千住",
+      "to": "柏の葉キャンパス"
+     }
+    ]
+   }
+  },
+  {
+   "id": "B020",
+   "from": "富士見台",
+   "to": "立川北",
+   "stratum": "mixed-private/2+",
+   "predicted": {
+    "fare_ic_jpy": 829,
+    "complete": true,
+    "transfers": 2,
+    "legs": [
+     {
+      "line": "西武鉄道池袋線",
+      "operator": "西武鉄道",
+      "from": "富士見台",
+      "to": "練馬"
+     },
+     {
+      "line": "都営大江戸線",
+      "operator": "東京都",
+      "from": "練馬",
+      "to": "東中野"
+     },
+     {
+      "line": "JR中央線",
+      "operator": "東日本旅客鉄道",
+      "from": "東中野",
+      "to": "立川"
+     },
+     {
+      "line": "徒歩連絡",
+      "operator": "徒歩",
+      "from": "立川",
+      "to": "立川北"
+     }
+    ]
+   }
+  }
+ ]
+}
