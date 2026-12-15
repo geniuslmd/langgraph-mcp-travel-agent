@@ -81,3 +81,24 @@ def test_every_station_is_reachable():
     unreachable = sorted(set(router.stations) - seen)
     assert not unreachable, unreachable
     assert "error" not in router.route("新宿", "高麗川")
+
+
+def test_minutes_from_matches_point_to_point_routes():
+    import rail_router
+    r = rail_router.get_router()
+    reach = r.minutes_from("新宿")
+    assert reach["新宿"] == 0
+    for to in ("東京", "浅草", "吉祥寺", "横浜"):
+        assert abs(reach[to] - r.route("新宿", to)["total_minutes_approx"]) <= 6, to
+
+
+def test_route_cache_is_bounded(monkeypatch):
+    # The web app is public: an unbounded memo is a memory leak.
+    import rail_router
+    r = rail_router.RailRouter()
+    monkeypatch.setattr(rail_router, "ROUTE_CACHE_SIZE", 3)
+    monkeypatch.setattr(rail_router, "REACH_CACHE_SIZE", 2)
+    for to in ("東京", "浅草", "上野", "品川", "渋谷"):
+        r.route("新宿", to)
+        r.minutes_from(to)
+    assert len(r._cache) == 3 and len(r._reach_cache) == 2

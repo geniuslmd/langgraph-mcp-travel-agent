@@ -17,6 +17,7 @@ import json
 import math
 import re
 import threading
+from collections import OrderedDict
 from pathlib import Path
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
@@ -51,6 +52,8 @@ NO_EXPRESS_LINES = frozenset({
 # than this is a reversal at a branch junction: a change of train.
 REVERSAL_COS = -0.5
 WALK_LINK_LINE = "徒歩連絡"
+ROUTE_CACHE_SIZE = 20_000
+REACH_CACHE_SIZE = 64  # one-to-all tables (~1,000 floats each)
 WALK_RADIUS_KM = 0.45
 # Same-name stations that the network builder split apart because they are
 # separate stations (浅草 vs 浅草（つくばエクスプレス）, ~600 m) are still
@@ -159,7 +162,9 @@ class RailRouter:
                 degree[(a, name)] = degree.get((a, name), 0) + 1
                 degree[(b, name)] = degree.get((b, name), 0) + 1
         self._junctions = {k for k, v in degree.items() if v >= 3}
-        self._cache: dict[tuple[str, str], dict] = {}
+        self._cache: OrderedDict[tuple[str, str], dict] = OrderedDict()
+        self._lock = threading.Lock()
+        self._reach_cache: OrderedDict[str, dict[str, float]] = OrderedDict()
 
     def canonical(self, name: str) -> str | None:
         """The network's spelling of a station name, or None.
@@ -231,10 +236,15 @@ class RailRouter:
         from_station = self.canonical(from_station) or from_station
         to_station = self.canonical(to_station) or to_station
         key = (from_station, to_station)
-        if key in self._cache:
-            return self._cache[key]
+        with self._lock:
+            if key in self._cache:
+                self._cache.move_to_end(key)
+                return self._cache[key]
         result = self._route_uncached(from_station, to_station)
-        self._cache[key] = result
+        with self._lock:
+            self._cache[key] = result
+            while len(self._cache) > ROUTE_CACHE_SIZE:  # bounded: the web app is public
+                self._cache.popitem(last=False)
         return result
 
     def _route_uncached(self, from_station: str, to_station: str) -> dict:
@@ -283,23 +293,17 @@ class RailRouter:
         na, nb = math.hypot(ax, ay), math.hypot(bx, by)
         return na > 0 and nb > 0 and (ax * bx + ay * by) / (na * nb) < REVERSAL_COS
 
-    def _search(self, from_station: str, to_station: str, transfer_cost: float):
-        """Dijkstra with a generalised cost over (station, line arrived on,
-        previous station):
-
-        - minutes, with EXPRESS_SAVING_MIN off each hop after the first on
-          the same train on JR / private lines;
-        - ``transfer_cost`` per change of train. Staying on a line, or a
-          through service (THROUGH_SERVICES), is not a change -- unless it
-          reverses direction at a branch junction (曳舟, 北千住 ...);
-        - walking minutes weighted by WALK_WEIGHT, and never two walking
-          links in a row (a walk is capped at one link, <= 1 km).
-        Returns the edges as (from, to, line, minutes, km, official, new_train).
-        """
+    def _dijkstra(self, from_station: str, to_station: str | None, transfer_cost: float,
+                  ride: dict | None = None):
+        """Core search (see _search). With ``to_station`` None it runs to
+        exhaustion; ``ride`` then collects, per state, the reported minutes
+        (ride minutes + TRANSFER_PENALTY_MIN per change of train)."""
         graph = self._graph
         start = (from_station, "", "")
         dist: dict[tuple[str, str, str], float] = {start: 0}
         prev: dict[tuple[str, str, str], tuple] = {}
+        if ride is not None:
+            ride[start] = 0.0
         pq: list[tuple[float, tuple[str, str, str]]] = [(0, start)]
         goal = None
         while pq:
@@ -337,7 +341,50 @@ class RailRouter:
                 if d + cost < dist.get(ns, float("inf")):
                     dist[ns] = d + cost
                     prev[ns] = (state, line, mins_eff, km, exact, new_train)
+                    if ride is not None:
+                        boarded_again = new_train and line_in and line_in != WALK_LINK_LINE
+                        ride[ns] = ride[state] + mins_eff + (TRANSFER_PENALTY_MIN if boarded_again else 0)
                     heapq.heappush(pq, (d + cost, ns))
+        return dist, prev, goal
+
+    def minutes_from(self, from_station: str) -> dict[str, float]:
+        """Approximate door-to-door minutes from one station to every
+        station, from a single search (transfer cost 10). Used by the
+        planner to rank dozens of candidate spots cheaply; the chosen hop is
+        then routed in full with route()."""
+        from_station = self.canonical(from_station) or from_station
+        with self._lock:
+            if from_station in self._reach_cache:
+                self._reach_cache.move_to_end(from_station)
+                return self._reach_cache[from_station]
+        ride: dict = {}
+        dist, _prev, _goal = self._dijkstra(from_station, None, SEARCH_TRANSFER_COST[0], ride)
+        best: dict[str, tuple[float, float]] = {}
+        for state, cost in dist.items():
+            st = state[0]
+            if st not in best or cost < best[st][0]:
+                best[st] = (cost, ride[state])
+        out = {st: round(m, 1) for st, (_c, m) in best.items()}
+        with self._lock:
+            self._reach_cache[from_station] = out
+            while len(self._reach_cache) > REACH_CACHE_SIZE:
+                self._reach_cache.popitem(last=False)
+        return out
+
+    def _search(self, from_station: str, to_station: str, transfer_cost: float):
+        """Dijkstra with a generalised cost over (station, line arrived on,
+        previous station):
+
+        - minutes, with EXPRESS_SAVING_MIN off each hop after the first on
+          the same train on JR / private lines;
+        - ``transfer_cost`` per change of train. Staying on a line, or a
+          through service (THROUGH_SERVICES), is not a change -- unless it
+          reverses direction at a branch junction (曳舟, 北千住 ...);
+        - walking minutes weighted by WALK_WEIGHT, and never two walking
+          links in a row (a walk is capped at one link, <= 1 km).
+        Returns the edges as (from, to, line, minutes, km, official, new_train).
+        """
+        dist, prev, goal = self._dijkstra(from_station, to_station, transfer_cost)
         if goal is None:
             return None
         edges = []
