@@ -234,3 +234,10 @@ def test_weather_timeout_is_cached_as_a_failure():
         with pytest.raises(TimeoutError):
             asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
     assert calls == [0.025]  # each HTTP call gets half the budget; one attempt
+
+
+@pytest.mark.parametrize("path,data", [("/plan", {"tags": "艺术"}), ("/route", {"from_station": "新宿"})])
+def test_missing_form_field_is_a_localised_400_page(client, path, data):
+    # Regression: FastAPI answered a missing field with a JSON 422.
+    r = client.post(path + "?lang=en", data=data)
+    assert r.status_code == 400 and "<html" in r.text and "Please check your input" in r.text

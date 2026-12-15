@@ -40,6 +40,7 @@ os.environ["NO_PROXY"] = "localhost,127.0.0.1"
 os.environ["no_proxy"] = "localhost,127.0.0.1"
 
 from fastapi import FastAPI, Form, Request  # noqa: E402
+from fastapi.exceptions import RequestValidationError  # noqa: E402
 from fastapi.responses import HTMLResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
@@ -602,6 +603,15 @@ async def route(
   </section>
 </main>"""
     return _chrome(lang, body + _back(lang))
+
+
+@app.exception_handler(RequestValidationError)
+async def _invalid_request(request: Request, exc: RequestValidationError) -> HTMLResponse:
+    # A missing or malformed form field (e.g. no start station): the same
+    # localised 400 page as any other bad input, not FastAPI's JSON 422.
+    lang = pick_lang(request, request.query_params.get("lang"))
+    fields = sorted({str(e.get("loc", ("", ""))[-1]) for e in exc.errors()})
+    return _error_page(lang, STR[lang]["err_h"], ", ".join(fields))
 
 
 @app.exception_handler(Exception)
