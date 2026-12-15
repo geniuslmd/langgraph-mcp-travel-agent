@@ -31,14 +31,16 @@ The web UI shows the OSM attribution on every page.
 
 ## Wikipedia — `desc_*` fields with `"desc_source": "Wikipedia"` (CC BY-SA 4.0)
 
-2,287 entries of `data/spots_extended.json` carry a description taken from
+2,279 entries of `data/spots_extended.json` carry a description taken from
 the opening of a Wikipedia article (via the REST summary API,
 `tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
 under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/
 
 - Attribution is per entry: `desc_url` is the article URL (its history
   page lists the authors); `wiki` holds the language edition and title.
-- Modification: the summary is truncated to at most 140 characters.
+- Modifications: coordinate notes are removed, line breaks joined, and the
+  summary is shortened to at most 140 characters, at the last full sentence
+  or else ending in "…". Disambiguation pages are not used.
 - These text fields remain CC BY-SA 4.0 inside the ODbL database; if you
   reuse them, keep the article link and the licence.
 
