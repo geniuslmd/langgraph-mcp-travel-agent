@@ -24,8 +24,9 @@
       {%- if lines %} · {{ s.fare }} {% if t.fare_jpy is none %}{{ s.fare_partial }}{% else %}¥{{ t.fare_jpy }}{{ s.per_person }}{% endif %}{% endif %}</div>{% endif %}
     <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
       <div class="text-[17px] font-semibold leading-snug">{{ t[name_key] }}</div>
-      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{{ t[desc_key] }}
-        {%- if t[desc_key] and t.desc_source == "Wikipedia" and t.desc_url.startswith("https://") %} <a class='underline' href='{{ t.desc_url }}'>Wikipedia</a> (CC BY-SA 4.0){% endif %}</p>
+      {%- set desc, desc_lang = t.desc_shown[lang] %}
+      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1"{% if desc_lang != lang %} lang="{{ desc_lang }}"{% endif %}>{{ desc }}
+        {%- if desc and t.desc_source == "Wikipedia" and t.desc_url.startswith("https://") %} <a class='underline' href='{{ t.desc_url }}'>Wikipedia</a> (CC BY-SA 4.0){% endif %}</p>
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-3">
         <span class="text-[13px] text-neutral-600 tabular-nums">{{ s.visit }} {{ t.visit }}</span>
         {% if t.cost_jpy is none and t.tier == 1 -%}

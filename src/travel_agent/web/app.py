@@ -321,8 +321,7 @@ async def plan(
                    total_travel_min=out["total_travel_min"], total_cost_jpy=out["total_cost_jpy"],
                    fare_total_jpy=out["fare_total_jpy"], fare_complete=out["fare_complete"],
                    weather=_weather_text(out["weather"], s),
-                   name_key={"ja": "name_ja", "zh": "name", "en": "name_en"}[lang],
-                   desc_key={"ja": "desc_ja", "zh": "desc_zh", "en": "desc_en"}[lang])
+                   name_key={"ja": "name_ja", "zh": "name", "en": "name_en"}[lang])
 
 
 @app.post("/route", response_class=HTMLResponse)

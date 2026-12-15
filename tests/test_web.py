@@ -295,3 +295,18 @@ def test_every_page_credits_open_meteo_and_odpt(client):
     for page in (client.get("/?lang=ja").text, client.get("/?lang=en").text):
         assert "https://open-meteo.com/" in page and "CC BY 4.0" in page
         assert "東京都交通局" in page
+
+
+def test_english_only_wikipedia_text_is_shown_not_just_its_link(client, monkeypatch):
+    # Regression: 70 spots have an English Wikipedia summary only; the ja
+    # and zh pages showed nothing for them (while the data carried the URL).
+    spot = {"name": "某寺", "name_ja": "某寺", "name_en": "Some Temple", "station": "上野",
+            "area": "上野", "tags": ["history"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
+            "tier": 1, "lat": 35.714, "lon": 139.774, "desc_zh": "", "desc_ja": "",
+            "desc_en": "A temple of the Nichiren school.", "desc_source": "Wikipedia",
+            "desc_url": "https://en.wikipedia.org/wiki/Some_Temple"}
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
+    for lang in ("ja", "zh"):
+        r = client.post(f"/plan?lang={lang}", data={"start_station": "上野", "tags": "history", "rain": "sun"})
+        assert 'lang="en">A temple of the Nichiren school.' in r.text
+        assert "https://en.wikipedia.org/wiki/Some_Temple" in r.text

@@ -514,6 +514,22 @@ async def build_plan(tools: dict, request: dict) -> dict:
     return await _GRAPH.ainvoke(request, config={"configurable": {"tools": tools}})
 
 
+def description(spot: dict, lang: str) -> tuple[str, str]:
+    """(text, language of the text) to show for ``lang``.
+
+    Wikipedia descriptions exist in the article's language only (ja for
+    most, en for some); rather than a link with no text beside it, show the
+    text that exists, in its own language, with its source.
+    """
+    text = (spot.get(f"desc_{lang}") or "").strip()
+    if text or spot.get("desc_source") != "Wikipedia":
+        return text, lang
+    for other in ("ja", "en", "zh"):
+        if (spot.get(f"desc_{other}") or "").strip():
+            return spot[f"desc_{other}"].strip(), other
+    return "", lang
+
+
 async def build_timed_plan(tools: dict, request: dict) -> dict:
     """build_plan plus a flat timeline for display."""
     final = await build_plan(tools, request)
@@ -531,6 +547,8 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "desc_zh": spot.get("desc_zh", ""), "desc_ja": spot.get("desc_ja", ""),
             "desc_en": spot.get("desc_en", ""),
             "desc_source": spot.get("desc_source", ""), "desc_url": spot.get("desc_url", ""),
+            # What to show per UI language: (text, its language).
+            "desc_shown": {lang: description(spot, lang) for lang in ("ja", "zh", "en")},
             "station": spot["station"], "tier": spot.get("tier", 1),
             "travel_min": leg["minutes"], "walk_min": leg["walk_min"],
             "route_lines": [x["line"] for x in (leg["route"] or {}).get("legs", [])],
