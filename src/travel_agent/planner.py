@@ -97,6 +97,9 @@ OSM_VALUE = 15.0
 WIKI_VALUE = 15.0
 FAME_VALUE = 45.0
 FAME_FULL_LANGS = 40
+FAME_BY = "langs"
+FAME_VIEWS = (1_000, 100_000)
+LOCAL_MIN = 0.0
 PARK_AREA_VALUE = 22.5
 # Relevance: the value is cut by TAG_POSITION_DISCOUNT for each place the
 # requested tag sits down the spot's tag list (サンシャイン水族館 is an
@@ -395,6 +398,9 @@ def quality(spot: dict) -> str:
 def fame(spot: dict) -> float:
     """0-1: how widely known the spot is, by the number of other languages
     with a Wikipedia article about it (log scale; FAME_FULL_LANGS -> 1)."""
+    if FAME_BY == "views":
+        views = max(spot.get("wiki_views") or 0, FAME_VIEWS[0])
+        return min(math.log(views / FAME_VIEWS[0]) / math.log(FAME_VIEWS[1] / FAME_VIEWS[0]), 1.0)
     langs = spot.get("wiki_langs") or 0
     return min(math.log1p(langs) / math.log1p(FAME_FULL_LANGS), 1.0)
 
@@ -469,8 +475,17 @@ class _Stop(NamedTuple):
 
 def _stops(state: PlanState, remaining: list[dict], day) -> list[_Stop]:
     """The candidates open on ``day``."""
-    return [_Stop(s, _key(s), hours[0], latest_start(s, hours), worth(s, state["tags"]), _access_min(s))
-            for s in remaining if (hours := spot_hours(s, day))]
+    home = get_router().minutes_from(state["start_station"])
+    out = []
+    for s in remaining:
+        hours = spot_hours(s, day)
+        if not hours:
+            continue
+        tag, v = worth(s, state["tags"])
+        if LOCAL_MIN:
+            v /= 1 + (_hop_minutes(None, state["start_station"], s, home) or 0) / LOCAL_MIN
+        out.append(_Stop(s, _key(s), hours[0], latest_start(s, hours), (tag, v), _access_min(s)))
+    return out
 
 
 def _options(plan: dict, stops: list[_Stop], router, branch: int | None = None) -> list[tuple]:
