@@ -157,7 +157,8 @@ def main() -> None:
     cache = json.loads(CACHE.read_text(encoding="utf-8")) if CACHE.exists() else {}
     if not args.offline:
         want = [f"ja:{titles.get(s['name_ja']) or s['name_ja']}" for s in tier1]
-        want += [s["wiki"] for s in ext if s.get("plannable") and re.match(r"[a-z-]+:", s.get("wiki") or "")]
+        want += [s["wiki"] for s in ext if (s.get("plannable") or s.get("same_article_as"))
+                 and re.match(r"[a-z-]+:", s.get("wiki") or "")]
         fetch_all(list(dict.fromkeys(want)), cache)
     print(apply(tier1, ext, titles, cache, tuple(given["coords_from_article"])))
     TIER1.write_text(json.dumps(tier1, ensure_ascii=False, indent=1), encoding="utf-8")
