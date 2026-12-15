@@ -58,15 +58,33 @@ such description it shows.
 - 主な加工内容（`tools/build_network.py`）: 首都圏の矩形範囲で切り出し、区間ジオメトリから
   隣接駅と駅間距離を復元、離れた同名駅の分離、駅座標の平均化、所要時間の推定と時刻表照合値
   での上書き、山手線の環状運転の復元。
+- 追加の加工: 同じ正式路線名に入っている別の電車の分離（`tools/split_jr_services.py`）。
+  都営地下鉄 4 路線の駅間所要時間は、東京都交通局が ODPT（公共交通オープンデータセンター）
+  で公開する平日列車時刻表から求めた駅間の平均値に置き換えています（`tools/toei_run_times.py`。
+  出典: 東京都交通局「列車時刻表」、公共交通オープンデータセンター経由、CC BY 4.0
+  （https://ckan.odpt.org/ のデータセット記載による）。駅間の平均分数に加工して保存しており、
+  時刻表そのものは保存していません）。
 - これらのファイルは本プロジェクトが加工したものであり、国土交通省が作成したものではありません。
 
 Processed from MLIT's National Land Numerical Information (railway data,
-N02-22); the processing is this project's, not the Ministry's.
+N02-22); the processing is this project's, not the Ministry's. The Toei subway hop minutes are means computed from 東京都交通局's weekday
+train timetables (「列車時刻表」, published through the Public Transportation
+Open Data Center, CC BY 4.0 per its catalogue at ckan.odpt.org), changed
+into per-hop means; only those means are stored.
+
+## Open-Meteo — weather forecasts (CC BY 4.0)
+
+The planner's weather mode and the `get_weather` tool use forecasts from
+Open-Meteo (https://open-meteo.com/), licensed under CC BY 4.0. Nothing is
+stored; the web UI credits Open-Meteo on every page.
 
 ## Project data (MIT, with the code)
 
 - `data/spots.json` — 127 hand-curated tier-1 spots (prices, opening hours,
   descriptions in zh/ja/en written and checked for this project).
+- `data/tier1_verification.json` — what each spot's official site said on
+  the check date (URL, values, and a short quote of at most a sentence as
+  evidence). The values are facts; the quotes remain the sites' own text.
 - `data/fare_tables.json` — fare bands transcribed from the operators'
   published fare tables (sources in the file's `_meta`).
 - `data/edge_km_official.json` — official 営業キロ per network edge, read by

@@ -32,7 +32,7 @@ cumulative-distance columns of the station tables in Japanese Wikipedia line
 articles (transcriptions of operator figures). The other edges use MLIT N02
 track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways
 0.75–0.83×), scaled by a per-operator factor (`GEOMETRY_CALIBRATION` in
-`src/fares.py`). Fractions of a kilometre round up, as the operators do.
+`src/travel_agent/fares.py`). Fractions of a kilometre round up, as the operators do.
 
 ## Combination rules
 
@@ -78,6 +78,7 @@ blind score are scored with `score --current` and reported as post-hoc
 | 2026-12-14 | Official 営業キロ per edge instead of re-calibrated kilometres; removed a double calibration (東京→三鷹 now 440, not 528). | 64/70 (JR-only 18/22) |
 | 2026-12-15 | JR East 特定区間 pair fares; Tokyo Metro shortest-distance rule. | 68/70 (JR-only 21/22) |
 | 2026-12-15 | After the blind score: shortest-distance charging for JR East (大都市近郊区間) and Toei; Tokyo Metro transfers through a walk (赤坂見附–永田町, the guide's out-of-gate list) are one fare. Blind set post-hoc 19/19 (dev number). | 69/70 (JR-only 21/22) |
+| 2026-12-15 | Router: the fare counts when choosing the route (an extra fare-aware search); JR services split (横須賀線, 中央・総武線各駅停車). 中野→西船橋 now takes the cheaper 東西線 through train, which the reference does not. | 68/70 (JR-only 20/22) |
 
 Earlier corrections, kept here because the README used to carry them:
 
@@ -93,11 +94,16 @@ Earlier corrections, kept here because the README used to carry them:
 - Flat-fare and out-of-table lines used to merge with the neighbouring
   line of the same operator and take its rule. Fixed.
 
-## Remaining miss (1 of 70)
+## Remaining misses (2 of 70)
+
+Both are route-choice differences, not fare errors; each fare is right for
+its route.
 
 - 渋谷 → 横浜: the router takes 東急東横線 (309) and the reference JR
-  湘南新宿ライン (440, the 特定区間 fare). Both fares are right for their
-  route; this is a route-choice difference, not a fare error.
+  湘南新宿ライン (440, the 特定区間 fare).
+- 中野 → 西船橋: the router takes the 東京メトロ東西線 through train (324)
+  and the reference JR 中央線快速 + 総武線 (616). Since the fare counts in
+  the route choice (¥40 a minute), the much cheaper direct train wins.
 
 表参道 → 大手町 (千代田線, 6.2 km, charged 209 against 178) was the other
 miss until the through-walk rule: the shortest Metro path runs 銀座線 to

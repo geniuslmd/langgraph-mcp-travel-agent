@@ -288,3 +288,10 @@ def test_plan_shows_weather_mode_lines_and_fares(client):
     assert re.search(r"Fares ¥\d+", r.text)
     r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "art", "rain": "rain"})
     assert "雨を想定（指定）" in r.text
+
+
+def test_every_page_credits_open_meteo_and_odpt(client):
+    # Open-Meteo's CC BY 4.0 terms ask for a link wherever its data is shown.
+    for page in (client.get("/?lang=ja").text, client.get("/?lang=en").text):
+        assert "https://open-meteo.com/" in page and "CC BY 4.0" in page
+        assert "東京都交通局" in page
