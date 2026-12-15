@@ -34,7 +34,9 @@
   ],
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.senso-ji.jp/about/"
+  "source": "https://www.senso-ji.jp/about/",
+  "wiki": "ja:浅草寺",
+  "wiki_langs": 31
  },
  {
   "area": "上野",
@@ -71,7 +73,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tnm.jp/modules/r_free_page/index.php?id=113"
+  "source": "https://www.tnm.jp/modules/r_free_page/index.php?id=113",
+  "wiki": "ja:東京国立博物館",
+  "wiki_langs": 51
  },
  {
   "area": "原宿",
@@ -170,7 +174,9 @@
   ],
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.meijijingu.or.jp/sanpai/2.php"
+  "source": "https://www.meijijingu.or.jp/sanpai/2.php",
+  "wiki": "ja:明治神宮",
+  "wiki_langs": 32
  },
  {
   "area": "押上",
@@ -204,7 +210,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-skytree.jp/ticket/individual/"
+  "source": "https://www.tokyo-skytree.jp/ticket/individual/",
+  "wiki": "ja:東京スカイツリー",
+  "wiki_langs": 70
  },
  {
   "area": "丰洲",
@@ -227,7 +235,9 @@
   "desc_ja": "裸足で水に入る没入型デジタルアート。",
   "desc_en": "Barefoot, walk-through-water immersive digital art.",
   "verified": "no",
-  "verified_note": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified."
+  "verified_note": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified.",
+  "wiki": "ja:チームラボプラネッツ TOKYO DMM.com",
+  "wiki_langs": 4
  },
  {
   "area": "筑地",
@@ -249,7 +259,9 @@
   "desc_zh": "海鲜小吃一条街，吃货的早市。",
   "desc_ja": "海鮮グルメの商店街。食べ歩きの朝市。",
   "desc_en": "A street-food market of seafood stalls and snack bars.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:築地市場",
+  "wiki_langs": 32
  },
  {
   "area": "新宿",
@@ -294,7 +306,9 @@
   "last_entry": "16:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://policies.env.go.jp/national-garden/shinjukugyoen/guide/information/"
+  "source": "https://policies.env.go.jp/national-garden/shinjukugyoen/guide/information/",
+  "wiki": "ja:新宿御苑",
+  "wiki_langs": 21
  },
  {
   "area": "秋叶原",
@@ -316,7 +330,9 @@
   "desc_zh": "电器、动漫、手办的圣地。",
   "desc_ja": "電気・ アニメ・フィギュアの聖地。",
   "desc_en": "The mecca of electronics, anime and figures.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:秋葉原",
+  "wiki_langs": 45
  },
  {
   "area": "原宿",
@@ -339,7 +355,9 @@
   "desc_ja": "大きな芝生広場。週末は大道芸やピクニックで賑わう。",
   "desc_en": "A big lawn park by Shibuya, lively with weekend events.",
   "hours_note": "Always open (常時開園, Tokyo Metropolitan Park Association).",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:代々木公園",
+  "wiki_langs": 24
  },
  {
   "area": "丸之内",
@@ -361,7 +379,9 @@
   "desc_zh": "站内商业街，拉面街和动漫角色街都在这。",
   "desc_ja": "駅ナカ商業街。ラーメン街とキャラクター街が集まる。",
   "desc_en": "Station shopping street with Ramen Street and Character Street.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:東京駅一番街",
+  "wiki_langs": 0
  },
  {
   "name": "皇居东御苑",
@@ -374,8 +394,8 @@
   ],
   "cost_jpy": 0,
   "hours": "9:00-16:00",
-  "lat": 35.6868,
-  "lon": 139.7536,
+  "lat": 35.6875,
+  "lon": 139.7575,
   "stay_min": 60,
   "name_ja": "皇居東御苑",
   "name_en": "Imperial Palace East Gardens",
@@ -423,7 +443,9 @@
   "last_entry": "15:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.kunaicho.go.jp/event/higashigyoen/higashigyoen.html"
+  "source": "https://www.kunaicho.go.jp/event/higashigyoen/higashigyoen.html",
+  "wiki": "ja:皇居東御苑",
+  "wiki_langs": 5
  },
  {
   "name": "东京塔",
@@ -452,7 +474,9 @@
   },
   "verified_at": "2026-12-15",
   "source": "https://www.tokyotower.co.jp/fee/ (Main Deck, adult)",
-  "verified": "price+hours"
+  "verified": "price+hours",
+  "wiki": "ja:東京タワー",
+  "wiki_langs": 68
  },
  {
   "name": "涩谷SKY",
@@ -484,7 +508,9 @@
   },
   "verified_at": "2026-12-15",
   "source": "https://www.gotokyo.org/jp/spot/1749/index.html (updated 2026-04-23)",
-  "verified": "price+hours"
+  "verified": "price+hours",
+  "wiki": "ja:渋谷スクランブルスクエア",
+  "wiki_langs": 6
  },
  {
   "name": "国立新美术馆",
@@ -520,7 +546,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.nact.jp/information/inquiry/"
+  "source": "https://www.nact.jp/information/inquiry/",
+  "wiki": "ja:国立新美術館",
+  "wiki_langs": 25
  },
  {
   "name": "墨田水族馆",
@@ -548,7 +576,9 @@
   "last_entry": "19:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.sumida-aquarium.com/about/price/"
+  "source": "https://www.sumida-aquarium.com/about/price/",
+  "wiki": "ja:すみだ水族館",
+  "wiki_langs": 4
  },
  {
   "name": "江户东京博物馆",
@@ -583,7 +613,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.edo-tokyo-museum.or.jp/information/guide/"
+  "source": "https://www.edo-tokyo-museum.or.jp/information/guide/",
+  "wiki": "ja:東京都江戸東京博物館",
+  "wiki_langs": 16
  },
  {
   "name": "国立科学博物馆",
@@ -615,7 +647,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.kahaku.go.jp/riyou/nyukan-annai/index.html"
+  "source": "https://www.kahaku.go.jp/riyou/nyukan-annai/index.html",
+  "wiki": "ja:国立科学博物館",
+  "wiki_langs": 23
  },
  {
   "name": "浜离宫恩赐庭园",
@@ -639,7 +673,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/hama-rikyu/"
+  "source": "https://www.tokyo-park.or.jp/park/hama-rikyu/",
+  "wiki": "ja:浜離宮恩賜庭園",
+  "wiki_langs": 17
  },
  {
   "name": "清澄庭园",
@@ -663,7 +699,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/kiyosumi/"
+  "source": "https://www.tokyo-park.or.jp/park/kiyosumi/",
+  "wiki": "ja:清澄庭園",
+  "wiki_langs": 9
  },
  {
   "name": "小石川后乐园",
@@ -687,7 +725,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/koishikawakorakuen/index.html"
+  "source": "https://www.tokyo-park.or.jp/park/koishikawakorakuen/index.html",
+  "wiki": "ja:小石川後楽園",
+  "wiki_langs": 10
  },
  {
   "name": "吉卜力美术馆",
@@ -720,7 +760,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.ghibli-museum.jp/ticket/"
+  "source": "https://www.ghibli-museum.jp/ticket/",
+  "wiki": "ja:三鷹の森ジブリ美術館",
+  "wiki_langs": 25
  },
  {
   "name": "东京现代美术馆",
@@ -752,7 +794,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.mot-art-museum.jp/guide/museum-info/"
+  "source": "https://www.mot-art-museum.jp/guide/museum-info/",
+  "wiki": "ja:東京都現代美術館",
+  "wiki_langs": 11
  },
  {
   "name": "增上寺",
@@ -775,7 +819,9 @@
   "desc_en": "The Tokugawa family temple, framed with Tokyo Tower.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.zojoji.or.jp/faq/"
+  "source": "https://www.zojoji.or.jp/faq/",
+  "wiki": "ja:増上寺",
+  "wiki_langs": 12
  },
  {
   "name": "根津美术馆",
@@ -797,7 +843,9 @@
   "desc_ja": "東洋美術の収蔵と、都心とは思えない庭園。",
   "desc_en": "Asian art plus a mountain-forest garden in the city.",
   "verified": "no",
-  "verified_note": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed."
+  "verified_note": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+  "wiki": "ja:根津美術館",
+  "wiki_langs": 10
  },
  {
   "name": "东京巨蛋城",
@@ -819,7 +867,9 @@
   "desc_en": "Dome, rides and shopping in one entertainment zone.",
   "verified": "price",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-dome.co.jp/en/at-raku/schedule-price"
+  "source": "https://www.tokyo-dome.co.jp/en/at-raku/schedule-price",
+  "wiki": "ja:東京ドームシティ",
+  "wiki_langs": 7
  },
  {
   "name": "六本木新城展望台",
@@ -848,7 +898,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://art-view.roppongihills.com/jp/info/index.html"
+  "source": "https://art-view.roppongihills.com/jp/info/index.html",
+  "wiki": "ja:六本木ヒルズ",
+  "wiki_langs": 13
  },
  {
   "name": "森美术馆",
@@ -881,7 +933,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://art-view.roppongihills.com/jp/info/"
+  "source": "https://art-view.roppongihills.com/jp/info/",
+  "wiki": "ja:森美術館",
+  "wiki_langs": 10
  },
  {
   "name": "麻布台之丘",
@@ -903,7 +957,9 @@
   "desc_en": "The 2023 complex home to Japan's tallest building.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.azabudai-hills.com/information/index.html"
+  "source": "https://www.azabudai-hills.com/information/index.html",
+  "wiki": "ja:麻布台ヒルズ",
+  "wiki_langs": 6
  },
  {
   "name": "丰洲市场",
@@ -923,7 +979,9 @@
   "desc_zh": "筑地的接班人，金枪鱼拍卖可以隔窗看。",
   "desc_ja": "築地の後継市場。マグロの競りを窓越しに見学可。",
   "desc_en": "Tsukiji's successor; watch the tuna auction through glass.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:豊洲市場",
+  "wiki_langs": 12
  },
  {
   "name": "台场海滨公园",
@@ -944,7 +1002,9 @@
   "desc_zh": "彩虹桥和自由女神像的海边散步区。",
   "desc_ja": "レインボーブリッジと自由の女神像の海辺。",
   "desc_en": "Bayside promenade with Rainbow Bridge and a Statue of Liberty.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:お台場海浜公園",
+  "wiki_langs": 7
  },
  {
   "name": "东京国际展示场周边",
@@ -964,7 +1024,9 @@
   "desc_zh": "倒三角会议塔是地标，展会期间最热闹。",
   "desc_ja": "逆三角形の会議棟が目印。展示会の拠点。",
   "desc_en": "Tokyo Big Sight — the inverted-pyramid landmark of Ariake.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:東京国際展示場",
+  "wiki_langs": 17
  },
  {
   "name": "葛西临海水族园",
@@ -990,7 +1052,9 @@
   "last_entry": "16:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-zoo.net/kasai/visitor-info/tickets/index.html"
+  "source": "https://www.tokyo-zoo.net/kasai/visitor-info/tickets/index.html",
+  "wiki": "ja:葛西臨海水族園",
+  "wiki_langs": 6
  },
  {
   "name": "井之头恩赐公园",
@@ -1011,7 +1075,9 @@
   "desc_zh": "划船池塘和樱花，吉祥寺散步的起点。",
   "desc_ja": "ボート池と桜。吉祥寺散歩の起点。",
   "desc_en": "Boating pond and cherry trees; the start of a Kichijoji walk.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:井の頭恩賜公園",
+  "wiki_langs": 17
  },
  {
   "name": "下北泽",
@@ -1031,7 +1097,9 @@
   "desc_zh": "古着店和live house聚集的年轻人街区。",
   "desc_ja": "古着とライブハウスの若者の街。",
   "desc_en": "Vintage clothes and live houses — a young people's district.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:下北沢",
+  "wiki_langs": 15
  },
  {
   "name": "中目黑樱并木",
@@ -1071,7 +1139,9 @@
   "desc_zh": "茑屋书店为核心的慢节奏富人区街区。",
   "desc_ja": "蔦屋書店を核にした落ち着いた街並み。",
   "desc_en": "A slow, upscale neighborhood around T-Site bookstore.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:代官山町",
+  "wiki_langs": 9
  },
  {
   "name": "原宿竹下通",
@@ -1091,7 +1161,9 @@
   "desc_zh": "年轻人流行文化的发信地，周末人挤人。",
   "desc_ja": "若者文化の発信地。週末は大混雑。",
   "desc_en": "The fountainhead of youth fashion; packed on weekends.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:竹下通り",
+  "wiki_langs": 8
  },
  {
   "name": "表参道之丘",
@@ -1111,7 +1183,9 @@
   "desc_zh": "安藤忠雄设计的坡道式商业建筑。",
   "desc_ja": "安藤忠雄設計のスロープ型商業建築。",
   "desc_en": "Tadao Ando's sloped shopping architecture.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:表参道ヒルズ",
+  "wiki_langs": 7
  },
  {
   "name": "银座步行街",
@@ -1131,7 +1205,9 @@
   "desc_zh": "老牌百货和高档店林立的东京门面。",
   "desc_ja": "老舗百貨店と高級店が並ぶ東京の顔。",
   "desc_en": "Tokyo's flagship district of department stores and luxury brands.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:銀座",
+  "wiki_langs": 36
  },
  {
   "name": "日本桥",
@@ -1151,7 +1227,9 @@
   "desc_zh": "日本公路网的起点，老铺和金融街共存。",
   "desc_ja": "日本の道路網の起点。老舗と金融街が同居。",
   "desc_en": "Mile-zero of Japan's highways; old shops meet finance.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:日本橋 (東京都中央区)",
+  "wiki_langs": 22
  },
  {
   "name": "神田古书街",
@@ -1171,7 +1249,9 @@
   "desc_zh": "一百多家古书店，淘书者的天堂。",
   "desc_ja": "古書店が百軒以上。掘り出し物の宝庫。",
   "desc_en": "Over a hundred used bookstores — a treasure hunt.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:神田古書店街",
+  "wiki_langs": 3
  },
  {
   "name": "谷根千散步",
@@ -1192,7 +1272,9 @@
   "desc_zh": "谷中、根津、千驮木的下町散步区，猫和老铺多。",
   "desc_ja": "谷中・根津・千駄木の下町散歩エリア。",
   "desc_en": "Yanaka–Nezu–Sendagi: cats, slopes and old-town Tokyo.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:谷根千",
+  "wiki_langs": 3
  },
  {
   "name": "龟户天神社",
@@ -1205,15 +1287,17 @@
   "cost_jpy": 0,
   "hours": "6:00-17:00",
   "stay_min": 45,
-  "lat": 35.7028,
-  "lon": 139.8382,
+  "lat": 35.70314,
+  "lon": 139.821,
   "name_ja": "亀戸天神社",
   "name_en": "Kameido Tenjin Shrine",
   "desc_zh": "藤花名所，池塘里能看到晴空塔倒影。",
   "desc_ja": "藤の名所。池にスカイツリーが映る。",
   "desc_en": "Wisteria shrine where the Skytree reflects in the pond.",
   "verified": "no",
-  "verified_note": "Official site kameidotenjin.or.jp could not be fetched (DNS lookup failure EAI_AGAIN, repeated on 3 URLs). Search snippets of the official FAQ/worship pages suggest main hall 6:00-17:00 with grounds open 24h, but this was not read on the page."
+  "verified_note": "Official site kameidotenjin.or.jp could not be fetched (DNS lookup failure EAI_AGAIN, repeated on 3 URLs). Search snippets of the official FAQ/worship pages suggest main hall 6:00-17:00 with grounds open 24h, but this was not read on the page.",
+  "wiki": "ja:亀戸天神社",
+  "wiki_langs": 5
  },
  {
   "name": "深川不动堂",
@@ -1235,7 +1319,9 @@
   "desc_en": "Fiery goma prayer rituals with real impact.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "http://fukagawafudou.gr.jp/access/"
+  "source": "http://fukagawafudou.gr.jp/access/",
+  "wiki": "ja:成田山東京別院深川不動堂",
+  "wiki_langs": 1
  },
  {
   "name": "富冈八幡宫",
@@ -1255,7 +1341,9 @@
   "desc_zh": "深川八幡祭的主场，相扑力士碑也在境内。",
   "desc_ja": "深川八幡祭りの舞台。力士碑も境内にある。",
   "desc_en": "Home of the Fukagawa Hachiman festival; sumo monuments on site.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:富岡八幡宮",
+  "wiki_langs": 7
  },
  {
   "name": "东京大神宫",
@@ -1277,7 +1365,9 @@
   "desc_en": "A shrine famed for matchmaking.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyodaijingu.or.jp/"
+  "source": "https://www.tokyodaijingu.or.jp/",
+  "wiki": "ja:東京大神宮",
+  "wiki_langs": 3
  },
  {
   "name": "汤岛天满宫",
@@ -1299,7 +1389,9 @@
   "desc_en": "God of learning; plums and exam season draw crowds.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.yushimatenjin.or.jp/pc/"
+  "source": "https://www.yushimatenjin.or.jp/pc/",
+  "wiki": "ja:湯島天満宮",
+  "wiki_langs": 9
  },
  {
   "name": "旧古河庭园",
@@ -1312,8 +1404,8 @@
   "cost_jpy": 150,
   "hours": "9:00-17:00",
   "stay_min": 60,
-  "lat": 35.7497,
-  "lon": 139.7462,
+  "lat": 35.74297,
+  "lon": 139.74669,
   "name_ja": "旧古河庭園",
   "name_en": "Kyu-Furukawa Gardens",
   "desc_zh": "洋馆配玫瑰园加日式庭园，一票两看。",
@@ -1322,7 +1414,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/kyu-furukawa/"
+  "source": "https://www.tokyo-park.or.jp/park/kyu-furukawa/",
+  "wiki": "ja:旧古河庭園",
+  "wiki_langs": 5
  },
  {
   "name": "六义园",
@@ -1345,7 +1439,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/rikugien/"
+  "source": "https://www.tokyo-park.or.jp/park/rikugien/",
+  "wiki": "ja:六義園",
+  "wiki_langs": 11
  },
  {
   "name": "砧公园",
@@ -1358,14 +1454,16 @@
   "cost_jpy": 0,
   "hours": "0:00-24:00",
   "stay_min": 90,
-  "lat": 35.6297,
-  "lon": 139.6528,
+  "lat": 35.62903,
+  "lon": 139.62125,
   "name_ja": "砧公園",
   "name_en": "Kinuta Park",
   "desc_zh": "樱花大道和大草坪，世田谷的后花园。",
   "desc_ja": "桜並木と大芝生。世田谷のオアシス。",
   "desc_en": "Cherry avenue and big lawns — Setagaya's back garden.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:砧公園",
+  "wiki_langs": 7
  },
  {
   "name": "等等等力溪谷",
@@ -1405,7 +1503,9 @@
   "desc_zh": "高地上看多摩川，紫阳花季不错。",
   "desc_ja": "高台から多摩川を望む。あじさいの季節が良い。",
   "desc_en": "Hilltop views over the Tama River; hydrangeas in June.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:多摩川台公園",
+  "wiki_langs": 1
  },
  {
   "name": "池袋阳光城",
@@ -1428,7 +1528,9 @@
   "desc_en": "Aquarium, observatory and shopping in one complex.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://sunshinecity.jp/information/opening_hour.html"
+  "source": "https://sunshinecity.jp/information/opening_hour.html",
+  "wiki": "ja:サンシャインシティ",
+  "wiki_langs": 8
  },
  {
   "name": "阳光水族馆",
@@ -1457,7 +1559,9 @@
    "en": "¥2,600–3,200 depending on the date (the budget counts the higher)"
   },
   "verified_at": "2026-12-15",
-  "source": "https://sunshinecity.jp/aquarium/ticket/"
+  "source": "https://sunshinecity.jp/aquarium/ticket/",
+  "wiki": "ja:サンシャイン水族館",
+  "wiki_langs": 3
  },
  {
   "name": "中野百老汇",
@@ -1478,7 +1582,9 @@
   "desc_zh": "中古手表、手办、漫画的迷宫大楼。",
   "desc_ja": "中古時計とフィギュア、漫画の迷宮ビル。",
   "desc_en": "A labyrinth of used watches, figures and manga.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:中野ブロードウェイ",
+  "wiki_langs": 5
  },
  {
   "name": "高圆寺商店街",
@@ -1561,7 +1667,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.nao.ac.jp/about-naoj/organization/facilities/mitaka/visit.html"
+  "source": "https://www.nao.ac.jp/about-naoj/organization/facilities/mitaka/visit.html",
+  "wiki": "ja:国立天文台",
+  "wiki_langs": 25
  },
  {
   "name": "调布深大寺",
@@ -1575,8 +1683,8 @@
   "cost_jpy": 0,
   "hours": "6:00-17:00",
   "stay_min": 90,
-  "lat": 35.6678,
-  "lon": 139.5447,
+  "lat": 35.66752,
+  "lon": 139.55047,
   "name_ja": "深大寺",
   "name_en": "Jindai-ji Temple, Chofu",
   "desc_zh": "荞麦面一条街加古寺，鬼太郎茶屋也在附近。",
@@ -1603,7 +1711,9 @@
    "ride_min": 15,
    "walk_min": 1,
    "url": "https://www.jindaiji.or.jp/contact/general-information.php"
-  }
+  },
+  "wiki": "ja:深大寺",
+  "wiki_langs": 4
  },
  {
   "name": "府中乡土之森",
@@ -1630,7 +1740,9 @@
   "last_entry": "16:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.fuchu-cpf.or.jp/museum/access/1000071.html"
+  "source": "https://www.fuchu-cpf.or.jp/museum/access/1000071.html",
+  "wiki": "ja:府中市郷土の森博物館",
+  "wiki_langs": 2
  },
  {
   "name": "高尾山",
@@ -1650,7 +1762,9 @@
   "desc_zh": "一小时登顶看富士山，米其林三星景点。",
   "desc_ja": "1時間で登頂、富士山の眺望。ミシュラン三つ星。",
   "desc_en": "One hour to the summit and a Mt. Fuji view; Michelin three stars.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:高尾山",
+  "wiki_langs": 21
  },
  {
   "name": "昭和纪念公园",
@@ -1672,7 +1786,9 @@
   "desc_en": "A vast national park; the ginkgo avenue peaks in autumn.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.showakinen-koen.jp/park-guide/schedule"
+  "source": "https://www.showakinen-koen.jp/park-guide/schedule",
+  "wiki": "ja:国営昭和記念公園",
+  "wiki_langs": 8
  },
  {
   "name": "东京站丸之内站舍",
@@ -1694,7 +1810,9 @@
   "desc_ja": "復原された赤レンガ駅舎。東京の玄関口。",
   "desc_en": "The restored red-brick station — Tokyo's front door.",
   "verified": "no",
-  "verified_note": "Official Tokyo Station City page about the Marunouchi building states no hours or fee"
+  "verified_note": "Official Tokyo Station City page about the Marunouchi building states no hours or fee",
+  "wiki": "ja:東京駅",
+  "wiki_langs": 37
  },
  {
   "name": "KITTE丸之内",
@@ -1716,7 +1834,9 @@
   "desc_en": "Former post office turned shops; rooftop view of the station.",
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://marunouchi.jp-kitte.jp/guide/"
+  "source": "https://marunouchi.jp-kitte.jp/guide/",
+  "wiki": "ja:JPタワー",
+  "wiki_langs": 6
  },
  {
   "name": "皇居外苑",
@@ -1736,7 +1856,9 @@
   "desc_zh": "二重桥和松树草坪，皇居前的开阔地。",
   "desc_ja": "二重橋と松の芝生。皇居前の広場。",
   "desc_en": "Nijubashi bridge and pine lawns before the palace.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:皇居外苑",
+  "wiki_langs": 6
  },
  {
   "name": "日比谷公园",
@@ -1756,7 +1878,9 @@
   "desc_zh": "日本最早的西式公园，银杏和喷泉。",
   "desc_ja": "日本初の洋式公園。銀杏と噴水。",
   "desc_en": "Japan's first Western-style park; ginkgo and fountains.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:日比谷公園",
+  "wiki_langs": 15
  },
  {
   "name": "东京国际论坛",
@@ -1778,7 +1902,9 @@
   "desc_en": "A glass ship-shaped hall — the architecture is the exhibit.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.t-i-forum.co.jp/contact/faq/service/"
+  "source": "https://www.t-i-forum.co.jp/contact/faq/service/",
+  "wiki": "ja:東京国際フォーラム",
+  "wiki_langs": 20
  },
  {
   "name": "歌舞伎座",
@@ -1801,7 +1927,9 @@
   "desc_en": "Kabuki's home stage; single-act tickets available.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.kabuki-za.co.jp/guide/kobikihiroba_list.html"
+  "source": "https://www.kabuki-za.co.jp/guide/kobikihiroba_list.html",
+  "wiki": "ja:歌舞伎座",
+  "wiki_langs": 15
  },
  {
   "name": "筑地本愿寺",
@@ -1823,7 +1951,9 @@
   "desc_ja": "インド風の石造寺院。ランチタイムコンサートが無料。",
   "desc_en": "An Indian-style stone temple with free lunchtime concerts.",
   "verified": "no",
-  "verified_note": "Official site tsukijihongwanji.jp returned HTTP 503 Service Unavailable (Retry-After 3600) on two attempts"
+  "verified_note": "Official site tsukijihongwanji.jp returned HTTP 503 Service Unavailable (Retry-After 3600) on two attempts",
+  "wiki": "ja:築地本願寺",
+  "wiki_langs": 10
  },
  {
   "name": "浅草文化观光中心展望台",
@@ -1845,7 +1975,9 @@
   "desc_en": "Free deck facing Nakamise and the Skytree.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.city.taito.lg.jp/bunka_kanko/kankoinfo/info/oyakudachi/kankocenter/a-tic-gaiyo.html"
+  "source": "https://www.city.taito.lg.jp/bunka_kanko/kankoinfo/info/oyakudachi/kankocenter/a-tic-gaiyo.html",
+  "wiki": "ja:浅草文化観光センター",
+  "wiki_langs": 5
  },
  {
   "name": "隅田川步道",
@@ -1865,7 +1997,9 @@
   "desc_zh": "河边步道连起浅草和晴空塔。",
   "desc_ja": "浅草とスカイツリーを結ぶ川沿いの遊歩道。",
   "desc_en": "A riverside walk linking Asakusa and the Skytree.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:隅田川テラス",
+  "wiki_langs": 0
  },
  {
   "name": "上野恩赐公园",
@@ -1886,7 +2020,9 @@
   "desc_zh": "博物馆、动物园、樱花全打包的文化公园。",
   "desc_ja": "博物館・動物園・桜が揃う文化公園。",
   "desc_en": "Museums, a zoo and cherry trees in one cultural park.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:上野恩賜公園",
+  "wiki_langs": 35
  },
  {
   "name": "阿美横丁",
@@ -1907,7 +2043,9 @@
   "desc_zh": "上野的平价市场街，小吃和杂货挤在一起。",
   "desc_ja": "上野の庶民的市場街。食べ物と雑貨が密集。",
   "desc_en": "Ueno's bargain market street of food and sundries.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:アメヤ横丁",
+  "wiki_langs": 6
  },
  {
   "name": "不忍池",
@@ -1927,7 +2065,9 @@
   "desc_zh": "荷花池和弁天堂，公园南端的静角。",
   "desc_ja": "蓮池と弁天堂。公園南端の静かな一角。",
   "desc_en": "Lotus pond and Bentendo hall — Ueno's quiet corner.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:不忍池",
+  "wiki_langs": 4
  },
  {
   "name": "东京都美术馆",
@@ -1962,7 +2102,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tobikan.jp/guide/index.html"
+  "source": "https://www.tobikan.jp/guide/index.html",
+  "wiki": "ja:東京都美術館",
+  "wiki_langs": 16
  },
  {
   "name": "国立西洋美术馆",
@@ -1998,7 +2140,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.nmwa.go.jp/jp/visit/"
+  "source": "https://www.nmwa.go.jp/jp/visit/",
+  "wiki": "ja:国立西洋美術館",
+  "wiki_langs": 33
  },
  {
   "name": "东京艺术大学周边",
@@ -2040,7 +2184,9 @@
   "desc_en": "A thousand torii and azaleas — a hidden shrine downtown.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://nedujinja.or.jp/2025/12/24/%E4%BB%A4%E5%92%8C%EF%BC%96%E5%B9%B4%E3%80%80%E5%88%9D%E8%A9%A3-2-2/"
+  "source": "https://nedujinja.or.jp/2025/12/24/%E4%BB%A4%E5%92%8C%EF%BC%96%E5%B9%B4%E3%80%80%E5%88%9D%E8%A9%A3-2-2/",
+  "wiki": "ja:根津神社",
+  "wiki_langs": 11
  },
  {
   "name": "千驮木团子坂一带",
@@ -2108,7 +2254,9 @@
   "last_entry": "16:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://koishikawa-bg.jp/overview/guide/"
+  "source": "https://koishikawa-bg.jp/overview/guide/",
+  "wiki": "ja:東京大学大学院理学系研究科附属植物園",
+  "wiki_langs": 11
  },
  {
   "name": "东京巨蛋天然温泉",
@@ -2157,7 +2305,9 @@
   "desc_zh": "石板坡道和法式小馆，江户风情留存区。",
   "desc_ja": "石畳の坂とフレンチ。江戸の風情が残る街。",
   "desc_en": "Stone-paved slopes and French bistros with Edo atmosphere.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:神楽坂",
+  "wiki_langs": 8
  },
  {
   "name": "早稻田大学周边",
@@ -2201,7 +2351,9 @@
   "last_entry": "21:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.zaimu.metro.tokyo.lg.jp/tochousha/goannai/tenbou"
+  "source": "https://www.zaimu.metro.tokyo.lg.jp/tochousha/goannai/tenbou",
+  "wiki": "ja:東京都庁舎",
+  "wiki_langs": 28
  },
  {
   "name": "新宿歌舞伎町",
@@ -2221,7 +2373,9 @@
   "desc_zh": "哥斯拉头和霓虹灯，东京夜生活的招牌。",
   "desc_ja": "ゴジラヘッドとネオン。東京の夜の顔。",
   "desc_en": "Godzilla head and neon — Tokyo nightlife's billboard.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:歌舞伎町",
+  "wiki_langs": 21
  },
  {
   "name": "花园神社",
@@ -2241,7 +2395,9 @@
   "desc_zh": "歌舞伎町旁的老神社，酉之市有名。",
   "desc_ja": "歌舞伎町隣の古社。酉の市で有名。",
   "desc_en": "An old shrine beside Kabukicho, famed for Tori-no-Ichi.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:花園神社",
+  "wiki_langs": 6
  },
  {
   "name": "思出横丁",
@@ -2261,7 +2417,9 @@
   "desc_zh": "新宿西口的烤串小巷，烟火气拉满。",
   "desc_ja": "新宿西口の焼き鳥横丁。煙と活気の路地。",
   "desc_en": "Smoky yakitori alleys by Shinjuku's west exit.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:新宿西口商店街",
+  "wiki_langs": 0
  },
  {
   "name": "涩谷十字路口",
@@ -2281,7 +2439,9 @@
   "desc_zh": "世界上最有名的十字路口，人流奇观。",
   "desc_ja": "世界一有名な交差点。人の波が見もの。",
   "desc_en": "The world's most famous crossing — a spectacle of crowds.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:渋谷スクランブル交差点",
+  "wiki_langs": 21
  },
  {
   "name": "宫下公园",
@@ -2301,7 +2461,9 @@
   "desc_zh": "屋顶公园加商业体的新地标。",
   "desc_ja": "屋上公園と商業施設の新ランドマーク。",
   "desc_en": "A rooftop park stacked on a shopping complex.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:MIYASHITA PARK",
+  "wiki_langs": 0
  },
  {
   "name": "惠比寿花园广场",
@@ -2321,7 +2483,9 @@
   "desc_zh": "红砖广场和啤酒纪念馆，圣诞季灯饰有名。",
   "desc_ja": "レンガ広場とビール記念館。冬のイルミが有名。",
   "desc_en": "Brick plaza and beer museum; famous winter lights.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:恵比寿ガーデンプレイス",
+  "wiki_langs": 4
  },
  {
   "name": "目黑川沿岸",
@@ -2362,7 +2526,9 @@
   "desc_zh": "甜点店密集的住宅区街区，适合下午茶。",
   "desc_ja": "スイーツ店が密集。午後の散歩に最適。",
   "desc_en": "A sweets-dense residential district made for afternoons.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:自由が丘",
+  "wiki_langs": 6
  },
  {
   "name": "二子玉川",
@@ -2382,7 +2548,9 @@
   "desc_zh": "多摩川边的购物区，河滩可以放空。",
   "desc_ja": "多摩川沿いの商業エリア。河川敷でぼんやり。",
   "desc_en": "Shopping by the Tama River, with lawns to idle on.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:二子玉川",
+  "wiki_langs": 4
  },
  {
   "name": "三轩茶屋",
@@ -2402,7 +2570,9 @@
   "desc_zh": "世田谷的平民繁华区，居酒屋和小店多。",
   "desc_ja": "世田谷の庶民的繁華街。居酒屋と小店が多い。",
   "desc_en": "Setagaya's down-to-earth hub of izakaya and small shops.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:三軒茶屋",
+  "wiki_langs": 7
  },
  {
   "name": "下高井户商店街",
@@ -2494,7 +2664,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.city.nerima.tokyo.jp/kankomoyoshi/bunka/museum/tenrankai/yuasaeboshi.html"
+  "source": "https://www.city.nerima.tokyo.jp/kankomoyoshi/bunka/museum/tenrankai/yuasaeboshi.html",
+  "wiki": "ja:練馬区立美術館",
+  "wiki_langs": 1
  },
  {
   "name": "丰岛园庭之汤",
@@ -2522,7 +2694,9 @@
   },
   "verified_at": "2026-12-15",
   "source": "https://www.gotokyo.org/jp/spot/590/index.html (updated 2026-02-13)",
-  "verified": "price+hours"
+  "verified": "price+hours",
+  "wiki": "ja:豊島園 庭の湯",
+  "wiki_langs": 1
  },
  {
   "name": "石神井公园",
@@ -2542,7 +2716,9 @@
   "desc_zh": "池塘划船和杂木林，练马的绿肺。",
   "desc_ja": "池のボートと雑木林。練馬の緑の肺。",
   "desc_en": "Boating pond and woodland — Nerima's green lung.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:石神井公園",
+  "wiki_langs": 8
  },
  {
   "name": "大泉学园周边",
@@ -2600,7 +2776,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.miraikan.jst.go.jp/visit/admission/"
+  "source": "https://www.miraikan.jst.go.jp/visit/admission/",
+  "wiki": "ja:日本科学未来館",
+  "wiki_langs": 15
  },
  {
   "name": "阿夸帕克品川",
@@ -2621,7 +2799,9 @@
   "desc_ja": "光の演出が美しい水族館。イルカショーが看板。",
   "desc_en": "A light-show aquarium; the dolphin show is the draw.",
   "verified": "no",
-  "verified_note": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed."
+  "verified_note": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+  "wiki": "ja:アクアパーク品川",
+  "wiki_langs": 3
  },
  {
   "name": "东京都庭园美术馆",
@@ -2638,8 +2818,8 @@
   "cost_jpy": null,
   "hours": "10:00-18:00",
   "stay_min": 60,
-  "lat": 35.6371,
-  "lon": 139.7089,
+  "lat": 35.63686,
+  "lon": 139.71927,
   "desc_zh": "装饰艺术风格的旧朝香宫邸，建筑即展品。",
   "desc_ja": "アール・デコの旧朝香宮邸。建築そのものが展示品。",
   "desc_en": "An Art Deco former princely residence — the building is the exhibit.",
@@ -2654,7 +2834,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.teien-art-museum.ne.jp/visit/ticket/"
+  "source": "https://www.teien-art-museum.ne.jp/visit/ticket/",
+  "wiki": "ja:東京都庭園美術館",
+  "wiki_langs": 10
  },
  {
   "name": "迎宾馆赤坂离宫",
@@ -2681,7 +2863,9 @@
   "last_entry": "16:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.geihinkan.go.jp/akasaka/visit_fees/"
+  "source": "https://www.geihinkan.go.jp/akasaka/visit_fees/",
+  "wiki": "ja:迎賓館赤坂離宮",
+  "wiki_langs": 25
  },
  {
   "name": "千鸟渊",
@@ -2701,7 +2885,9 @@
   "desc_zh": "护城河樱花道，划船看樱花是春天的仪式。",
   "desc_ja": "お濠の桜並木。ボートで見る桜が春の風物詩。",
   "desc_en": "Moat-side cherry walk; rowing under blossoms is a spring ritual.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:千鳥ヶ淵",
+  "wiki_langs": 3
  },
  {
   "name": "靖国神社",
@@ -2734,7 +2920,9 @@
   ],
   "verified": "hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.yasukuni.or.jp/access.html"
+  "source": "https://www.yasukuni.or.jp/access.html",
+  "wiki": "ja:靖国神社",
+  "wiki_langs": 49
  },
  {
   "name": "Artizon美术馆",
@@ -2770,7 +2958,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.artizon.museum/ticket/"
+  "source": "https://www.artizon.museum/ticket/",
+  "wiki": "ja:アーティゾン美術館",
+  "wiki_langs": 15
  },
  {
   "name": "墨田北斋美术馆",
@@ -2802,7 +2992,9 @@
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://hokusai-museum.jp/modules/Exhibition/?lang=ja"
+  "source": "https://hokusai-museum.jp/modules/Exhibition/?lang=ja",
+  "wiki": "ja:すみだ北斎美術館",
+  "wiki_langs": 5
  },
  {
   "name": "谷中銀座",
@@ -2823,7 +3015,9 @@
   "desc_zh": "下町商店街的代表，炸肉饼边走边吃。",
   "desc_ja": "下町商店街の代表。メンチカツの食べ歩き。",
   "desc_en": "Downtown shopping street famed for croquettes and cats.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:谷中銀座商店街",
+  "wiki_langs": 1
  },
  {
   "name": "飛鳥山公園",
@@ -2843,7 +3037,9 @@
   "desc_zh": "樱花老名所，园内还有纸博物馆和都电。",
   "desc_ja": "桜の古名所。紙の博物館と都電も園内に。",
   "desc_en": "An old cherry-blossom park with a paper museum and a tram.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:飛鳥山公園",
+  "wiki_langs": 8
  },
  {
   "name": "江户东京建筑园",
@@ -2889,7 +3085,9 @@
    "ride_min": 5,
    "walk_min": 5,
    "url": "https://www.tatemonoen.jp/raien/access.php"
-  }
+  },
+  "wiki": "ja:江戸東京たてもの園",
+  "wiki_langs": 14
  },
  {
   "name": "东京微缩世界",
@@ -2912,7 +3110,9 @@
   "last_entry": "18:00",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.smallworlds.jp/ticket/"
+  "source": "https://www.smallworlds.jp/ticket/",
+  "wiki": "ja:スモールワールズ",
+  "wiki_langs": 3
  },
  {
   "name": "旧芝离宫庭园",
@@ -2935,7 +3135,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tokyo-park.or.jp/park/kyu-shiba-rikyu/"
+  "source": "https://www.tokyo-park.or.jp/park/kyu-shiba-rikyu/",
+  "wiki": "ja:旧芝離宮恩賜庭園",
+  "wiki_langs": 7
  },
  {
   "name": "水天宮",
@@ -2957,7 +3159,9 @@
   "desc_en": "A shrine for safe childbirth; start of a Ningyocho walk.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.suitengu.or.jp/"
+  "source": "https://www.suitengu.or.jp/",
+  "wiki": "ja:水天宮 (東京都中央区)",
+  "wiki_langs": 6
  },
  {
   "name": "国立竞技场",
@@ -2977,7 +3181,9 @@
   "desc_zh": "隈研吾设计的奥运主场馆，外周可以绕一圈。",
   "desc_ja": "隈研吾設計の五輪主会場。外周を一周できる。",
   "desc_en": "Kengo Kuma's Olympic stadium — walk its full perimeter.",
-  "verified": "no"
+  "verified": "no",
+  "wiki": "ja:国立競技場",
+  "wiki_langs": 39
  },
  {
   "name": "消防博物馆",
@@ -3003,7 +3209,9 @@
   "last_entry": "16:30",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://www.tfd.metro.tokyo.lg.jp/taiken/hkkan/"
+  "source": "https://www.tfd.metro.tokyo.lg.jp/taiken/hkkan/",
+  "wiki": "ja:消防博物館",
+  "wiki_langs": 1
  },
  {
   "name": "尼古拉堂",
@@ -3042,7 +3250,9 @@
   ],
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://nikolaido.org/archondriki/"
+  "source": "https://nikolaido.org/archondriki/",
+  "wiki": "ja:ニコライ堂",
+  "wiki_langs": 14
  },
  {
   "name": "巢鸭地藏通商店街",
@@ -3086,7 +3296,9 @@
   "last_entry": "15:40",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://kaneiji.jp/tenjyo_schedule"
+  "source": "https://kaneiji.jp/tenjyo_schedule",
+  "wiki": "ja:寛永寺",
+  "wiki_langs": 8
  },
  {
   "name": "国立站前大学大道",
@@ -3121,13 +3333,15 @@
   "cost_jpy": 0,
   "hours": "9:00-17:00",
   "stay_min": 60,
-  "lat": 35.687,
-  "lon": 139.478,
+  "lat": 35.69243,
+  "lon": 139.47181,
   "desc_zh": "奈良时代国分寺遗址，绿地里的历史散步。",
   "desc_ja": "奈良時代の国分寺跡。緑地の歴史散歩。",
   "desc_en": "Nara-period temple ruins in green parkland.",
   "verified": "no",
-  "verified_note": "Kokubunji City pages give hours and fee only for the site museum inside Otaka-no-michi Yusuien (9:00-17:00, last entry 16:45, 100 yen, closed Mondays and 29 Dec-3 Jan; 2026-27 year-end closure 28 Dec-4 Jan). No hours or fee are stated for the open-air ruins themselves."
+  "verified_note": "Kokubunji City pages give hours and fee only for the site museum inside Otaka-no-michi Yusuien (9:00-17:00, last entry 16:45, 100 yen, closed Mondays and 29 Dec-3 Jan; 2026-27 year-end closure 28 Dec-4 Jan). No hours or fee are stated for the open-air ruins themselves.",
+  "wiki": "ja:武蔵国分寺跡",
+  "wiki_langs": 0
  },
  {
   "name": "泉岳寺",
@@ -3149,7 +3363,9 @@
   "desc_en": "Resting place of the 47 ronin — Chushingura's sacred site.",
   "verified": "price+hours",
   "verified_at": "2026-12-15",
-  "source": "https://sengakuji.or.jp/access/"
+  "source": "https://sengakuji.or.jp/access/",
+  "wiki": "ja:泉岳寺",
+  "wiki_langs": 11
  },
  {
   "name": "卡莱塔汐留展望台",
@@ -3191,6 +3407,8 @@
   "desc_ja": "夏目漱石ら文豪が眠る緑の霊園。",
   "desc_en": "A green cemetery where Soseki and other writers rest.",
   "verified": "no",
-  "verified_note": "Official Tokyo Park Association page has a gate-hours section but lists no gate or visiting hours; only management office hours are given"
+  "verified_note": "Official Tokyo Park Association page has a gate-hours section but lists no gate or visiting hours; only management office hours are given",
+  "wiki": "ja:雑司ヶ谷霊園",
+  "wiki_langs": 6
  }
 ]

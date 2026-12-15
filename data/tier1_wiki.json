@@ -1,0 +1,40 @@
+{
+ "_meta": {
+  "about": "Japanese Wikipedia article of a tier-1 spot where its title differs from the spot's name (other name, a qualifier, or the building the spot is part of). 森美術館 and 谷根千 are listed because their articles give no coordinates and open with a list or a definition. Used by tools/add_fame.py, which still checks the article's coordinates. Spots with no article of their own (a shopping street, a stretch of a river) are left out.",
+  "checked": "2026-12-15",
+  "coords": "Point sights whose position in data/spots.json was more than 350 m off (亀戸天神社 1.5 km, 砧公園 2.8 km; found by comparing all tier-1 spots with their articles on 2026-12-15): the article's coordinates are used. Areas (下北沢, 自由が丘 ...) and 高尾山, whose article gives the summit, keep their own."
+ },
+ "titles": {
+  "築地場外市場": "築地市場",
+  "秋葉原電気街": "秋葉原",
+  "六本木ヒルズ展望台": "六本木ヒルズ",
+  "渋谷スカイ": "渋谷スクランブルスクエア",
+  "東京ビッグサイト": "東京国際展示場",
+  "日本橋": "日本橋 (東京都中央区)",
+  "国立天文台三鷹": "国立天文台",
+  "東京駅丸の内駅舎": "東京駅",
+  "KITTE丸の内": "JPタワー",
+  "浅草文化観光センター展望台": "浅草文化観光センター",
+  "アメ横": "アメヤ横丁",
+  "小石川植物園": "東京大学大学院理学系研究科附属植物園",
+  "東京都庁展望室": "東京都庁舎",
+  "靖國神社": "靖国神社",
+  "谷中銀座": "谷中銀座商店街",
+  "スモールワールズTOKYO": "スモールワールズ",
+  "水天宮": "水天宮 (東京都中央区)",
+  "府中市郷土の森": "府中市郷土の森博物館",
+  "思い出横丁": "新宿西口商店街",
+  "森美術館": "森美術館",
+  "代官山": "代官山町",
+  "谷根千": "谷根千"
+ },
+ "coords_from_article": [
+  "亀戸天神社",
+  "砧公園",
+  "旧古河庭園",
+  "東京都庭園美術館",
+  "武蔵国分寺跡",
+  "深大寺",
+  "皇居東御苑"
+ ]
+}
