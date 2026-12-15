@@ -29,6 +29,9 @@ dev = ["pytest>=8", "ruff>=0.17"]
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+"travel_agent.web" = ["templates/*.html", "static/*.css"]
+
 # The data files stay in data/ at the repository root (see
 # src/travel_agent/paths.py): install from a checkout with `pip install -e .`.
 

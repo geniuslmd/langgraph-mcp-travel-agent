@@ -1,0 +1,24 @@
+<!doctype html><html lang='{{ lang }}' data-theme='light'><head><meta charset='utf-8'>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="/static/app.css" rel="stylesheet" type="text/css">
+</head>
+<body class="text-ink font-sans antialiased">
+<div class="max-w-xl mx-auto px-5 pt-6 pb-12">
+  <header class="flex items-start justify-between">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="inline-block w-2.5 h-2.5 rounded-full bg-persimmon"></span>
+        <span class="text-lg font-semibold tracking-[0.18em]">東京デイトリップ</span>
+      </div>
+      <p class="text-xs text-neutral-500 tracking-[0.14em] mt-1.5">{{ s.tagline }}</p>
+    </div>
+    <nav class="flex items-center gap-1 bg-white/70 rounded-full p-1 ring-1 ring-black/5">
+      {%- for code, label in lang_labels -%}
+      <a href='?lang={{ code }}' class='px-2.5 py-1 rounded-full text-xs tracking-wider {{ "bg-ink text-white font-semibold" if code == lang else "text-neutral-500" }}'>{{ label }}</a>
+      {%- endfor -%}
+    </nav>
+  </header>
+  {% block body %}{% endblock %}
+  <footer class="mt-8 text-[11.5px] leading-relaxed text-neutral-500 px-1">Spots © <a class='underline' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> (ODbL) · Descriptions marked Wikipedia: CC BY-SA 4.0 · Rail: 「国土数値情報（鉄道データ）」（国土交通省）を加工して作成</footer>
+</div>
+</body></html>

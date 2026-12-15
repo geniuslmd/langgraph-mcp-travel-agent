@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from "macros.html" import field, input %}
+{% block body %}
+<main class="mt-7 space-y-6">
+  <section class="bg-white rounded-3xl ring-1 ring-black/5 shadow-sm p-5 sm:p-6">
+    <h2 class="text-sm font-semibold tracking-[0.22em] mb-5">{{ s.plan_h }}</h2>
+    <form method="post" action="/plan?lang={{ lang }}" class="space-y-5">
+      {% call field(s.start) %}<input type='text' name='start_station' list='stations' value='上野' required class='{{ input }}'>{% endcall %}
+      <datalist id="stations">{% for x in stations %}<option value='{{ x }}'>{% endfor %}</datalist>
+      <div>
+        <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-2">{{ s.tags }}</label>
+        <div class="flex flex-wrap gap-2">{% for tag_id, label in tags %}<label class="cursor-pointer"><input type="checkbox" name="tags" value="{{ tag_id }}" class="peer sr-only">
+        <span class="inline-block px-3.5 py-1.5 rounded-full text-[13px] bg-white ring-1 ring-black/10 text-neutral-600
+        peer-checked:bg-ink peer-checked:text-white transition">{{ label }}</span></label>{% endfor %}</div>
+      </div>
+      <div class="grid grid-cols-2 gap-4">
+        {% call field(s.budget) %}<input type='number' name='budget' value='3000' min='0' step='100' class='{{ input }}'>{% endcall %}
+        {% call field(s.people) %}<input type='number' name='people' value='2' min='1' max='9' class='{{ input }}'>{% endcall %}
+        {% call field(s.time) %}<input type='time' name='start_time' value='09:30' class='{{ input }}'>{% endcall %}
+        {% call field(s.maxspots) %}<input type='number' name='max_spots' value='3' min='1' max='6' class='{{ input }}'>{% endcall %}
+      </div>
+      <div>
+        <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-2">{{ s.weather }}</label>
+        <div class="flex gap-2">
+          {%- for value, key in (("auto", "w_auto"), ("rain", "w_rain"), ("sun", "w_sun")) %}
+          <label class="cursor-pointer"><input type="radio" name="rain" value="{{ value }}"{{ " checked" if value == "auto" }} class="peer sr-only">
+            <span class="inline-block px-4 py-1.5 rounded-full text-sm bg-sand text-neutral-600 peer-checked:bg-persimmon peer-checked:text-white transition">{{ s[key] }}</span></label>
+          {%- endfor %}
+        </div>
+      </div>
+      <button type="submit" class="w-full bg-persimmon hover:bg-[#9d3a17] active:scale-[0.99] transition text-white font-semibold tracking-[0.28em] text-sm rounded-2xl py-3.5 shadow-sm">{{ s.make }}</button>
+    </form>
+  </section>
+
+  <section class="bg-white rounded-3xl ring-1 ring-black/5 shadow-sm p-5 sm:p-6">
+    <h2 class="text-sm font-semibold tracking-[0.22em] mb-5">{{ s.route_h }}</h2>
+    <form method="post" action="/route?lang={{ lang }}" class="space-y-4">
+      {% call field(s.from) %}<input type='text' name='from_station' list='stations' required class='{{ input }}'>{% endcall %}
+      {% call field(s.to) %}<input type='text' name='to_station' list='stations' required class='{{ input }}'>{% endcall %}
+      <button type="submit" class="w-full bg-ink hover:bg-black active:scale-[0.99] transition text-white font-semibold tracking-[0.28em] text-sm rounded-2xl py-3.5">{{ s.search }}</button>
+    </form>
+  </section>
+
+  <p class="text-[11.5px] leading-relaxed text-neutral-500 px-1">{{ s.note }}</p>
+</main>
+{% endblock %}

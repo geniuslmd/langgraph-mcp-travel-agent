@@ -1,0 +1,9 @@
+{% macro field(label) -%}
+<div>
+      <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-1.5">{{ label }}</label>
+      {{ caller() }}</div>
+{%- endmacro %}
+{% macro back(lang, s) -%}
+<a class='inline-block mt-5 text-sm text-neutral-500 tracking-[0.1em]' href='/?lang={{ lang }}'>← {{ s.back }}</a>
+{%- endmacro %}
+{% set input = "w-full bg-white rounded-xl px-3.5 py-2.5 text-base ring-1 ring-black/10 focus:outline-none focus:ring-2 focus:ring-persimmon/60" %}

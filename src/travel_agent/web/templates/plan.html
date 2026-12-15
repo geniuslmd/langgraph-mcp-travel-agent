@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% from "macros.html" import back %}
+{% block body %}
+<main class="mt-7">
+  <div class="flex items-baseline justify-between px-1">
+    <h2 class="text-base font-semibold">{{ shown.start_station }} {{ s.depart }} · {{ shown.start_time }} · {{ shown.people }} {{ s.persons }}</h2>
+  </div>
+  <div class="mt-4">
+  {%- if timeline -%}
+  <div>
+  {%- for t in timeline %}
+<div class="flex">
+  <div class="w-12 flex-none text-right pr-2 pt-[15px] text-sm font-semibold tabular-nums">{{ t.arrive }}</div>
+  <div class="relative w-6 flex-none">
+    {% if not loop.last %}<div class='absolute left-1/2 -translate-x-1/2 top-[26px] bottom-[-8px] w-px bg-neutral-300'></div>{% endif %}
+    <div class="tl-dot absolute left-1/2 -translate-x-1/2 top-[19px]"></div>
+  </div>
+  <div class="flex-1 min-w-0 pb-7">
+    {% if not loop.first %}<div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>{{ s.move }} {{ t.travel_min }} {{ s.min }}</div>{% endif %}
+    <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
+      <div class="text-[17px] font-semibold leading-snug">{{ t[name_key] }}</div>
+      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{{ t[desc_key] }}
+        {%- if t[desc_key] and t.desc_source == "Wikipedia" and t.desc_url.startswith("https://") %} <a class='underline' href='{{ t.desc_url }}'>Wikipedia</a> (CC BY-SA 4.0){% endif %}</p>
+      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-3">
+        <span class="text-[13px] text-neutral-600 tabular-nums">{{ s.visit }} {{ t.visit }}</span>
+        {% if t.cost_jpy is none -%}
+        {#- OSM spot: price and hours unknown, not free -#}
+        <span class='badge badge-outline text-neutral-500 font-medium'>{{ s.unverified }}</span>
+        {%- elif t.cost_jpy -%}
+        <span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{{ s.ticket }} ¥{{ t.cost_jpy }}{{ s.per_person }}</span>
+        {%- else -%}
+        <span class='badge badge-outline border-emerald-700/40 text-emerald-800 font-medium'>{{ s.free }}</span>
+        {%- endif %}
+        {%- if t.wait_min > 0 %}<span class='text-xs text-neutral-400'>{{ s.wait }} {{ t.wait_min }} {{ s.min }}</span>{% endif %}
+      </div>
+      {% if t.price_note.get(lang) %}<p class='text-[11.5px] text-neutral-500 mt-1.5'>{{ t.price_note[lang] }}</p>{% endif %}
+    </div>
+  </div>
+</div>
+  {%- endfor -%}
+  </div>
+  {%- else -%}
+  <p class='text-neutral-500'>{{ s.no_plan }}</p>
+  {%- endif -%}
+  </div>
+  {% for d in dropped %}<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{{ s.dropped }}：{{ d[name_key] }}</div>{% endfor %}
+  <div class="sticky bottom-3 mt-2 bg-ink text-white rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
+    <span class="text-xs tracking-[0.14em] text-white/70">{{ s.total_move }} {{ total_travel_min }} {{ s.min }}</span>
+    <span class="text-sm">{{ s.total_ticket }} <span class="text-lg font-semibold">¥{{ total_cost_jpy }}</span></span>
+  </div>
+  {{ back(lang, s) }}
+</main>
+{% endblock %}

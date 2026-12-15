@@ -15,10 +15,10 @@ live_server.get_weather through a 1-hour cache with a 3-second timeout.
 MCP is the boundary for the chat agent (agent.py), not for this app,
 which would otherwise spawn two server subprocesses per worker.
 
-Security: every value interpolated into HTML goes through esc() — user
-input and data alike (station names, OSM/Wikipedia-derived spot names and
-descriptions, tool error text). A Content-Security-Policy that allows no
-scripts at all backs that up. The endpoints have no side effects beyond
+Pages are Jinja2 templates (templates/) with autoescaping on, so every
+value — user input and data alike (station names, OSM/Wikipedia-derived
+spot names and descriptions, error text) — is escaped. A
+Content-Security-Policy that allows no scripts at all backs that up. The endpoints have no side effects beyond
 the language cookie, so there is no CSRF token. Request bodies are capped
 at MAX_BODY_BYTES, interest tags must be known tags, and POSTs are
 rate-limited per client IP (RATE_LIMIT per RATE_WINDOW_S seconds).
@@ -26,7 +26,6 @@ rate-limited per client IP (RATE_LIMIT per RATE_WINDOW_S seconds).
 from __future__ import annotations
 
 import asyncio
-import html
 import logging
 import os
 import time
@@ -38,6 +37,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from travel_agent import spots as catalogue
 from travel_agent.live_server import CachedWeather
@@ -45,6 +45,10 @@ from travel_agent.planner import BUDGET_RANGE, MAX_SPOTS_RANGE, PEOPLE_RANGE, Pl
 from travel_agent.rail_router import get_router
 
 HERE = Path(__file__).resolve().parent
+# Autoescaping on for every template: user input and data (OSM / Wikipedia
+# names and descriptions, error text) are never markup.
+TEMPLATES = Environment(loader=FileSystemLoader(HERE / "templates"),
+                        autoescape=select_autoescape(default=True, default_for_string=True))
 
 log = logging.getLogger("web")
 
@@ -158,27 +162,6 @@ CSP = ("default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline';
        "img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 
 
-def esc(value) -> str:
-    """HTML-escape any value for element text or a quoted attribute."""
-    return html.escape(str(value), quote=True)
-
-
-# Data attribution shown on every page (see DATA_LICENSE.md).
-ATTRIBUTION = (
-    "Spots © <a class='underline' href='https://www.openstreetmap.org/copyright'>OpenStreetMap"
-    " contributors</a> (ODbL) · Descriptions marked Wikipedia: CC BY-SA 4.0 · "
-    "Rail: 「国土数値情報（鉄道データ）」（国土交通省）を加工して作成"
-)
-
-
-def _wiki_credit(t: dict) -> str:
-    url = t.get("desc_url", "")
-    if t.get("desc_source") != "Wikipedia" or not url.startswith("https://"):
-        return ""
-    return (f" <a class='underline' href='{esc(url)}'>Wikipedia</a>"
-            " (CC BY-SA 4.0)")
-
-
 SECURITY_HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
                     "Referrer-Policy": "same-origin"}
 
@@ -193,7 +176,7 @@ def _secure(resp):
 async def _security_headers(request: Request, call_next):
     # Normal responses. The 500 page is rendered outside this middleware
     # (by Starlette's ServerErrorMiddleware), so every HTML page also sets
-    # the headers itself in _chrome().
+    # the headers itself in _render().
     return _secure(await call_next(request))
 
 LANGS = ("ja", "zh", "en")
@@ -319,11 +302,6 @@ def _rate_limited(request: Request, lang: str) -> HTMLResponse | None:
     return resp
 
 
-HEAD = """
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="/static/app.css" rel="stylesheet" type="text/css">
-"""
-
 LINE_COLORS: list[tuple[str, str]] = [
     ("山手", "#80C241"), ("銀座", "#F39700"), ("丸ノ内", "#E60012"),
     ("日比谷", "#B5B5AC"), ("東西", "#009AD6"), ("千代田", "#009944"),
@@ -345,58 +323,21 @@ def line_color(line: str) -> str:
     return "#2B2622"
 
 
-def _chrome(lang: str, body: str, status_code: int = 200) -> HTMLResponse:
-    s = STR[lang]
-    labels = {"ja": "日本語", "zh": "中文", "en": "EN"}
-    links = "".join(
-        "<a href='?lang=" + l + "' class='px-2.5 py-1 rounded-full text-xs tracking-wider "
-        + ("bg-ink text-white font-semibold" if l == lang else "text-neutral-500") + "'>"
-        + labels[l] + "</a>"
-        for l in LANGS
-    )
-    page = f"""<!doctype html><html lang='{lang}' data-theme='light'><head><meta charset='utf-8'>{HEAD}</head>
-<body class="text-ink font-sans antialiased">
-<div class="max-w-xl mx-auto px-5 pt-6 pb-12">
-  <header class="flex items-start justify-between">
-    <div>
-      <div class="flex items-center gap-2">
-        <span class="inline-block w-2.5 h-2.5 rounded-full bg-persimmon"></span>
-        <span class="text-lg font-semibold tracking-[0.18em]">東京デイトリップ</span>
-      </div>
-      <p class="text-xs text-neutral-500 tracking-[0.14em] mt-1.5">{esc(s['tagline'])}</p>
-    </div>
-    <nav class="flex items-center gap-1 bg-white/70 rounded-full p-1 ring-1 ring-black/5">{links}</nav>
-  </header>
-  {body}
-  <footer class="mt-8 text-[11.5px] leading-relaxed text-neutral-500 px-1">{ATTRIBUTION}</footer>
-</div>
-</body></html>"""
+LANG_LABELS = (("ja", "日本語"), ("zh", "中文"), ("en", "EN"))
+
+
+def _render(template: str, lang: str, status_code: int = 200, **context) -> HTMLResponse:
+    """Render a page in ``lang``; every HTML page goes through here."""
+    page = TEMPLATES.get_template(template).render(lang=lang, s=STR[lang], lang_labels=LANG_LABELS, **context)
+    # The security headers are set here as well as in the middleware: the
+    # 500 page is rendered outside the middleware.
     resp = _secure(HTMLResponse(page, status_code=status_code))
     resp.set_cookie("lang", lang, max_age=60 * 60 * 24 * 365, samesite="lax")
     return resp
 
 
-def _field(label: str, inner: str) -> str:
-    return f"""<div>
-      <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-1.5">{esc(label)}</label>
-      {inner}</div>"""
-
-
-def _back(lang: str) -> str:
-    return (f"<a class='inline-block mt-5 text-sm text-neutral-500 tracking-[0.1em]' "
-            f"href='/?lang={lang}'>← {esc(STR[lang]['back'])}</a>")
-
-
 def _error_page(lang: str, message: str, detail: str = "", status_code: int = 400) -> HTMLResponse:
-    s = STR[lang]
-    extra = f"<p class='text-[11.5px] text-neutral-500 mt-2'>{esc(detail)}</p>" if detail else ""
-    body = f"""<main class="mt-7">
-  <h2 class="text-base font-semibold">{esc(s['err_h'])}</h2>
-  <div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{esc(message)}</div>
-  {extra}
-  {_back(lang)}
-</main>"""
-    return _chrome(lang, body, status_code=status_code)
+    return _render("error.html", lang, status_code, message=message, detail=detail)
 
 
 def _int_field(value: str, lo: int, hi: int) -> int | None:
@@ -407,65 +348,11 @@ def _int_field(value: str, lo: int, hi: int) -> int | None:
         return None
 
 
-_INPUT = "w-full bg-white rounded-xl px-3.5 py-2.5 text-base ring-1 ring-black/10 focus:outline-none focus:ring-2 focus:ring-persimmon/60"
-
-
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, lang: str | None = None) -> HTMLResponse:
     lang = pick_lang(request, lang)
-    s = STR[lang]
-    stations = "".join(f"<option value='{esc(x)}'>" for x in _state["stations"])
-    tags = "".join(
-        f"""<label class="cursor-pointer"><input type="checkbox" name="tags" value="{esc(t)}" class="peer sr-only">
-        <span class="inline-block px-3.5 py-1.5 rounded-full text-[13px] bg-white ring-1 ring-black/10 text-neutral-600
-        peer-checked:bg-ink peer-checked:text-white transition">{esc(tag_label(t, lang))}</span></label>"""
-        for t in _state["tags"]
-    )
-    body = f"""
-<main class="mt-7 space-y-6">
-  <section class="bg-white rounded-3xl ring-1 ring-black/5 shadow-sm p-5 sm:p-6">
-    <h2 class="text-sm font-semibold tracking-[0.22em] mb-5">{esc(s['plan_h'])}</h2>
-    <form method="post" action="/plan?lang={lang}" class="space-y-5">
-      {_field(s['start'], f"<input type='text' name='start_station' list='stations' value='上野' required class='{_INPUT}'>")}
-      <datalist id="stations">{stations}</datalist>
-      <div>
-        <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-2">{esc(s['tags'])}</label>
-        <div class="flex flex-wrap gap-2">{tags}</div>
-      </div>
-      <div class="grid grid-cols-2 gap-4">
-        {_field(s['budget'], "<input type='number' name='budget' value='3000' min='0' step='100' class='" + _INPUT + "'>")}
-        {_field(s['people'], "<input type='number' name='people' value='2' min='1' max='9' class='" + _INPUT + "'>")}
-        {_field(s['time'], "<input type='time' name='start_time' value='09:30' class='" + _INPUT + "'>")}
-        {_field(s['maxspots'], "<input type='number' name='max_spots' value='3' min='1' max='6' class='" + _INPUT + "'>")}
-      </div>
-      <div>
-        <label class="text-[11px] tracking-[0.16em] text-neutral-500 block mb-2">{esc(s['weather'])}</label>
-        <div class="flex gap-2">
-          <label class="cursor-pointer"><input type="radio" name="rain" value="auto" checked class="peer sr-only">
-            <span class="inline-block px-4 py-1.5 rounded-full text-sm bg-sand text-neutral-600 peer-checked:bg-persimmon peer-checked:text-white transition">{esc(s['w_auto'])}</span></label>
-          <label class="cursor-pointer"><input type="radio" name="rain" value="rain" class="peer sr-only">
-            <span class="inline-block px-4 py-1.5 rounded-full text-sm bg-sand text-neutral-600 peer-checked:bg-persimmon peer-checked:text-white transition">{esc(s['w_rain'])}</span></label>
-          <label class="cursor-pointer"><input type="radio" name="rain" value="sun" class="peer sr-only">
-            <span class="inline-block px-4 py-1.5 rounded-full text-sm bg-sand text-neutral-600 peer-checked:bg-persimmon peer-checked:text-white transition">{esc(s['w_sun'])}</span></label>
-        </div>
-      </div>
-      <button type="submit" class="w-full bg-persimmon hover:bg-[#9d3a17] active:scale-[0.99] transition text-white font-semibold tracking-[0.28em] text-sm rounded-2xl py-3.5 shadow-sm">{esc(s['make'])}</button>
-    </form>
-  </section>
-
-  <section class="bg-white rounded-3xl ring-1 ring-black/5 shadow-sm p-5 sm:p-6">
-    <h2 class="text-sm font-semibold tracking-[0.22em] mb-5">{esc(s['route_h'])}</h2>
-    <form method="post" action="/route?lang={lang}" class="space-y-4">
-      {_field(s['from'], "<input type='text' name='from_station' list='stations' required class='" + _INPUT + "'>")}
-      {_field(s['to'], "<input type='text' name='to_station' list='stations' required class='" + _INPUT + "'>")}
-      <button type="submit" class="w-full bg-ink hover:bg-black active:scale-[0.99] transition text-white font-semibold tracking-[0.28em] text-sm rounded-2xl py-3.5">{esc(s['search'])}</button>
-    </form>
-  </section>
-
-  <p class="text-[11.5px] leading-relaxed text-neutral-500 px-1">{esc(s['note'])}</p>
-</main>
-"""
-    return _chrome(lang, body)
+    tags = [(t, tag_label(t, lang)) for t in _state["tags"]]
+    return _render("index.html", lang, stations=_state["stations"], tags=tags)
 
 
 @app.post("/plan", response_class=HTMLResponse)
@@ -495,7 +382,7 @@ async def plan(
     if None in numbers.values():
         return _error_page(lang, s["err_number"])
     req = {"start_station": start_station, "tags": tags, **numbers,
-           "start_time": start_time, "thread_id": "web"}
+           "start_time": start_time}
     if rain == "rain":
         req["assume_rain"] = True
     elif rain == "sun":
@@ -506,67 +393,10 @@ async def plan(
         message = {"station": s["err_station"], "time": s["err_time"],
                    "tags": s["err_tags"]}.get(exc.code, s["err_h"])
         return _error_page(lang, message, str(exc))
-    shown = out["request"]
-    name_key = {"ja": "name_ja", "zh": "name", "en": "name_en"}[lang]
-    desc_key = {"ja": "desc_ja", "zh": "desc_zh", "en": "desc_en"}[lang]
-    items = []
-    for i, t in enumerate(out["timeline"]):
-        move = ""
-        if i > 0:
-            move = (f"<div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>"
-                    f"{esc(s['move'])} {esc(t['travel_min'])} {esc(s['min'])}</div>")
-        if t["cost_jpy"] is None:  # OSM spot: price and hours unknown, not free
-            cost = f"<span class='badge badge-outline text-neutral-500 font-medium'>{esc(s['unverified'])}</span>"
-        elif t["cost_jpy"]:
-            cost = f"<span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{esc(s['ticket'])} ¥{esc(t['cost_jpy'])}{esc(s['per_person'])}</span>"
-        else:
-            cost = f"<span class='badge badge-outline border-emerald-700/40 text-emerald-800 font-medium'>{esc(s['free'])}</span>"
-        wait = (f"<span class='text-xs text-neutral-400'>{esc(s['wait'])} {esc(t['wait_min'])} {esc(s['min'])}</span>"
-                if t["wait_min"] > 0 else "")
-        note = t["price_note"].get(lang, "")
-        price_note = f"<p class='text-[11.5px] text-neutral-500 mt-1.5'>{esc(note)}</p>" if note else ""
-        line = "<div class='absolute left-1/2 -translate-x-1/2 top-[26px] bottom-[-8px] w-px bg-neutral-300'></div>" if i < len(out["timeline"]) - 1 else ""
-        items.append(f"""
-<div class="flex">
-  <div class="w-12 flex-none text-right pr-2 pt-[15px] text-sm font-semibold tabular-nums">{esc(t['arrive'])}</div>
-  <div class="relative w-6 flex-none">
-    {line}
-    <div class="tl-dot absolute left-1/2 -translate-x-1/2 top-[19px]"></div>
-  </div>
-  <div class="flex-1 min-w-0 pb-7">
-    {move}
-    <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
-      <div class="text-[17px] font-semibold leading-snug">{esc(t[name_key])}</div>
-      <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{esc(t[desc_key])}{_wiki_credit(t) if t[desc_key] else ""}</p>
-      <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-3">
-        <span class="text-[13px] text-neutral-600 tabular-nums">{esc(s['visit'])} {esc(t['visit'])}</span>
-        {cost}{wait}
-      </div>
-      {price_note}
-    </div>
-  </div>
-</div>""")
-    timeline = ("<div>" + "".join(items) + "</div>"
-                if items else f"<p class='text-neutral-500'>{esc(s['no_plan'])}</p>")
-    dropped = "".join(
-        f"<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{esc(s['dropped'])}：{esc(d[name_key])}</div>"
-        for d in out["dropped"]
-    )
-    body = f"""
-<main class="mt-7">
-  <div class="flex items-baseline justify-between px-1">
-    <h2 class="text-base font-semibold">{esc(shown['start_station'])} {esc(s['depart'])} · {esc(shown['start_time'])} · {esc(shown['people'])} {esc(s['persons'])}</h2>
-  </div>
-  <div class="mt-4">{timeline}</div>
-  {dropped}
-  <div class="sticky bottom-3 mt-2 bg-ink text-white rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
-    <span class="text-xs tracking-[0.14em] text-white/70">{esc(s['total_move'])} {esc(out['total_travel_min'])} {esc(s['min'])}</span>
-    <span class="text-sm">{esc(s['total_ticket'])} <span class="text-lg font-semibold">¥{esc(out['total_cost_jpy'])}</span></span>
-  </div>
-  {_back(lang)}
-</main>
-"""
-    return _chrome(lang, body)
+    return _render("plan.html", lang, shown=out["request"], timeline=out["timeline"], dropped=out["dropped"],
+                   total_travel_min=out["total_travel_min"], total_cost_jpy=out["total_cost_jpy"],
+                   name_key={"ja": "name_ja", "zh": "name", "en": "name_en"}[lang],
+                   desc_key={"ja": "desc_ja", "zh": "desc_zh", "en": "desc_en"}[lang])
 
 
 @app.post("/route", response_class=HTMLResponse)
@@ -590,27 +420,10 @@ async def route(
     payload = await asyncio.to_thread(router.route, from_station, to_station)
     if "error" in payload:
         return _error_page(lang, s["err_route"], payload["error"], status_code=404)
-    legs = "".join(
-        f"""<div class="flex gap-3.5 py-3.5 border-b border-black/5 last:border-0">
-              <div class="w-1.5 rounded-full flex-none" style="background:{line_color(l['line'])}"></div>
-              <div>
-                <div class="font-semibold text-[15px]">{esc(l['line'])}</div>
-                <div class="text-xs text-neutral-500 mt-0.5">{esc(l['from'])} → {esc(l['to'])} · {esc(l['stops'])} · {round(l['minutes'])} {esc(s['min'])}</div>
-              </div></div>"""
-        for l in payload["legs"]
-    )
-    body = f"""<main class="mt-7">
-  <section class="bg-white rounded-3xl ring-1 ring-black/5 shadow-sm p-5 sm:p-6">
-    <h2 class="text-base font-semibold">{esc(from_station)} → {esc(to_station)}</h2>
-    <div class="mt-2">{legs}</div>
-    <div class="flex items-baseline justify-between mt-4 pt-4 border-t border-black/5">
-      <span class="text-xs tracking-[0.14em] text-neutral-500">{esc(s['transfers'])} {esc(payload['transfers'])} {esc(s['times'])}</span>
-      <span class="text-lg font-semibold">{round(payload['total_minutes_approx'])} {esc(s['min'])}</span>
-    </div>
-    <p class="text-[11.5px] text-neutral-500 mt-3">{esc(s['approx'])}</p>
-  </section>
-</main>"""
-    return _chrome(lang, body + _back(lang))
+    # Python's round() (half to even), as the page has always shown it.
+    legs = [dict(leg, color=line_color(leg["line"]), minutes=round(leg["minutes"])) for leg in payload["legs"]]
+    return _render("route.html", lang, from_station=from_station, to_station=to_station, legs=legs,
+                   transfers=payload["transfers"], total_minutes=round(payload["total_minutes_approx"]))
 
 
 @app.exception_handler(RequestValidationError)
