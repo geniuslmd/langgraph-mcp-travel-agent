@@ -42,7 +42,7 @@ def sweep(stations, tags, budget) -> list[tuple[float, str]]:
     out = []
     for st in stations:
         req = {"start_station": st, "tags": tags, "budget_jpy": budget, "people": 1,
-               "max_spots": 6, "start_time": "09:00", "assume_rain": False}
+               "max_spots": 6, "start_time": "09:00", "assume_rain": False, "date": "2026-12-16"}
         t0 = time.perf_counter()
         asyncio.run(build_plan({}, req))
         out.append((time.perf_counter() - t0, st))

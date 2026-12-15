@@ -26,9 +26,13 @@ from travel_agent.paths import ROOT
 from travel_agent.planner import build_plan, visit_cost
 from travel_agent.rail_router import get_router
 
+# A fixed Wednesday, so closing days and seasonal hours do not change the
+# result with the day the evaluation runs.
+PLAN_DATE = "2026-12-16"
+
 
 def _req(start: str, tags: list[str], rain: bool = False, **kw) -> dict:
-    return {"start_station": start, "tags": tags, "assume_rain": rain, **kw}
+    return {"start_station": start, "tags": tags, "assume_rain": rain, "date": PLAN_DATE, **kw}
 
 
 def _per_person(f) -> int:
@@ -41,7 +45,9 @@ def _names(spots) -> list[str]:
 
 def _hours_ok(f) -> bool:
     from travel_agent.planner import spot_hours
-    return all(spot_hours(s)[0] <= leg["start"] and leg["end"] <= spot_hours(s)[1]
+    day = datetime.date.fromisoformat(f["date"])
+    return all(spot_hours(s, day) is not None
+               and spot_hours(s, day)[0] <= leg["start"] and leg["end"] <= spot_hours(s, day)[1]
                for leg, s in zip(f["legs"], f["selected"]))
 
 

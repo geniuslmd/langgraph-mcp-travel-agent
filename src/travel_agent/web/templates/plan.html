@@ -28,7 +28,10 @@
         {%- if t[desc_key] and t.desc_source == "Wikipedia" and t.desc_url.startswith("https://") %} <a class='underline' href='{{ t.desc_url }}'>Wikipedia</a> (CC BY-SA 4.0){% endif %}</p>
       <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 mt-3">
         <span class="text-[13px] text-neutral-600 tabular-nums">{{ s.visit }} {{ t.visit }}</span>
-        {% if t.cost_jpy is none -%}
+        {% if t.cost_jpy is none and t.tier == 1 -%}
+        {#- curated spot without one admission price (per exhibition) -#}
+        <span class='badge badge-outline text-neutral-500 font-medium'>{{ s.by_show }}</span>
+        {%- elif t.cost_jpy is none -%}
         {#- OSM spot: price and hours unknown, not free -#}
         <span class='badge badge-outline text-neutral-500 font-medium'>{{ s.unverified }}</span>
         {%- elif t.cost_jpy -%}

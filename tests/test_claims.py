@@ -102,3 +102,17 @@ def test_blind_fare_score_is_quoted_from_the_score_file():
     assert f"**ブラインドスコア {hits}/{known}**" in README
     pairs = json.loads((ROOT / "eval" / "blind" / "pairs.json").read_text(encoding="utf-8"))
     assert pairs["_meta"]["commit"] == commit and len(pairs["pairs"]) >= 100
+
+
+def test_tier1_verification_counts_are_quoted_from_the_data():
+    from collections import Counter
+
+    spots = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
+    n = Counter(s["verified"] for s in spots)
+    assert f"**料金と時間を確認 {n['price+hours']} 件**" in README
+    assert f"時間のみ確認 {n['hours']} 件" in README
+    assert f"料金のみ {n['price']} 件" in README
+    assert f"**未確認 {n['no']} 件**" in README
+    check = json.loads((ROOT / "data" / "tier1_verification.json").read_text(encoding="utf-8"))["spots"]
+    failed = sum(1 for s in spots if s["verified"] == "no" and s["name_ja"] in check)
+    assert f"今回確認しなかった {n['no'] - failed} 件と、公式サイトが読めなかったか記載がなかった {failed} 件" in README

@@ -96,3 +96,27 @@ def test_tier1_corrections_are_applied_and_dated():
             assert re.fullmatch(r"\d{1,2}:\d{2}", s["last_entry"])
     from tools.fix_tier1 import apply
     assert apply(list(by.values())) == list(by.values())  # idempotent: nothing left to apply
+
+
+def test_religious_organisation_halls_and_cemeteries_are_not_plannable():
+    from tools.curate_tier2 import NOT_A_SIGHT
+
+    for name in ("創価学会 新宿若松会館", "立正佼成会 港教会", "玉円寺墓地", "金比羅社; 大鳥社; 稲荷社"):
+        assert NOT_A_SIGHT.search(name), name
+    for name in ("真光寺", "浅草寺", "町田市立真光寺公園", "稲荷神社"):
+        assert not NOT_A_SIGHT.search(name), name
+    ext = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
+    assert not [s["name_ja"] for s in ext if s.get("plannable") and NOT_A_SIGHT.search(s["name_ja"])]
+
+
+def test_every_tier1_spot_says_whether_it_was_verified():
+    spots = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
+    assert {s["verified"] for s in spots} <= {"price+hours", "hours", "price", "no"}
+    for s in spots:
+        if s["verified"] != "no":
+            assert s["verified_at"] and s["source"].startswith("http"), s["name_ja"]
+    by_name = {s["name_ja"]: s for s in spots}
+    assert by_name["三鷹の森ジブリ美術館"]["reservation_required"] is True
+    for name in ("国立新美術館", "東京都美術館"):  # free building, ticketed exhibitions
+        assert by_name[name]["cost_jpy"] is None and by_name[name]["price_note"]["en"]
+    assert "garden" in by_name["東京都庭園美術館"]["tags"] and by_name["東京都庭園美術館"]["cost_jpy"] is None

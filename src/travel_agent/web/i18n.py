@@ -5,6 +5,7 @@ LANGS = ("ja", "zh", "en")
 
 STR: dict[str, dict[str, str]] = {
     "ja": {
+        "by_show": "料金は展覧会ごと",
         "title": "東京デイトリップ", "fare": "運賃", "fare_total": "交通費合計", "fare_partial": "一部未定価",
         "on_foot": "徒歩",
         "wx_forced_rain": "雨を想定（指定）", "wx_forced_sun": "雨なしを想定（指定）",
@@ -35,6 +36,7 @@ STR: dict[str, dict[str, str]] = {
         "err_rate": "リクエストが多すぎます。1 分ほど待ってからお試しください。",
     },
     "zh": {
+        "by_show": "票价因展览而异",
         "title": "东京一日游", "fare": "车费", "fare_total": "交通费合计", "fare_partial": "部分未定价",
         "on_foot": "步行",
         "wx_forced_rain": "按下雨安排（手动指定）", "wx_forced_sun": "按不下雨安排（手动指定）",
@@ -63,6 +65,7 @@ STR: dict[str, dict[str, str]] = {
         "err_size": "请求过大。", "err_rate": "请求过于频繁，请约一分钟后再试。",
     },
     "en": {
+        "by_show": "Price per exhibition",
         "title": "Tokyo Day Trip", "fare": "Fare", "fare_total": "Fares", "fare_partial": "partly unpriced",
         "on_foot": "On foot",
         "wx_forced_rain": "Assuming rain (your choice)", "wx_forced_sun": "Assuming no rain (your choice)",

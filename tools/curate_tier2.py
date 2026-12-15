@@ -62,6 +62,14 @@ SMALL_OR_PAID_PARK = re.compile(
     r"庭園|植物園|動物園|遊園地|霊園|墓地|ゴルフ|運動場|グラウンド|グランド|"
     r"球場|競技場|スタジアム|テニス|BBQ|御苑|後楽園|六義園|百花園|植物公園|昭和記念")
 
+# Shrine/temple names that are not a sight to visit: halls of religious
+# organisations (創価学会, 立正佼成会 ...), small branch "教会" and 会館,
+# cemeteries, and OSM features whose name lists several places at once
+# ("金比羅社; 大鳥社; 稲荷社").
+NOT_A_SIGHT = re.compile(
+    r"創価学会|立正佼成会|霊友会|真如苑|真光文明|崇教真光|宗教真光|金光教|天理教|生長の家|幸福の科学|PL教団|"
+    r"教会(\s|$)|会館|墓地|霊園|墓苑|納骨|斎場|[;；]")
+
 KIND_BY_TAGS = {
     ("park", "nature", "stroll"): "park", ("shrine", "history"): "shrine", ("temple", "history"): "temple",
     ("history",): "worship", ("viewpoint", "stroll"): "viewpoint", ("history", "stroll"): "historic",
@@ -172,7 +180,7 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[
         if name and tags.get("fee", "no") != "no":
             paid_parks.add(name)
 
-    out, stats = [], {"in": len(spots), "dropped_inside_venue": 0, "plannable": 0,
+    out, stats = [], {"in": len(spots), "dropped_inside_venue": 0, "plannable": 0, "not_a_sight": 0,
                       "parks_sized": 0, "parks_small": 0}
     for s in spots:
         s = dict(s)
@@ -204,7 +212,9 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[
             s["plannable"] = not small
         else:
             # A shrine inside a zoo or theme park is behind the gate.
-            s["plannable"] = kind in PLANNABLE_KINDS and not inside_venue
+            not_a_sight = bool(NOT_A_SIGHT.search(s["name_ja"]))
+            stats["not_a_sight"] += kind in PLANNABLE_KINDS and not_a_sight
+            s["plannable"] = kind in PLANNABLE_KINDS and not inside_venue and not not_a_sight
         stats["plannable"] += s["plannable"]
         out.append(s)
     stats["out"] = len(out)

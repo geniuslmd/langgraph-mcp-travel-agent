@@ -21,9 +21,12 @@ state machine with verifiable constraints.
   spots are never dropped. Fares are reported, not budgeted (see README).
 - Rail hops wait for the first trains (05:00).
 - Honest about unknowns: tier-2 (OpenStreetMap) spots have no verified
-  price or hours. Only "plannable" ones (shrine/temple grounds, viewpoints,
-  parks of 1 ha or more) are used, inside an assumed 09:00-17:00 window,
-  and are labelled as unverified.
+  price or hours. Only "plannable" ones (shrine and temple grounds outside
+  paid venues, and free parks of 1 ha or more; see tools/curate_tier2.py)
+  are used, inside an assumed 09:00-17:00 window, and are labelled as
+  unverified.
+- Popularity prior: curated sights, then OSM spots with a Wikipedia
+  article, are worth some extra travel (POPULARITY_MIN).
 
 The planner is deterministic: weather comes from the get_weather tool
 (the caller supplies it, MCP or in-process), spots from spots.py and
@@ -38,10 +41,12 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
 import json
 import math
 import re
 from typing import TypedDict
+from zoneinfo import ZoneInfo
 
 from langgraph.graph import END, START, StateGraph
 
@@ -57,11 +62,21 @@ MAX_SPOTS_RANGE = (1, 6)
 BUDGET_RANGE = (0, 1_000_000)
 _HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
 DEFAULT_START = "09:30"
+TOKYO = ZoneInfo("Asia/Tokyo")
+WEEKDAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
+
+def _today() -> dt.date:
+    """The plan date when the request names none: today in Tokyo."""
+    return dt.datetime.now(TOKYO).date()
 # Longest wait for a spot to open that a plan accepts.
 MAX_WAIT_MIN = 60
-# Tier-2 spots compete with this handicap so curated sights win unless the
-# OSM spot is much closer (steers the choice only; times stay real).
-TIER2_HANDICAP_MIN = 15
+# Popularity prior, in minutes of travel a spot is worth going further for
+# (steers the choice only; times stay real): a curated tier-1 sight beats
+# an OSM spot up to 30 minutes closer, and an OSM spot with a Wikipedia
+# article beats an unknown one up to 10 minutes closer. So 八王子 + nature
+# gives 高尾山, not the nearest neighbourhood park.
+POPULARITY_MIN = {"tier1": 30, "wikipedia": 10}
 WALK_M_PER_MIN = 80
 # First trains run from about 05:00; a plan that starts earlier waits for
 # them (walking between spots at the same station is not held back).
@@ -123,12 +138,20 @@ def normalize_request(request: dict) -> dict:
     if "start_time" in req:
         minutes = parse_start_time(req["start_time"])
         req["start_time"] = f"{minutes // 60:02d}:{minutes % 60:02d}"
+    if req.get("date"):
+        try:
+            req["date"] = dt.date.fromisoformat(str(req["date"]).strip()).isoformat()
+        except ValueError:
+            raise PlanRequestError(f"date must be YYYY-MM-DD, got {req['date']!r}", "time") from None
+    else:
+        req["date"] = _today().isoformat()
     req["lang"] = req.get("lang") if req.get("lang") in ("ja", "en") else "ja"
     return req
 
 
 class PlanState(TypedDict, total=False):
     start_station: str
+    date: str
     tags: list[str]
     budget_jpy: int
     people: int
@@ -168,11 +191,31 @@ def _parse_hours(hours: str | None) -> tuple[int, int] | None:
 _HOURS = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
 
 
-def spot_hours(spot: dict) -> tuple[int, int] | None:
-    """Opening window used for scheduling, or None if it cannot be scheduled."""
+def spot_hours(spot: dict, day: dt.date | None = None) -> tuple[int, int] | None:
+    """Opening window used for scheduling on ``day``, or None if the spot is
+    closed then or cannot be scheduled.
+
+    Tier-1 spots may carry ``closed_days`` (weekday codes), ``closed_periods``
+    ([from, to] ISO dates, inclusive), ``hours_by_month`` (seasonal hours)
+    and ``hours_by_day`` (e.g. late Fridays); without ``day`` only the base
+    ``hours`` apply. Public holidays are not modelled (a Monday-closed museum
+    that opens on a holiday Monday is treated as closed).
+    """
     if spot.get("tier") == 2:
         return catalogue.TIER2_ASSUMED_HOURS if spot.get("plannable") else None
-    return _parse_hours(spot.get("hours"))
+    hours = spot.get("hours")
+    if day is not None:
+        weekday = WEEKDAYS[day.weekday()]
+        if weekday in (spot.get("closed_days") or []):
+            return None
+        iso = day.isoformat()
+        if any(a <= iso <= b for a, b in spot.get("closed_periods") or []):
+            return None
+        for season in spot.get("hours_by_month") or []:
+            if day.month in season["months"]:
+                hours = season["hours"]
+        hours = (spot.get("hours_by_day") or {}).get(weekday, hours)
+    return _parse_hours(hours)
 
 
 def latest_start(spot: dict, hours: tuple[int, int]) -> int:
@@ -247,12 +290,20 @@ def _depart(clock: int, station: str, spot: dict) -> int:
     return clock if spot["station"] == station else max(clock, RAIL_FIRST_MIN)
 
 
+def popularity(spot: dict) -> int:
+    """Minutes of extra travel a spot is worth (POPULARITY_MIN)."""
+    if spot.get("tier", 1) == 1:
+        return POPULARITY_MIN["tier1"]
+    return POPULARITY_MIN["wikipedia"] if spot.get("desc_source") == "Wikipedia" else 0
+
+
 def schedule(state: PlanState) -> PlanState:
     """Greedy, hours-aware selection on a running clock (see module doc)."""
     router = get_router()
     excluded = set(state.get("excluded", []))
     remaining = [s for s in state["candidates"] if _key(s) not in excluded]
     clock = parse_start_time(state["start_time"])
+    day = dt.date.fromisoformat(state["date"]) if state.get("date") else None
     station, prev_spot = state["start_station"], None
     selected: list[dict] = []
     legs: list[dict] = []
@@ -260,7 +311,7 @@ def schedule(state: PlanState) -> PlanState:
         reach = router.minutes_from(station)
         scored = []
         for spot in remaining:
-            hours = spot_hours(spot)
+            hours = spot_hours(spot, day)
             mins = _hop_minutes(prev_spot, station, spot, reach) if hours else None
             if mins is None:
                 continue
@@ -268,12 +319,11 @@ def schedule(state: PlanState) -> PlanState:
             start = max(arrive, hours[0])
             if start - arrive > MAX_WAIT_MIN or start > latest_start(spot, hours):
                 continue
-            handicap = TIER2_HANDICAP_MIN if spot.get("tier") == 2 else 0
-            scored.append((mins + (start - arrive) + handicap, _key(spot), spot))
+            scored.append((mins + (start - arrive) - popularity(spot), _key(spot), spot))
         placed = False
         for _score, _k, spot in sorted(scored, key=lambda x: (x[0], x[1])):
             # Re-check with the full route (the ranking used one search).
-            hours = spot_hours(spot)
+            hours = spot_hours(spot, day)
             travel, route, walk = _full_hop(prev_spot, station, spot)
             if route is not None and "error" in route:
                 continue
@@ -375,6 +425,7 @@ TEXT = {
     "ja": {"title": "日帰りプラン（{start} 発 {time}、{people} 人）", "drop": "予算超過のため除外: {names}",
            "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{wait}）滞在 {visit}、入場料 {cost}",
            "wait": "、開場待ち {n} 分", "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
+           "by_show": "展覧会ごとに異なる",
            "per": "¥{n}/人",
            "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
            "partial": "（一部未定価の区間あり）",
@@ -383,7 +434,8 @@ TEXT = {
            "drop": "Dropped to meet the budget: {names}",
            "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{wait}), visit {visit}, admission {cost}",
            "wait": ", wait {n} min for opening", "free": "free",
-           "unknown": "unverified (outdoor; 9:00-17:00 assumed)", "per": "¥{n} pp",
+           "unknown": "unverified (outdoor; 9:00-17:00 assumed)", "by_show": "depends on the exhibition",
+           "per": "¥{n} pp",
            "total": "Total: {move} min travel, admissions ¥{cost} (budget ¥{budget}), fares about ¥{fare}{partial}",
            "partial": " (some legs unpriced)",
            "empty": "No matching spot is open within the opening hours from the start time."},
@@ -407,8 +459,10 @@ async def _compose(state: PlanState) -> PlanState:
         fare += f.get("fare_ic_jpy") or 0
         fare_complete = fare_complete and (leg["route"] is None or bool(f.get("complete")))
         price = visit_cost(spot, leg["start"])
-        cost = (t["unknown"] if price is None
-                else t["free"] if price == 0 else t["per"].format(n=price))
+        if price is None:
+            cost = t["unknown"] if spot.get("tier") == 2 else t["by_show"]
+        else:
+            cost = t["free"] if price == 0 else t["per"].format(n=price)
         lines.append(t["leg"].format(
             i=i, arrive=_fmt(leg["arrive"]), name=spot.get(name_key) or spot["name"],
             station=leg["to_station"], travel=leg["minutes"],
@@ -488,10 +542,11 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "cost_jpy": visit_cost(spot, leg["start"]),
             "price_note": spot.get("price_note") or {},
             "hours_verified": spot.get("tier", 1) == 1,
+            "reservation_required": bool(spot.get("reservation_required")),
         })
     people = final["people"]
     request = {k: final[k] for k in ("start_station", "tags", "budget_jpy", "people",
-                                      "max_spots", "start_time") if k in final}
+                                      "max_spots", "start_time", "date") if k in final}
     return {"timeline": timeline, "dropped": final.get("dropped", []),
             "total_travel_min": sum(t["travel_min"] for t in timeline),
             "total_cost_jpy": final["total_cost_jpy"],
@@ -511,6 +566,7 @@ async def _main() -> None:
     parser.add_argument("--start-time", default=DEFAULT_START)
     parser.add_argument("--assume-rain", action="store_true")
     parser.add_argument("--lang", choices=sorted(TEXT), default="ja")
+    parser.add_argument("--date", default=None, help="YYYY-MM-DD (default: today in Tokyo)")
     args = parser.parse_args()
 
     from travel_agent.live_server import CachedWeather
@@ -518,7 +574,7 @@ async def _main() -> None:
     tools = {"get_weather": CachedWeather()}
     request = {"start_station": args.start, "tags": args.tags.split(","),
                "budget_jpy": args.budget, "people": args.people, "max_spots": args.max_spots,
-               "start_time": args.start_time, "lang": args.lang,
+               "start_time": args.start_time, "lang": args.lang, "date": args.date,
                "assume_rain": True if args.assume_rain else None}
     try:
         final = await build_plan(tools, request)

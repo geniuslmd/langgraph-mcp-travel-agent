@@ -2,6 +2,7 @@
 around the real live_server function with the HTTP call mocked, so the
 live_server -> planner contract itself is exercised."""
 import asyncio
+import datetime
 import json
 from pathlib import Path
 
@@ -190,7 +191,7 @@ def test_every_visit_fits_the_opening_hours():
     for start in ("05:30", "09:00", "15:30"):
         final = plan(tags=["museum", "history", "art"], start_time=start, max_spots=6)
         for leg, s in zip(final["legs"], final["selected"]):
-            lo, hi = planner.spot_hours(s)
+            lo, hi = planner.spot_hours(s, datetime.date.fromisoformat(final["date"]))
             assert lo <= leg["start"] and leg["end"] <= hi, (s["name"], leg)
             assert leg["wait"] <= planner.MAX_WAIT_MIN
 
@@ -254,3 +255,38 @@ def test_time_of_day_price_is_charged_by_visit_start():
 
 def test_english_title_uses_the_singular_for_one_person():
     assert plan(lang="en", people=1)["itinerary"].startswith("Day plan (from 上野 at 09:30, 1 person)")
+
+
+def _spot(name):
+    return next(s for s in catalogue.all_spots() if s["name_ja"] == name)
+
+
+def test_weekly_closures_seasons_and_late_days():
+    import datetime as dt
+
+    monday, tuesday, friday = dt.date(2026, 12, 14), dt.date(2026, 12, 15), dt.date(2026, 12, 18)
+    nmwa = _spot("国立西洋美術館")
+    assert planner.spot_hours(nmwa, monday) is None                   # closed Mondays
+    assert planner.spot_hours(nmwa, friday) == (9 * 60 + 30, 20 * 60)  # late on Fridays
+    assert planner.spot_hours(_spot("森美術館"), tuesday)[1] == 17 * 60  # Tuesdays to 17:00
+    assert planner.spot_hours(_spot("浅草寺"), monday)[0] == 6 * 60 + 30  # winter opening
+    assert planner.spot_hours(_spot("日本科学未来館"), friday) is None  # closed for works to 2027-04-22
+
+
+def test_a_monday_plan_skips_monday_closed_museums():
+    # Regression: closing days were not modelled at all.
+    final = plan(start_station="上野", tags=["art", "museum"], date="2026-12-14", max_spots=4, budget_jpy=10000)
+    assert final["selected"]
+    for s in final["selected"]:
+        assert "mon" not in (s.get("closed_days") or []), s["name_ja"]
+
+
+def test_bad_date_is_a_request_error():
+    with pytest.raises(planner.PlanRequestError):
+        plan(date="2026-13-01")
+
+
+def test_popularity_prior_prefers_famous_sights():
+    # Regression: 八王子 + nature gave the three nearest neighbourhood parks.
+    final = plan(start_station="八王子", tags=["nature"], budget_jpy=0, people=1)
+    assert final["selected"][0]["name_ja"] == "高尾山"

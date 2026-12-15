@@ -1,0 +1,1314 @@
+{
+ "_meta": {
+  "what": "Official-site check of tier-1 spots (data/spots.json): what each official page said on the check date, with the URL and a short quote. tools/apply_tier1_verification.py applies it.",
+  "how": "Each spot's own or operator's site only (no aggregators). A site that refused automated access was left unverified, not worked around. Values not stated on the page are null.",
+  "checked": "2026-12-15"
+ },
+ "spots": {
+  "浅草寺": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.senso-ji.jp/about/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "Official site (about page, top page, FAQ) does not state any admission fee or that entry is free; value left null",
+   "hours": "6:00-17:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Hours are for the Main Hall (本堂); no closing days stated; hours of other halls not published (contact the temple)",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+     ],
+     "hours": "6:30-17:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "本堂の開堂時間は、午前6時～午後5時となっております。（10月～3月の開堂時間は午前6時30分）"
+  },
+  "東京国立博物館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tnm.jp/modules/r_free_page/index.php?id=113",
+   "checked": "2026-12-15",
+   "cost_jpy": 1000,
+   "cost_note_en": "price is for the regular exhibition (総合文化展); university students ¥500",
+   "hours": "9:30-17:00",
+   "last_entry": "16:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (open if Monday is a national holiday, then closed the next weekday); year-end closure and temporary closures; 22-25 Dec 2026 only the Horyuji Treasures gallery and Kuroda Memorial Hall are open; reopens 1 Jan 2027 12:00-20:00",
+   "hours_by_day": {
+    "fri": "9:30-20:00",
+    "sat": "9:30-20:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "一般 | 1,000円 / 9時30分～17時00分 / 毎週金・土曜日、および、翌月曜日が祝・休日の場合の日曜日は9時30分～20時00分 / （入館は閉館の30分前まで） / 月曜日（ただし月曜日が祝日または休日の場合は開館し、翌平日に休館）"
+  },
+  "明治神宮": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.meijijingu.or.jp/sanpai/2.php",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Shrine grounds free; Meiji Jingu Gyoen inner garden 500 yen and Museum 1,000 yen charged separately (https://www.meijijingu.or.jp/en/opening/, /en/qa/)",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Open every day of the year",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      1
+     ],
+     "hours": "6:40-16:20"
+    },
+    {
+     "months": [
+      2
+     ],
+     "hours": "6:20-16:50"
+    },
+    {
+     "months": [
+      3
+     ],
+     "hours": "5:40-17:20"
+    },
+    {
+     "months": [
+      4
+     ],
+     "hours": "5:10-17:50"
+    },
+    {
+     "months": [
+      5
+     ],
+     "hours": "5:00-18:10"
+    },
+    {
+     "months": [
+      6
+     ],
+     "hours": "5:00-18:30"
+    },
+    {
+     "months": [
+      7
+     ],
+     "hours": "5:00-18:20"
+    },
+    {
+     "months": [
+      8
+     ],
+     "hours": "5:00-18:00"
+    },
+    {
+     "months": [
+      9
+     ],
+     "hours": "5:20-17:20"
+    },
+    {
+     "months": [
+      10
+     ],
+     "hours": "5:40-16:40"
+    },
+    {
+     "months": [
+      11
+     ],
+     "hours": "6:10-16:10"
+    },
+    {
+     "months": [
+      12
+     ],
+     "hours": "6:40-16:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "明治神宮は日の出と共に開門し、日の入りに合わせて閉門します。 / 12月 午前6時40分～午後4時00分 / (en/qa) \"There is no admission fee for Meiji Jingu.\" / (en/opening) \"Meiji Jingu Gyoen Admission 500 yen\""
+  },
+  "東京スカイツリー": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-skytree.jp/ticket/individual/",
+   "checked": "2026-12-15",
+   "cost_jpy": 1800,
+   "cost_note_en": "Tembo Deck adult (15+) 'from ¥1,800' online advance; price varies by visit date; +¥500 per ticket at the 4F counter/machines; Tembo Deck + Tembo Galleria from ¥3,000. Hours from tokyo-skytree.jp/open-hours/ and the 2025-02-25 notice PDF.",
+   "hours": "10:00-22:00",
+   "last_entry": "21:00",
+   "closed_days": [],
+   "closed_note_en": "No regular closing day stated; hours may change without notice (check the daily calendar).",
+   "hours_by_day": {
+    "sat": "9:00-22:00",
+    "sun": "9:00-22:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "天望デッキ 1,800円～ / 4Fチケットカウンター・券売機での購入は、窓口発券料として１枚あたり500円が加算されます。 / ２０２５年４月から 月～金 １０：００～２２：００（最終入場２１：００） 土・日・祝日 ９：００～２２：００（最終入場２１：００） / 最終入場はクローズ時間の１時間前です。"
+  },
+  "チームラボプラネッツ": {
+   "status": "unverified",
+   "reason": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket).",
+   "url": "https://teamlabplanets.dmm.com/ticket",
+   "checked": "2026-12-15",
+   "cost_jpy": 3800,
+   "cost_note_en": "price shown as a starting price ('3,800円 ~'); actual price depends on date/time slot shown in the ticket calendar",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "大人 (18歳以上) 3,800円 ~"
+  },
+  "新宿御苑": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://policies.env.go.jp/national-garden/shinjukugyoen/guide/information/",
+   "checked": "2026-12-15",
+   "cost_jpy": 500,
+   "cost_note_en": "Groups of 30+ ¥400; advance reservation may be introduced on weekends/holidays during cherry-blossom season",
+   "hours": "9:00-16:30",
+   "last_entry": "16:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next weekday if Monday is a holiday); 29 Dec-3 Jan; open every day 25 Mar-24 Apr and 1-15 Nov. Hours: 1 Oct-14 Mar 9:00-16:30 (last entry 16:00); 15 Mar-30 Sep 9:00-18:00 (last entry 17:30); 11 Jun-31 Jul 9:00-19:00 (last entry 18:30). Month list below is approximate because periods start on 15 Mar and 11 Jun",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      4,
+      5,
+      8,
+      9
+     ],
+     "hours": "9:00-18:00"
+    },
+    {
+     "months": [
+      7
+     ],
+     "hours": "9:00-19:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "一般　500円（30人以上団体割引：400円 ※事前申込不要）; 3/15～9/30 9:00～18:00（入園17:30まで）; 6/11～7/31 9:00～19:00（18:30まで）; 10/1～3/14 9:00～16:30（16:00まで）; 毎週月曜日（月曜日が休日の場合は翌平日）、年末年始（12月29日～1月3日）"
+  },
+  "皇居東御苑": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.kunaicho.go.jp/event/higashigyoen/higashigyoen.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "no admission fee and no advance reservation",
+   "hours": "9:00-16:00",
+   "last_entry": "15:30",
+   "closed_days": [
+    "mon",
+    "fri"
+   ],
+   "closed_note_en": "Mondays and Fridays (open on national holidays except the Emperor's Birthday; if a Monday holiday is open, closed Tuesday instead); 28 Dec-3 Jan; event days. Last entry is 30 min before closing in every season. April: 9:00-17:00 until 14 Apr, 9:00-18:00 from 15 Apr",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      3,
+      4,
+      9
+     ],
+     "hours": "9:00-17:00"
+    },
+    {
+     "months": [
+      5,
+      6,
+      7,
+      8
+     ],
+     "hours": "9:00-18:00"
+    },
+    {
+     "months": [
+      10
+     ],
+     "hours": "9:00-16:30"
+    },
+    {
+     "months": [
+      11,
+      12,
+      1,
+      2
+     ],
+     "hours": "9:00-16:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "入園料・事前予約 不要 / 3月1日～4月14日 9時～17時（入園は16時30分まで） / 4月15日～8月末日 9時～18時（入園は17時30分まで） / 9月1日～9月末日 9時～17時（入園は16時30分まで） / 10月1日～10月末日 9時～16時30分（入園は16時まで） / 11月1日～2月末日 9時～16時（入園は15時30分まで） / 休園日 月曜日・金曜日 / 12月28日から翌年1月3日まで"
+  },
+  "国立新美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.nact.jp/information/inquiry/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Free entry to the building; exhibitions are ticketed, price set per exhibition (no permanent collection)",
+   "hours": "10:00-18:00",
+   "last_entry": "17:30",
+   "closed_days": [
+    "tue"
+   ],
+   "closed_note_en": "Tuesdays (open if Tuesday is a holiday, closed the next weekday instead); year-end/New Year (dates not stated)",
+   "hours_by_day": {
+    "fri": "10:00-20:00",
+    "sat": "10:00-20:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "企画展 10：00-18：00 ※会期中の毎週金・土曜日は20：00まで。※入場は閉館の30分前まで。 / 休館日 毎週火曜日（ただし火曜日が祝日または振替休日の場合は開館し、翌平日に休館）、年末年始 / (qa) 入館料は無料です。ただし、展覧会を観覧する場合は、観覧料が必要となります。"
+  },
+  "すみだ水族館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.sumida-aquarium.com/about/price/",
+   "checked": "2026-12-15",
+   "cost_jpy": 2700,
+   "cost_note_en": "Hours from the official FAQ (sumida-aquarium.com/faq/); closing times may change on specific days (private events).",
+   "hours": "10:00-20:00",
+   "last_entry": "19:00",
+   "closed_days": [],
+   "closed_note_en": "Open every day; may close temporarily for facility inspections.",
+   "hours_by_day": {
+    "sat": "9:00-21:00",
+    "sun": "9:00-21:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "大人 | 2,700円 / 平日は10時～20時、土日祝は9時～21時です。 / 最終入場は閉館時間の1時間前です。 / 年中無休です。"
+  },
+  "江戸東京博物館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.edo-tokyo-museum.or.jp/information/guide/",
+   "checked": "2026-12-15",
+   "cost_jpy": 800,
+   "cost_note_en": "permanent exhibition; special exhibitions charged separately; groups of 20+ 640 yen",
+   "hours": "9:30-17:30",
+   "last_entry": "17:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next day if Monday is a public or substitute holiday); New Year holidays. Hours from /information/hours/; in Nov 2026 open until 20:00 on Fridays 6, 13, 20, 27",
+   "hours_by_day": {
+    "sat": "9:30-19:30"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "常設展 一般 800円（団体640円）; 9:30～17:30（土曜日は9:30～19:30）; 入館は閉館の30分前まで; 毎週月曜日（月曜が祝日または振替休日の場合はその翌日）、年末年始"
+  },
+  "国立科学博物館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.kahaku.go.jp/riyou/nyukan-annai/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 630,
+   "cost_note_en": "Permanent exhibition; high school students and younger free; special exhibitions charged separately with their own hours",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (Tuesday instead when the Monday is a public holiday); 28 Dec-1 Jan; closing days may change during special exhibitions; in 2026 no closing days in August and open to 18:00 on 9-15 Aug",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開館時間　9：00 ～17：00 / ※最終入場は終了の30分前です。/ 毎週月曜日 / 年末年始　（12月28日～1月1日）/ 一般・大学生　630円"
+  },
+  "浜離宮恩賜庭園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/hama-rikyu/",
+   "checked": "2026-12-15",
+   "cost_jpy": 300,
+   "cost_note_en": "65+ ¥150; hours may be extended during events",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "一般 300円（65歳以上 150円） / 午前9時～午後5時（入園は午後4時30分まで） / 休園日 年末・年始（12月29日～翌年1月1日まで） / ※イベント開催期間など時間延長が行われる場合もあります。"
+  },
+  "清澄庭園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/kiyosumi/",
+   "checked": "2026-12-15",
+   "cost_jpy": 150,
+   "cost_note_en": "",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan; hours may be extended during events",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "午前9時～午後5時（入園は午後4時30分まで） / 年末・年始(12月29日～翌年1月1日まで) / 一般 150円"
+  },
+  "小石川後楽園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/koishikawakorakuen/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 300,
+   "cost_note_en": "Seniors 65+ ¥150.",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "一般 300円 / 午前9時～午後5時（入園は午後4時30分まで） / 年末・年始(12月29日～翌年1月1日まで)"
+  },
+  "三鷹の森ジブリ美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.ghibli-museum.jp/ticket/",
+   "checked": "2026-12-15",
+   "cost_jpy": 1000,
+   "cost_note_en": "adult/university student price; timed-entry tickets only (entry slots hourly 10:00-16:00, enter within one hour of slot); next month's tickets go on sale at 10:00 on the 10th",
+   "hours": "10:00-18:00",
+   "last_entry": "16:00",
+   "closed_days": [
+    "tue"
+   ],
+   "closed_note_en": "Tuesdays; other closures vary by year",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": true,
+   "quote": "大人・大学生 1,000円; 10時～18時（最終入場回：16時）; 毎週火曜は休館。; 日時指定の予約制"
+  },
+  "東京都現代美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.mot-art-museum.jp/guide/museum-info/",
+   "checked": "2026-12-15",
+   "cost_jpy": 500,
+   "cost_note_en": "Price is for the MOT Collection exhibition (group ¥400); special exhibitions charged separately; MOT Collection free on 2-3 Jan",
+   "hours": "10:00-18:00",
+   "last_entry": "17:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (22 Mar 2027 open, 23 Mar 2027 closed); 28 Dec-1 Jan; exhibition changeover closures 7-20 Jan, 25-28 Jan, 1-5 Feb 2027",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "10:00〜18:00 / 展示室入場は閉館の30分前まで / 月曜日（2027/3/22は開館）、2027/3/23 / 年末年始（12/28－2027/1/1）/ MOTコレクション 一般 500円（400円）"
+  },
+  "増上寺": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.zojoji.or.jp/faq/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "official FAQ gives hall hours but states no fee for the grounds/main hall (not stated, so left null); Treasure Gallery (宝物展示室) ¥700, weekdays 11:00-15:00, weekends/holidays 10:00-16:00, closed Tuesdays (https://www.zojoji.or.jp/keidai/exhibition.html)",
+   "hours": "6:00-17:30",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "no closed days stated; Ankokuden hall 9:00-17:00; New Year: main hall open all night 31 Dec to 17:30 on 1 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "本堂は午前6時から午後5時半まで、安国殿は午前9時から午後5時までお参りできます。 / (宝物展示室) 一般 700円(税込) 平日：11時～15時　土日祝：10時～16時 休館日 火曜日"
+  },
+  "根津美術館": {
+   "status": "unverified",
+   "reason": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief",
+   "url": "https://www.nezu-muse.or.jp/jp/guide/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "東京ドームシティ": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-dome.co.jp/en/at-raku/schedule-price",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Free entry to Tokyo Dome City Attractions; rides charged individually or One Day Passport (adult ¥4,900/¥5,300/¥5,800 depending on date).",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "No closing day listed; Attractions hours vary by date (Dec 2026 calendar mostly 11:00-19:00, some days 10:00-20:00 or 10:00-21:00) and may change with weather.",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "入園無料で小さなお子様から大人までみんなが楽しめる遊園地。 / 東京ドームシティ アトラクションズ 11:00～19:00 / 営業時間は天候等の状況により変更する場合がございます。"
+  },
+  "六本木ヒルズ展望台": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://art-view.roppongihills.com/jp/info/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 2400,
+   "cost_note_en": "Tokyo City View, at the counter; 2,200 yen online; price for the period 13 Nov 2026-14 Feb 2027 (prices change by period/event); timed tickets available but walk-in OK if slots remain",
+   "hours": "10:00-22:00",
+   "last_entry": "21:30",
+   "closed_days": [],
+   "closed_note_en": "no closing days stated for Tokyo City View",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "一般 当日窓口 2,400円 / オンライン 2,200円; 月～日10:00～22:00（最終入館 21:30）"
+  },
+  "森美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://art-view.roppongihills.com/jp/info/",
+   "checked": "2026-12-15",
+   "cost_jpy": 2800,
+   "cost_note_en": "Exhibition 'Mariko Mori' (31 Oct 2026-28 Mar 2027): weekday ¥2,800 at door / ¥2,600 online; weekends and holidays ¥3,000 at door / ¥2,800 online; 30-31 Dec at weekend rates; price varies by exhibition",
+   "hours": "10:00-22:00",
+   "last_entry": "21:30",
+   "closed_days": [],
+   "closed_note_en": "Open daily during the exhibition; closed between exhibitions; Tuesday last entry 16:30",
+   "hours_by_day": {
+    "tue": "10:00-17:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": true,
+   "quote": "月・水～日10:00～22:00（最終入館 21:30）/ 火10:00～17:00（最終入館 16:30）/ ※会期中無休 / 一般 当日 平日2,800円 土日祝3,000円、オンライン 平日2,600円 土日祝2,800円 / 本展は、事前予約制（日時指定券）を導入しています。"
+  },
+  "麻布台ヒルズ": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.azabudai-hills.com/information/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "official page states no admission fee either way (not stated, so left null); it is a shopping complex; the digital art museum and gallery are ticketed separately",
+   "hours": "11:00-20:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "no closed days stated; hours are for shops; restaurants 11:00-23:00, market 10:00-20:00; hours vary by store",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "レストラン 11:00〜23:00 / ショップ 11:00〜20:00 / マーケット 10:00〜20:00 / ※店舗により営業時間を変更させていただいております。"
+  },
+  "葛西臨海水族園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-zoo.net/kasai/visitor-info/tickets/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 700,
+   "cost_note_en": "Date-specified online tickets available but optional; some Wednesdays may be open (see official calendar)",
+   "hours": "9:30-17:00",
+   "last_entry": "16:00",
+   "closed_days": [
+    "wed"
+   ],
+   "closed_note_en": "Wednesdays (the next day if Wednesday is a national holiday or substitute holiday); 29 Dec-1 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開園時間 9時30分～17時00分 / 入園および入園券・年間パスポートの販売は16時まで。 / 水曜日（水曜日が国民の祝日や振替休日の場合はその翌日が休園日） / 年末年始（12月29日～翌年1月1日） / 一般 700円"
+  },
+  "亀戸天神社": {
+   "status": "unverified",
+   "reason": "Official site kameidotenjin.or.jp could not be fetched (DNS lookup failure EAI_AGAIN, repeated on 3 URLs). Search snippets of the official FAQ/worship pages suggest main hall 6:00-17:00 with grounds open 24h, but this was not read on the page.",
+   "url": "http://kameidotenjin.or.jp/worship/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "深川不動堂": {
+   "status": "verified",
+   "reason": "",
+   "url": "http://fukagawafudou.gr.jp/access/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "no admission fee stated on the official page",
+   "hours": "8:00-18:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "no closing days stated; main hall hours apply on weekends, holidays and fair days. Inner hall (内仏殿) 1F/2F 9:00-17:45, 4F 9:00-17:00",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開扉時間 8時〜18時（土曜・日曜・祝日・縁日を含む）; 【内仏殿4階】 9時〜17時; 【内仏殿1階/2階】 9時〜17時45分"
+  },
+  "東京大神宮": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyodaijingu.or.jp/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "Official site does not state any admission fee or that entry is free; value left null",
+   "hours": "6:00-21:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "No closing days stated; hours may change for festivals. Amulet office 8:00-19:00, goshuin 9:00-17:00",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "参拝 | 6時～21時 | 授与所 | 8時～19時 / 朱印所 | 9時～17時"
+  },
+  "湯島天満宮": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.yushimatenjin.or.jp/pc/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "official page states no fee for the shrine grounds (not stated, so left null); amulet counter 9:00-19:30; treasure hall 10:00-16:30 (last entry 16:00), its fee not stated",
+   "hours": "6:00-20:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開門・閉門時間 午前6時 〜 午後8時 / 授与窓口 午前9時 〜 午後7時30分 / 宝物殿 午前10時～午後4時30分(最終入館 午後4時迄)"
+  },
+  "旧古河庭園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/kyu-furukawa/",
+   "checked": "2026-12-15",
+   "cost_jpy": 150,
+   "cost_note_en": "Western-style house (Otani Museum) charged separately with its own days/hours; free on 4 May and 1 Oct",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan; hours may be extended during events",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "午前9時～午後5時（入園は午後4時30分まで） / 年末・年始(12月29日～翌年1月1日まで) / 一般 150円 / ※洋館は別途入館料がかかります。"
+  },
+  "六義園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/rikugien/",
+   "checked": "2026-12-15",
+   "cost_jpy": 300,
+   "cost_note_en": "Free on 4 May and 1 Oct; hours may be extended during events (night openings are separate tickets).",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "一般 300円 / 午前9時～午後5時（入園は午後4時30分まで） / 年末・年始(12月29日～翌年1月1日まで)"
+  },
+  "サンシャインシティ": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://sunshinecity.jp/information/opening_hour.html",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "complex admission not stated on the official pages; aquarium and observation deck are ticketed separately",
+   "hours": "10:00-20:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Alpa shopping hours; Alpa restaurants 11:00-22:00 (some stores differ); ALTA shopping 11:00-20:00. Alpa closes on maintenance days in February and September",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "ショッピング 10:00～20:00; レストラン 11:00～22:00（一部店舗を除く）; 専門店街アルパでは、設備定期点検のため2月と9月に休館日があります。"
+  },
+  "サンシャイン水族館": {
+   "status": "unverified",
+   "reason": "Official ticket page shows hours only in a calendar/PDF that WebFetch could not read; price range and last-entry rule were read",
+   "url": "https://sunshinecity.jp/aquarium/ticket/",
+   "checked": "2026-12-15",
+   "cost_jpy": 2600,
+   "cost_note_en": "Date-based pricing: adults (high school and older) ¥2,600-3,200 depending on the day; timed-entry booking recommended on weekends/holidays",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Closing days shown only in the official calendar (e.g. a closure notice for 14 Jan 2027); last entry 30 minutes before closing",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "高校生以上 2,600～3,200円 / 入場日によりチケット料金が異なります。/ 最終入場は終了30分前です。"
+  },
+  "国立天文台三鷹": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.nao.ac.jp/about-naoj/organization/facilities/mitaka/visit.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "sign in at the guard house at the main gate; no reservation for individuals or small groups; some days closed for inspections or works",
+   "hours": "10:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "28 Dec-4 Jan; occasional closures for inspections or works",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "年末年始期間（12月28日〜1月4日）を除く毎日 午前10時〜午後5時 ※入場は午後4時30分まで / 入場無料。 / 自由見学、少人数の場合：不要。"
+  },
+  "深大寺": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.jindaiji.or.jp/contact/general-information.php",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "No admission fee for the grounds is stated on the official site (fee field left null). National Treasure Buddha in Shakado viewable 9:30-16:00; its fee not stated",
+   "hours": "6:00-17:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "hours": "5:00-18:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "夏時間（春分の日～秋分の日） 開門 5：00 閉門 18：00 / 冬時間（秋分の日～春分の日） 開門 6：00 閉門 17：00 / (top page) 国宝・釈迦如来像 拝観時間 9時半～16時. NOTE: summer hours run vernal equinox (~20 Mar) to autumn equinox (~23 Sep); the months list is an approximation"
+  },
+  "府中市郷土の森": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.fuchu-cpf.or.jp/museum/access/1000071.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 300,
+   "cost_note_en": "Planetarium charged separately (adult ¥600).",
+   "hours": "9:00-17:00",
+   "last_entry": "16:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next day if Monday is a holiday); 29 Dec-3 Jan; occasional extra closures/openings (e.g. Tue 15 Dec 2026 listed as closed).",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "大人 300円 / 9時～17時（入場は16時まで） / 月曜日（祝日の場合はその翌日）、12月29日から1月3日"
+  },
+  "国営昭和記念公園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.showakinen-koen.jp/park-guide/schedule",
+   "checked": "2026-12-15",
+   "cost_jpy": 450,
+   "cost_note_en": "adults (high school and older); junior high and younger free; groups of 20+ 290 yen (price from /park-information/price/)",
+   "hours": "9:30-16:30",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "31 Dec-1 Jan; third Monday-Friday of January. From 1 Feb 2027: every Tuesday in Jun-Sep and Dec-Feb (next weekday if Tuesday is a holiday). Page lists only 9:30-16:30 through 31 Jan 2027 and from 1 Feb 2027 (Midori no Bunka Zone 8:30-16:30 until 31 Jan 2027); no other seasonal hours or last entry stated",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "大人（高校生以上）一般 450円; 9：30～16：30; 年末年始（12/31・1/1）; 1月の第3月曜日から金曜日"
+  },
+  "東京駅丸の内駅舎": {
+   "status": "unverified",
+   "reason": "Official Tokyo Station City page about the Marunouchi building states no hours or fee",
+   "url": "https://www.tokyostationcity.com/learning/station_building/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "KITTE丸の内": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://marunouchi.jp-kitte.jp/guide/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "official page states no admission fee either way (not stated, so left null); it is a shopping complex; hours are for shops, restaurants/cafes 11:00-22:00; KITTE Garden rooftop hours not stated on this page",
+   "hours": "11:00-20:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "1 Jan and statutory inspection days",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "ショップ 全日11:00～20:00 / レストラン・カフェ 全日11:00～22:00 / 一部営業時間が異なる店舗があります。 / 休業日 1月1日及び法定点検日"
+  },
+  "東京国際フォーラム": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.t-i-forum.co.jp/contact/faq/service/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Public spaces of the Glass Building and ground plaza can be visited freely during opening hours (no fee stated); event halls ticketed per event. Whole building closed for major renovation Jan 2029-Mar 2030",
+   "hours": "7:00-23:30",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Open every day; may close for repairs",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "7：00から23：30まで、年中無休で開館しております。※修繕等により休館する場合がございます。 / ガラス棟、地上広場の公共スペース部分については開館時間中、自由にご見学いただけます。"
+  },
+  "歌舞伎座": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.kabuki-za.co.jp/guide/kobikihiroba_list.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Hours are for the free B2 Kobikicho Hiroba shopping area; performance (and single-act makumi) tickets are sold separately. No fee stated for this area.",
+   "hours": "9:30-18:30",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "9:30-18:00 on non-performance/closed days; last business day of 2026 is 27 Dec.",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "＜公演期間中＞9:30～18:30 ＜休演日・休館日＞9:30～18:00 ※年内最終営業日：12月27日(日)"
+  },
+  "築地本願寺": {
+   "status": "unverified",
+   "reason": "Official site tsukijihongwanji.jp returned HTTP 503 Service Unavailable (Retry-After 3600) on two attempts",
+   "url": "https://tsukijihongwanji.jp/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "浅草文化観光センター展望台": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.city.taito.lg.jp/bunka_kanko/kankoinfo/info/oyakudachi/kankocenter/a-tic-gaiyo.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "",
+   "hours": "9:00-22:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Open year-round; may close for maintenance (kankocenter index page)",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "8階　午前9時から午後10時 / 無料で浅草のまちや東京スカイツリーが一望できるビュースポット / 年中無休"
+  },
+  "東京都美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tobikan.jp/guide/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "free entry to the building; exhibitions are ticketed (price differs by exhibition); Friday late opening to 20:00 only while a special/planned exhibition is on",
+   "hours": "9:30-17:30",
+   "last_entry": "17:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "special and planned exhibitions are closed every Monday (next weekday if a holiday); the building itself closes on the 1st and 3rd Monday (next weekday if a holiday)",
+   "hours_by_day": {
+    "fri": "9:30-20:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "9:30～17:30 / ＊特別展・企画展開催中の金曜日：9:30～20:00 / ※いずれも入館は閉館時間の30分前まで / 第1、第3月曜日（祝日・振替休日の場合は翌平日） / ＊特別展・企画展：月曜日休室 / ※入館は無料です。観覧料は展覧会ごとに異なります。"
+  },
+  "国立西洋美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.nmwa.go.jp/jp/visit/",
+   "checked": "2026-12-15",
+   "cost_jpy": 500,
+   "cost_note_en": "Permanent collection price; special exhibitions charged separately",
+   "hours": "9:30-17:30",
+   "last_entry": "17:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (open if Monday is a holiday or substitute holiday, closed the next weekday); year-end closure not read on this page",
+   "hours_by_day": {
+    "fri": "9:30-20:00",
+    "sat": "9:30-20:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "9：30～17：30 / 金曜・土曜日 9：30～20：00 / ※入室は閉室の30分前まで / 毎週月曜日 ※ただし、月曜日が祝日又は祝日の振替休日となる場合は開館し、翌平日が休館 / 常設展 一般 500円"
+  },
+  "根津神社": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://nedujinja.or.jp/2025/12/24/%E4%BB%A4%E5%92%8C%EF%BC%96%E5%B9%B4%E3%80%80%E5%88%9D%E8%A9%A3-2-2/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "No admission fee stated on the official site (shrine grounds). The dedicated hours page (nedujinja.or.jp/openclose/) shows times only as an image; 6:00-17:00 is read from the official New Year notice ('from the 2nd'), implied as standard.",
+   "hours": "6:00-17:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "1 Jan: 0:00-19:00.",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "【唐門開閉時間】元　　日　午前０時開門　午後７時閉門 ２日以降　午前６時開門　午後５時閉門"
+  },
+  "小石川植物園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://koishikawa-bg.jp/overview/guide/",
+   "checked": "2026-12-15",
+   "cost_jpy": 500,
+   "cost_note_en": "high school and older; under 6 free; free on 4 May; no re-entry",
+   "hours": "9:00-16:30",
+   "last_entry": "16:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next day if Monday is a holiday; after the last holiday of a run starting Monday); open 4 Jan-28 Dec (closed 29 Dec-3 Jan). Greenhouse 10:00-15:00",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "午前9時～午後4時30分（但し入園は午後4時まで）; 月曜（月曜が祝日の場合はその翌日…）; 大人：500円"
+  },
+  "東京ドーム天然温泉 Spa LaQua": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-dome.co.jp/spa/schedule-price",
+   "checked": "2026-12-15",
+   "cost_jpy": 3500,
+   "cost_note_en": "Adult (18+) date-based pricing: A ¥3,500, B ¥3,800, C ¥4,400 (e.g. Dec weekends), D ¥4,700 (26-31 Dec); app/points discount A ¥2,900; night rate after 19:00 A ¥2,500 (not 31 Dec); ¥2,500 surcharge for staying 1:00-6:00; ages 0-5 not admitted",
+   "hours": "11:00-9:00",
+   "last_entry": "8:00",
+   "closed_days": [],
+   "closed_note_en": "Open overnight: 11:00 to 9:00 next morning (baths until 8:30, outdoor bath until 7:30); no closing days in the Dec 2026 calendar; ages 6-17 only until 18:00 with a guardian",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "11:00～翌9:00 / 最終入館 翌朝8:00 / 大人（18歳以上） 3,500円 | 3,800円 | 4,400円 | 4,700円 / 深夜割増料金（深夜1:00～早朝6:00にご滞在のお客様） 2,500円"
+  },
+  "東京都庁展望室": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.zaimu.metro.tokyo.lg.jp/tochousha/goannai/tenbou",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "hours are for the South Observatory; North Observatory 9:30-17:30 (last entry 17:00; the page also says until 22:00 on days the South is closed); the page shows 17:00 and 17:30 for the North in different places",
+   "hours": "9:30-22:00",
+   "last_entry": "21:30",
+   "closed_days": [],
+   "closed_note_en": "South closed 1st and 3rd Tuesday, North closed 2nd and 4th Monday (next weekday if a holiday); both closed 29-31 Dec, 2-3 Jan and building inspection days; 1 Jan 2027 open 7:30-17:00 to all (6:00-7:30 South only, lottery winners)",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "入室料金　無料 / 入室締切は、閉室時間の30分前 / 毎月第１及び第３火曜日(祝日の場合は翌平日）は休室日です。（南） / 毎月第２及び第４月曜日(祝日の場合は翌平日）は休室日です。（北） / 年末年始（12月29日～31日、1月2日及び3日）及び都庁舎点検日は両展望室とも休室となります。"
+  },
+  "練馬区立美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.city.nerima.tokyo.jp/kankomoyoshi/bunka/museum/tenrankai/yuasaeboshi.html",
+   "checked": "2026-12-15",
+   "cost_jpy": 1000,
+   "cost_note_en": "Price varies per exhibition (no permanent collection fee); 1,000 yen is for the current exhibition (31 Oct-27 Dec 2026); some exhibitions are free",
+   "hours": "10:00-18:00",
+   "last_entry": "17:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next weekday if Monday is a holiday); 29 Dec-3 Jan; closed between exhibitions",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "会期 令和8年10月31日（土曜）から令和8年12月27日（日曜）まで / 午前10時から午後6時まで（入館は午後5時30分まで） / 一般︓1,000円 / (neribun.or.jp/museum.html) 月曜日（月曜日が祝休日のときはその翌平日） 年末年始（12月29日 ～ 1月3日） 展示準備期間"
+  },
+  "日本科学未来館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.miraikan.jst.go.jp/visit/admission/",
+   "checked": "2026-12-15",
+   "cost_jpy": 630,
+   "cost_note_en": "Permanent exhibitions; Dome Theater and special exhibitions charged separately. TEMPORARILY CLOSED 1 Oct 2026-22 Apr 2027 for renovation.",
+   "hours": "10:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [
+    "tue"
+   ],
+   "closed_note_en": "Tuesdays (open if a holiday; some Tuesdays open in school holidays); 28 Dec-1 Jan; whole museum closed 1 Oct 2026-22 Apr 2027 for construction.",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "常設展 大人 630円 / 開館時間： 10:00〜17:00（入館券の購入および受付は16:30まで） / 休館日： 毎週火曜日（火曜日が祝日の場合は開館）、12月28日～1月1日 / 2026年10月1日から2027年4月22日までの約半年間、施設整備工事のため全館休館しています。"
+  },
+  "アクアパーク品川": {
+   "status": "unverified",
+   "reason": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/)",
+   "url": "https://www.aqua-park.jp/aqua/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "東京都庭園美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.teien-art-museum.ne.jp/visit/ticket/",
+   "checked": "2026-12-15",
+   "cost_jpy": 200,
+   "cost_note_en": "Garden only; exhibitions ticketed separately (Marimekko exhibition to 20 Dec 2026: ¥1,400, buy online in advance)",
+   "hours": "10:00-18:00",
+   "last_entry": "17:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (open if a holiday, closed the next day); New Year holidays; occasional evening openings",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "庭園のみ入場料 一般 200円 / マリメッコ展 一般 1,400円 / 10:00 〜 18:00 / 入館は17:30まで / 毎週月曜日（祝日の場合は開館、翌日休館）、年末年始 (hours from /visit/)"
+  },
+  "迎賓館赤坂離宮": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.geihinkan.go.jp/akasaka/visit_fees/",
+   "checked": "2026-12-15",
+   "cost_jpy": 1800,
+   "cost_note_en": "main building and garden; +¥400 for the Premium Route; garden only ¥300; Japanese Annex courses ¥1,800-2,300 and need advance booking; main building and garden need no reservation",
+   "hours": "10:00-17:00",
+   "last_entry": "16:00",
+   "closed_days": [
+    "wed"
+   ],
+   "closed_note_en": "Wednesdays, plus non-public days for state guest receptions (check the 公開日程 calendar, https://www.geihinkan.go.jp/akasaka/visit_calendar/); in Dec 2026 also closed 29 and 31 Dec; last entry: main building 16:00 (Premium Route 15:30), garden 16:30",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "(本館・庭園) 一般：1,800円 / 公開時間: 10:00～17:00（庭園最終受付　16:30）（本館最終受付　通常ルート16:00、プレミアムルート15:30） / 毎週水曜日の休館日又は接遇等による非公開日 / 本館及び庭園は事前予約なしでご参観いただけます。"
+  },
+  "靖國神社": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.yasukuni.or.jp/access.html",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "No precinct admission fee is stated on the official pages (fee field left null); Yushukan museum adult 1,000 yen, 9:00-16:30",
+   "hours": "6:00-18:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Hours may change for festivals and rituals",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      1,
+      2,
+      11,
+      12
+     ],
+     "hours": "6:00-17:00"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "開門 通年：午前6時 / 閉門 1, 2, 11, 12月：午後5時 3月〜10月：午後6時 / ※祭典・行事・その他の事情により変更となる場合があります"
+  },
+  "アーティゾン美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.artizon.museum/ticket/",
+   "checked": "2026-12-15",
+   "cost_jpy": 1200,
+   "cost_note_en": "Web reservation ticket ¥1,200, counter ¥1,500 (counter only if web slots remain); price varies by exhibition (e.g. ¥1,800 web / ¥2,000 counter for Oct 2027 show); timed-entry reservation system; students free with web reservation.",
+   "hours": "10:00-18:00",
+   "last_entry": "17:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (some holiday Mondays open, then closed the next day); 28 Dec-4 Jan; changeover periods between exhibitions.",
+   "hours_by_day": {
+    "fri": "10:00-20:00"
+   },
+   "hours_by_month": [],
+   "reservation_required": true,
+   "quote": "アーティゾン美術館は日時指定予約制です。 / ウェブ予約チケット 1,200 円 窓口販売チケット 1,500 円 / 10:00–18:00（毎週金曜日は20:00まで）＊入館は閉館の30分前まで / 休館日：月曜日（11月23日、1月11日は開館）、11月24日、12月28日–1月4日、1月12日"
+  },
+  "すみだ北斎美術館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://hokusai-museum.jp/modules/Exhibition/?lang=ja",
+   "checked": "2026-12-15",
+   "cost_jpy": 700,
+   "cost_note_en": "'Permanent Exhibition Plus' (8 Dec 2026-29 Aug 2027), includes the 'Learning about Hokusai' room; special exhibitions priced separately; the room alone is 400 yen",
+   "hours": "9:30-17:30",
+   "last_entry": "17:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next weekday if Monday is a public or substitute holiday); 27 Dec-1 Jan. Hours/closures from /modules/Page/pages/view/1111",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "常設展プラス 一般 個人 700円 団体 600円; 9:30～17:30（入館は閉館の30分前まで）; 毎週月曜日（月曜が祝日または振替休日の場合はその翌平日）; 『北斎を学ぶ部屋』 400円"
+  },
+  "江戸東京たてもの園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tatemonoen.jp/raien/holiday.php",
+   "checked": "2026-12-15",
+   "cost_jpy": 400,
+   "cost_note_en": "Groups of 20+ ¥320; online date-specified tickets available, same-day tickets also sold",
+   "hours": "9:30-17:30",
+   "last_entry": "17:00",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (the next day if Monday is a holiday or substitute holiday); New Year holidays; last entry 30 minutes before closing (16:00 in Oct-Mar)",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+     ],
+     "hours": "9:30-16:30"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "4月～9月：午前9時30分～午後5時30分 / 10月～3月：午前9時30分～午後4時30分 / ※入園は閉園時刻の30分前までとなっています。/ 毎週月曜日（月曜日が祝日または振替休日の場合は、その翌日）/ 一般 400円"
+  },
+  "スモールワールズTOKYO": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.smallworlds.jp/ticket/",
+   "checked": "2026-12-15",
+   "cost_jpy": 3200,
+   "cost_note_en": "adult (18+) admission pass, same price on the day and in advance; online advance booking recommended but not required",
+   "hours": "9:00-19:00",
+   "last_entry": "18:00",
+   "closed_days": [],
+   "closed_note_en": "no regular closed days (every Dec 2026 date open per the calendar, https://www.smallworlds.jp/calendar/); 31 Dec 9:00-17:00; hours may change without notice",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "大人 3,200円 ※金額は全て税込 / ミュージアム窓口にて当日券もご購入できます。 / 09:00－19:00（最終入場 18:00） / 最終入場は閉館の1時間前になります。"
+  },
+  "旧芝離宮恩賜庭園": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tokyo-park.or.jp/park/kyu-shiba-rikyu/",
+   "checked": "2026-12-15",
+   "cost_jpy": 150,
+   "cost_note_en": "",
+   "hours": "9:00-17:00",
+   "last_entry": "16:30",
+   "closed_days": [],
+   "closed_note_en": "29 Dec-1 Jan; hours may be extended during events",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "午前9時～午後5時（入園は午後4時30分まで） / 年末・年始(12月29日～翌年1月1日まで) / 一般 150円"
+  },
+  "水天宮": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.suitengu.or.jp/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "No admission fee stated (shrine). Amulet office 8:00-18:00; prayer reception 8:00-15:00.",
+   "hours": "7:00-18:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開門時間：７時〜１８時 / 神  札  所：８時〜１８時 / 祈祷受付：８時〜１５時"
+  },
+  "消防博物館": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.tfd.metro.tokyo.lg.jp/taiken/hkkan/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "",
+   "hours": "9:30-17:00",
+   "last_entry": "16:30",
+   "closed_days": [
+    "mon"
+   ],
+   "closed_note_en": "Mondays (open on a Monday holiday, closed the next weekday; open if 1 Sep, 1 Oct or 17 Jan falls on a Monday); 29 Dec-3 Jan",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "午前9時30分～午後5時（最終入館は午後4時30分）; 毎週月曜日; 年末年始：12月29日～1月3日; 無料"
+  },
+  "ニコライ堂": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://nikolaido.org/archondriki/",
+   "checked": "2026-12-15",
+   "cost_jpy": 300,
+   "cost_note_en": "Visit donation; junior high ¥100, elementary and younger free; groups of 10-30 must book a week ahead",
+   "hours": "13:00-16:00",
+   "last_entry": null,
+   "closed_days": [
+    "mon",
+    "sun"
+   ],
+   "closed_note_en": "Mondays, Sundays and national holidays (also the Tuesday after a Monday holiday); closures for church events per the visit calendar (e.g. 4 Dec 2026, 29 Dec-3 Jan)",
+   "hours_by_day": {},
+   "hours_by_month": [
+    {
+     "months": [
+      10,
+      11,
+      12,
+      1,
+      2,
+      3
+     ],
+     "hours": "13:00-15:30"
+    }
+   ],
+   "reservation_required": false,
+   "quote": "夏季：4月〜 9月 / 13時〜16時 / 冬季：10月～3月 / 13時～15時30分 / 拝観献金：大人300円（中学生100円、小学生以下無料）"
+  },
+  "寛永寺": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://kaneiji.jp/tenjyo_schedule",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "worship at the outer sanctuary (外陣) of the main hall (根本中堂) is free; inner sanctuary and ceiling painting ¥500 (high school students and younger free)",
+   "hours": "10:00-16:00",
+   "last_entry": "15:40",
+   "closed_days": [],
+   "closed_note_en": "no weekly closures; closed or shortened on event days (see the calendar); Dec 2026 closed 14-15 and 28-31 Dec",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "◆参拝時間　10:00～16:00 / 外陣までの参拝は無料です / 中陣拝観料　500円 / 最終受付15:40迄 / 16時には閉堂いたします"
+  },
+  "武蔵国分寺跡": {
+   "status": "unverified",
+   "reason": "Kokubunji City pages give hours and fee only for the site museum inside Otaka-no-michi Yusuien (9:00-17:00, last entry 16:45, 100 yen, closed Mondays and 29 Dec-3 Jan; 2026-27 year-end closure 28 Dec-4 Jan). No hours or fee are stated for the open-air ruins themselves.",
+   "url": "https://www.city.kokubunji.tokyo.jp/shisetsu/kouen/1005196/1004239.html",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "Site museum requires the Otaka-no-michi Yusuien entry fee of 100 yen",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "(資料館) 午前9時から午後5時まで（入園は4時45分まで） / 月曜日（祝日・振替休日にあたる場合は直後の平日） / 年末年始（12月29日から1月3日まで） / 一般 100円（年間パスポート1,000円）"
+  },
+  "泉岳寺": {
+   "status": "verified",
+   "reason": "",
+   "url": "https://sengakuji.or.jp/access/",
+   "checked": "2026-12-15",
+   "cost_jpy": 0,
+   "cost_note_en": "Grounds free; Ako Gishi Memorial Museum adult ¥500 (9:00-15:30); ¥500 incense offering requested at the 47 ronin graves. The English 'About' page still shows older seasonal hours (7:00-18:00 Apr-Sep / 7:00-17:00 Oct-Mar); the Japanese access page says 7:00-16:00 all year.",
+   "hours": "7:00-16:00",
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "開閉門時間：通年 7:00～16:00 / 赤穂義士記念館 拝観時間：通年 9:00～15:30 / 大人 500円 / お線香料（500円）"
+  },
+  "カレッタ汐留 スカイレストラン": {
+   "status": "unverified",
+   "reason": "Official site caretta.jp returned HTTP 503 Service Unavailable on two attempts",
+   "url": "https://www.caretta.jp/",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": ""
+  },
+  "雑司ヶ谷霊園": {
+   "status": "unverified",
+   "reason": "Official Tokyo Park Association page has a gate-hours section but lists no gate or visiting hours; only management office hours are given",
+   "url": "https://www.tokyo-park.or.jp/reien/zoshigaya/index.html",
+   "checked": "2026-12-15",
+   "cost_jpy": null,
+   "cost_note_en": "No visitor fee stated",
+   "hours": null,
+   "last_entry": null,
+   "closed_days": [],
+   "closed_note_en": "Management office 8:30-17:30, closed 29 Dec-3 Jan; cemetery visiting hours not stated",
+   "hours_by_day": {},
+   "hours_by_month": [],
+   "reservation_required": false,
+   "quote": "管理事務所窓口の開所時間 8:30～17:30（書類受付は～16:30）/ 管理事務所、納骨堂の休日 年末年始（12月29日～1月3日）"
+  }
+ }
+}
