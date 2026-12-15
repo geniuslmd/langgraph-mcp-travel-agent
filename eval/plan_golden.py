@@ -87,11 +87,20 @@ def run_case(case: dict) -> tuple[dict, list[dict], list[dict]]:
 GRID = {
     "CURATED_VALUE": [30.0, 40.0],
     "FAME_VALUE": [30.0, 45.0],
-    "OSM_VALUE": [15.0, 20.0],
     "WIKI_VALUE": [15.0, 30.0, 45.0],
+    # 201: the same bonus for any article longer than a stub; 10,000: by length.
+    "WIKI_FULL_CHARS": [201, 10_000],
     "PARK_AREA_VALUE": [15.0, 22.5],
     "REPEAT_DISCOUNT": [0.75, 0.85],
 }
+
+
+HELDOUT_NOTE = """Held-out: scored once, at a74671c (`eval/plan_golden_heldout.md`), and with the older greedy
+ranking (5445961) for a baseline; never with a later ranking. One exposure to know about: on 2026-12-15 the
+plans of 22 other requests were read by eye with the ranking of that day (between a74671c and the current
+one), and two of them touch the held-out set: 押上 + viewpoint, the same start and tag as `oshiage-viewpoint`,
+and 両国 + museum, history, close to `ryogoku-museum`. Nothing was changed because of those two plans. Another
+of the 22, 浦和 + shrine, did lead to the round6-local cases."""
 
 
 def dev_ids(split: dict) -> list[str]:
@@ -137,7 +146,13 @@ def write_tuning(rows: list[tuple], path: Path) -> None:
              "| cases | checks | " + " | ".join(GRID) + " |", "|---" * (len(GRID) + 2) + "|"]
     for ok, checks, p in rows[:12]:
         lines.append(f"| {ok} | {checks} | " + " | ".join(str(p[k]) for k in GRID) + " |")
-    lines += ["", f"({len(rows)} grid points; top 12 shown.)", ""]
+    lines += ["", f"({len(rows)} grid points; top 12 shown.)", "",
+              "Is the article bonus better by length or the same for every article? Best row of each:", "",
+              "| bonus | cases | checks |", "|---|---|---|"]
+    for name, full in (("by length", 10_000), ("same for every article", 201)):
+        ok, checks, _ = next(r for r in rows if r[2]["WIKI_FULL_CHARS"] == full)
+        lines.append(f"| {name} | {ok} | {checks} |")
+    lines += ["", HELDOUT_NOTE, ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -179,6 +194,8 @@ def write_report(res: dict, path: Path) -> None:
              "", "| check | passed |", "|---|---|"]
     lines += [f"| {k} | {a}/{b} |" for k, (a, b) in res["per_check"].items()]
     lines += ["", "| case | result | plan (hop minutes) |", "|---|---|---|", *res["rows"], ""]
+    if res["which"] == "dev":
+        lines += [HELDOUT_NOTE, ""]
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -196,6 +213,9 @@ def main() -> int:
             return 1
         SPLIT.write_text(json.dumps(make_split(load_cases()), indent=1) + "\n", encoding="utf-8")
         return 0
+    if args.cmd == "score" and args.which == "heldout" and (ROOT / "eval" / "plan_golden_heldout.md").exists():
+        print("the held-out set was scored once, at a74671c; it is not fresh any more", file=sys.stderr)
+        return 1
     if args.cmd == "tune":
         rows = tune()
         write_tuning(rows, ROOT / "eval" / "plan_golden_tuning.md")

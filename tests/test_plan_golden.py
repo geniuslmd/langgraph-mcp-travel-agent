@@ -37,3 +37,10 @@ def test_checks():
     assert not any(bad[k] for k in ("any_of", "must_not_include", "max_hop_min", "max_travel_share"))
     assert bad["min_stops"] and bad["max_unknown"]
     assert pg.check(case, [], [])["min_stops"] is False
+
+
+def test_the_held_out_set_is_not_scored_twice(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["plan_golden.py", "score", "heldout"])
+    monkeypatch.setattr(pg, "score", lambda which: 1 / 0)
+    assert pg.main() == 1
+    assert "scored once" in capsys.readouterr().err
