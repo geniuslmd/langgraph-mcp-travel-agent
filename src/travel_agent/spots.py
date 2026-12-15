@@ -108,9 +108,14 @@ def search(tag: str = "", area: str = "", near_station: str = "", limit: int = L
     return {"count": len(hits), "returned": len(spots), "spots": spots}
 
 
+KNOWN_CAP = 20
+
+
 def candidates(tags: list[str], start_station: str, tier2_cap: int = 40) -> list[dict]:
-    """Planner candidates for any of ``tags``: every matching tier-1 spot plus
-    the ``tier2_cap`` nearest plannable tier-2 spots to the start station."""
+    """Planner candidates for any of ``tags``: every matching tier-1 spot,
+    the ``tier2_cap`` nearest plannable tier-2 spots to the start station, and
+    the KNOWN_CAP nearest widely known ones (an article in another language):
+    there are more than 40 temples nearer to 蒲田 than 池上本門寺."""
     want = set(tags)
     tier1, tier2 = [], []
     for s in _all():
@@ -123,4 +128,6 @@ def candidates(tags: list[str], start_station: str, tier2_cap: int = 40) -> list
             if d is not None:
                 tier2.append((d, s["name_ja"], s))
     tier2.sort(key=lambda x: (x[0], x[1]))
-    return tier1 + [s for _d, _n, s in tier2[:tier2_cap]]
+    near = [s for _d, _n, s in tier2[:tier2_cap]]
+    known = [s for _d, _n, s in tier2[tier2_cap:] if s.get("wiki_langs")]
+    return tier1 + near + known[:KNOWN_CAP]

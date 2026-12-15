@@ -140,11 +140,13 @@ def test_the_ranking_weights_are_quoted_from_the_planner():
     from travel_agent import planner as p
 
     line = next(x for x in README.splitlines() if x.startswith("- **選び方**"))
-    for text in (f"（Tier 1）が {p.TIER1_VALUE:g}", f"OSM スポットが {p.OSM_VALUE:g} に", f"有無（+{p.WIKI_VALUE:g}）",
-                 f"長さ（最大 +{p.LEAD_VALUE:g}）", f"英語名（+{p.EN_NAME_VALUE:g}）",
-                 f"面積（最大 +{p.PARK_AREA_VALUE:g}）",
+    langs = {s["name_ja"]: s.get("wiki_langs") for s in TIER1}
+    for text in (f"（Tier 1）が {p.CURATED_VALUE:g}", f"OSM スポットが {p.OSM_VALUE:g}（",
+                 f"記事があれば +{p.WIKI_VALUE:g}）",
+                 f"対数で最大 +{p.FAME_VALUE:g}。", f"面積（最大 +{p.PARK_AREA_VALUE:g}）",
                  f"{p.REPEAT_DISCOUNT:g} 倍", f"t/{p.TRAVEL_SCALE_MIN:g}", f"待ち × {p.WAIT_WEIGHT:g}",
-                 f"1 か所 {p.VISIT_COST:g} 分"):
+                 f"1 か所 {p.VISIT_COST:g} 分", f"歩いて {p.WALK_HOP_MAX_MIN} 分以内",
+                 f"浅草寺 {langs['浅草寺']}、新宿御苑 {langs['新宿御苑']}、深大寺 {langs['深大寺']}"):
         assert text in line, text
     assert p.RETURN_WEIGHT == 1.0  # quoted without a factor
 
@@ -158,9 +160,14 @@ def test_tool_count_is_quoted_from_the_servers():
 
 
 def test_golden_set_scores_are_quoted_from_the_reports():
-    for which, label in (("dev", "開発用"), ("heldout", "ホールドアウト")):
-        report = (ROOT / "eval" / f"plan_golden_{which}.md").read_text(encoding="utf-8")
-        score = re.search(r"\*\*(\d+/\d+) cases pass\*\*", report).group(1)
-        assert f"| {label} | **{score}**" in README
-    commit = re.search(r"at commit (\w+)\.", report).group(1)
-    assert f"`{commit}` で 1 回だけ採点" in README
+    dev = (ROOT / "eval" / "plan_golden_dev.md").read_text(encoding="utf-8")
+    groups = {g: (int(a), int(b)) for g, a, b in re.findall(r"([\w-]+) (\d+)/(\d+)",
+                                                            dev.split("By origin:")[1].split("\n")[0])}
+    first = groups.pop("original")
+    added = [sum(v[i] for v in groups.values()) for i in (0, 1)]
+    assert f"| 7/22 | 18/22 | {first[0]}/{first[1]} |" in README
+    assert f"| — | — | {added[0]}/{added[1]} |" in README
+    # The held-out set was scored once; the report must stay that run's.
+    held = (ROOT / "eval" / "plan_golden_heldout.md").read_text(encoding="utf-8")
+    assert "at commit a74671c." in held and "**10/10 cases pass**" in held
+    assert "| 7/10 | **10/10** | 採点しない |" in README

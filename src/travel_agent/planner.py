@@ -28,7 +28,7 @@ state machine with verifiable constraints.
   some minutes of travel (popularity x relevance, with diminishing returns
   for repeats); the plan maximises value minus travel over its stops with
   a beam search, and ends early rather than add a stop worth less than
-  the trip to it. The weights were tuned on the dev half of
+  the trip to it. The weights were tuned on the dev cases of
   eval/plan_golden.json only.
 
 The planner is deterministic: weather comes from the get_weather tool
@@ -48,7 +48,8 @@ import datetime as dt
 import json
 import math
 import re
-from typing import TypedDict
+from collections import Counter
+from typing import NamedTuple, TypedDict
 from zoneinfo import ZoneInfo
 
 from langgraph.graph import END, START, StateGraph
@@ -81,28 +82,31 @@ MAX_WAIT_MIN = 60
 # A stop is added only when that is positive, so a plan ends early instead
 # of being padded; the first stop is always the best one reachable. Values
 # steer the choice only; the times shown stay real.
-# Popularity (minutes): a curated tier-1 sight TIER1_VALUE; an OSM spot
-# OSM_VALUE plus WIKI_VALUE with a Wikipedia article, plus up to LEAD_VALUE
-# by the length of the article's lead (a stub has a one-line lead), plus
-# EN_NAME_VALUE with an English name in OSM, plus up to PARK_AREA_VALUE for
-# a park, by log10 of its outline area (1 ha -> 0, 100 ha -> full).
-# The weights were chosen by a small grid search on the dev half of
-# eval/plan_golden.json (python eval/plan_golden.py tune); the held-out
-# half was scored once afterwards.
-TIER1_VALUE = 70.0
+# Popularity (minutes): CURATED_VALUE for a tier-1 spot (checked hours and
+# price), or OSM_VALUE for an OSM one, plus WIKI_VALUE with a Wikipedia
+# article; plus up to FAME_VALUE by the number of language editions with an
+# article about the sight (tools/add_fame.py), log scale: 東京スカイツリー
+# 70, 新宿御苑 21, 深大寺 4, a neighbourhood park 0. Until 2026-12-15 every
+# tier-1 spot was worth the same 70 and a good OSM park 68, so a flagship
+# was one of many equals and the shortest trip decided (see
+# docs/ranking.md). Plus up to PARK_AREA_VALUE for a park, by log10
+# of its outline area (1 ha -> 0, 100 ha -> full).
+# The weights were chosen by a small grid search on the dev cases of
+# eval/plan_golden.json (python eval/plan_golden.py tune).
+CURATED_VALUE = 40.0
 OSM_VALUE = 15.0
 WIKI_VALUE = 15.0
-LEAD_VALUE = 22.5
-LEAD_FULL_CHARS = 140
-EN_NAME_VALUE = 7.5
+FAME_VALUE = 45.0
+FAME_FULL_LANGS = 40
 PARK_AREA_VALUE = 22.5
 # Relevance: the value is cut by TAG_POSITION_DISCOUNT for each place the
 # requested tag sits down the spot's tag list (サンシャイン水族館 is an
 # aquarium first, サンシャインシティ a mall with one).
-TAG_POSITION_DISCOUNT = 0.05
-# Diminishing returns: each earlier stop matching the same requested tag
-# multiplies a spot's value by REPEAT_DISCOUNT (the fourth temple of the
-# day is worth less than the first).
+TAG_POSITION_DISCOUNT = 0.15
+# Diminishing returns: of the stops matching the same requested tag, the best
+# counts in full, the second REPEAT_DISCOUNT of its value, and so on, in
+# whatever order they are visited (it used to go by visiting order, so
+# 深大寺 as the day's third temple was worth 28 % less than as the first).
 REPEAT_DISCOUNT = 0.85
 # Travel cost grows faster than the minutes: a hop of t minutes costs
 # t * (1 + t / TRAVEL_SCALE_MIN). Short hops are part of a day out; a long
@@ -116,15 +120,19 @@ RETURN_WEIGHT = 1.0
 WAIT_WEIGHT = 0.5
 # Fixed cost of a stop (getting in and out, finding the way).
 VISIT_COST = 10.0
-# Beam search: partial plans kept per step, and best next stops tried from each.
-BEAM_WIDTH = 6
-BRANCH = 8
+# Beam search: partial plans kept per step (at most PER_STATION ending at the
+# same station, so one cluster of sights does not fill the beam), and best next
+# stops tried from each. eval/plan_search_gap.md compares it with an exact solve.
+BEAM_WIDTH = 24
+PER_STATION = 4
+BRANCH = 30
 WALK_M_PER_MIN = 80
 BUS_WAIT_MIN = 5  # allowance for a bus, as for a change of train
 # First trains run from about 05:00; a plan that starts earlier waits for
 # them (walking between spots at the same station is not held back).
 RAIL_FIRST_MIN = 5 * 60
 WALK_DETOUR = 1.3  # street distance / straight line
+WALK_HOP_MAX_MIN = 25  # the longest walk offered instead of a train (~1.5 km)
 
 
 class PlanRequestError(ValueError):
@@ -321,17 +329,42 @@ def _spot_ref(spot: dict, reason: str) -> dict:
             "name_en": spot.get("name_en") or spot.get("name_ja", spot["name"]), "reason": reason}
 
 
-def _hop_minutes(prev_spot: dict | None, station: str, spot: dict, reach: dict[str, float]) -> float | None:
+def _direct_walk(prev_spot: dict | None, station: str, spot: dict) -> int | None:
+    """Minutes to walk there all the way, from the previous spot or the start
+    station; None beyond WALK_HOP_MAX_MIN. 森美術館 and 国立新美術館 have
+    different stations but are a 12-minute walk apart."""
+    if prev_spot is not None:
+        if abs(prev_spot["lat"] - spot["lat"]) > 0.02 or abs(prev_spot["lon"] - spot["lon"]) > 0.02:
+            return None  # over 1.8 km: no need to measure
+        metres = _spot_gap_m(prev_spot, spot)
+    elif station == spot["station"]:
+        metres = catalogue.walk_m(spot)
+    else:
+        km = catalogue.distance_km(spot, station)
+        if km is None:
+            return None
+        metres = km * 1000
+    minutes = _walk_min(metres)
+    return minutes if minutes <= WALK_HOP_MAX_MIN else None
+
+
+def _hop_minutes(prev_spot: dict | None, station: str, spot: dict, reach: dict[str, float],
+                 access: float | None = None, leave: float | None = None) -> float | None:
     """Approximate minutes from the previous spot (or the start station) to
-    ``spot``: walk to the station, ride, walk to the spot. Spots at the same
-    station are walked between directly."""
+    ``spot``: walk to the station, ride, walk to the spot -- or walk all the
+    way where that is no slower. Spots at one station are always walked.
+    ``access`` / ``leave``: _access_min of the spot and the previous one, if
+    the caller has them."""
+    walk = _direct_walk(prev_spot, station, spot)
     if prev_spot is not None and prev_spot["station"] == spot["station"]:
-        return _walk_min(_spot_gap_m(prev_spot, spot))
+        return walk if walk is not None else _walk_min(_spot_gap_m(prev_spot, spot))
     ride = reach.get(spot["station"])
     if ride is None:
-        return None
-    out = _access_min(prev_spot) if prev_spot else 0
-    return out + ride + _access_min(spot)
+        return walk
+    if leave is None:
+        leave = _access_min(prev_spot) if prev_spot else 0
+    by_train = leave + ride + (_access_min(spot) if access is None else access)
+    return by_train if walk is None else min(walk, by_train)
 
 
 def _full_hop(prev_spot: dict | None, station: str, spot: dict) -> tuple[int, dict | None, int]:
@@ -340,8 +373,12 @@ def _full_hop(prev_spot: dict | None, station: str, spot: dict) -> tuple[int, di
         walk = _walk_min(_spot_gap_m(prev_spot, spot))
         return walk, None, walk
     route = get_router().route(station, spot["station"])
-    walk = (_access_min(prev_spot) if prev_spot else 0) + _access_min(spot)
-    return int(round(route["total_minutes_approx"])) + walk, route, walk
+    access = (_access_min(prev_spot) if prev_spot else 0) + _access_min(spot)
+    walk = _direct_walk(prev_spot, station, spot)
+    if walk is not None and station != spot["station"] and (
+            "error" in route or walk <= round(route["total_minutes_approx"]) + access):
+        return walk, None, walk
+    return int(round(route["total_minutes_approx"])) + access, route, access
 
 
 def _depart(clock: int, station: str, spot: dict) -> int:
@@ -356,19 +393,23 @@ def quality(spot: dict) -> str:
     return "wikipedia" if spot.get("desc_source") == "Wikipedia" else "other"
 
 
+def fame(spot: dict) -> float:
+    """0-1: how widely known the spot is, by the number of other languages
+    with a Wikipedia article about it (log scale; FAME_FULL_LANGS -> 1)."""
+    langs = spot.get("wiki_langs") or 0
+    return min(math.log1p(langs) / math.log1p(FAME_FULL_LANGS), 1.0)
+
+
 def popularity(spot: dict) -> float:
-    """How many minutes of travel a visit is worth (see TIER1_VALUE)."""
+    """How many minutes of travel a visit is worth (see OSM_VALUE)."""
     if spot.get("tier", 1) == 1:
-        return TIER1_VALUE
-    value = OSM_VALUE
-    if spot.get("wiki") or spot.get("desc_source") == "Wikipedia":
-        lead = max(len(spot.get(f) or "") for f in ("desc_ja", "desc_en", "desc_zh"))
-        value += WIKI_VALUE + LEAD_VALUE * min(lead, LEAD_FULL_CHARS) / LEAD_FULL_CHARS
-    if spot.get("name_en") and spot.get("name_en") != spot.get("name_ja"):
-        value += EN_NAME_VALUE
+        out = CURATED_VALUE
+    else:
+        out = OSM_VALUE + (WIKI_VALUE if quality(spot) == "wikipedia" else 0.0)
+    out += FAME_VALUE * fame(spot)
     if spot.get("park_m2"):
-        value += PARK_AREA_VALUE * min(max(math.log10(spot["park_m2"] / 10_000) / 2, 0.0), 1.0)
-    return value
+        out += PARK_AREA_VALUE * min(max(math.log10(spot["park_m2"] / 10_000) / 2, 0.0), 1.0)
+    return out
 
 
 def matched_tag(spot: dict, tags: list[str]) -> tuple[int, str]:
@@ -379,44 +420,100 @@ def matched_tag(spot: dict, tags: list[str]) -> tuple[int, str]:
     return len(spot.get("tags", [])), ""
 
 
-def value(spot: dict, tags: list[str], selected: list[dict]) -> float:
-    """Value of adding ``spot`` after ``selected`` for a request for ``tags``."""
+def worth(spot: dict, tags: list[str]) -> tuple[str, float]:
+    """(matched tag, popularity x relevance) for a request for ``tags``."""
     pos, tag = matched_tag(spot, tags)
-    repeats = sum(1 for s in selected if matched_tag(s, tags)[1] == tag)
-    relevance = max(1.0 - TAG_POSITION_DISCOUNT * pos, 0.0)
-    return popularity(spot) * relevance * REPEAT_DISCOUNT ** repeats
+    return tag, popularity(spot) * max(1.0 - TAG_POSITION_DISCOUNT * pos, 0.0)
+
+
+def _set_value(worths: list[tuple[str, float]]) -> float:
+    by_tag: dict[str, list[float]] = {}
+    for tag, v in worths:
+        by_tag.setdefault(tag, []).append(v)
+    return sum(v * REPEAT_DISCOUNT ** i for vs in by_tag.values() for i, v in enumerate(sorted(vs, reverse=True)))
+
+
+def visits_value(spots: list[dict], tags: list[str]) -> float:
+    """Value of a set of visits: per matched tag, the best counts in full,
+    the next REPEAT_DISCOUNT of its value, and so on. It depends on which
+    spots are in the plan, not on their order: a flagship visited last is
+    still the one that counts in full."""
+    return _set_value([worth(s, tags) for s in spots])
+
+
+def value(spot: dict, tags: list[str], selected: list[dict]) -> float:
+    """What ``spot`` adds to the value of the visits ``selected``."""
+    return visits_value([*selected, spot], tags) - visits_value(selected, tags)
 
 
 def gain(spot: dict, tags: list[str], selected: list[dict], travel: float, wait: float) -> float:
     """What adding the stop adds to the plan's score."""
-    return value(spot, tags, selected) - travel_cost(travel) - WAIT_WEIGHT * wait - VISIT_COST
+    return value(spot, tags, selected) - hop_cost(travel, wait)
+
+
+def hop_cost(travel: float, wait: float) -> float:
+    return travel_cost(travel) + WAIT_WEIGHT * wait + VISIT_COST
 
 
 def travel_cost(minutes: float) -> float:
     return minutes * (1 + minutes / TRAVEL_SCALE_MIN)
 
 
-def _options(state: PlanState, plan: dict, remaining: list[dict], day, router) -> list[tuple]:
-    """Feasible next stops from a partial plan, best gain first."""
+class _Stop(NamedTuple):
+    """A candidate with what does not depend on the plan, computed once."""
+    spot: dict
+    key: str
+    opens: int
+    latest: int
+    worth: tuple[str, float]
+    access: int
+
+
+def _stops(state: PlanState, remaining: list[dict], day) -> list[_Stop]:
+    """The candidates open on ``day``."""
+    return [_Stop(s, _key(s), hours[0], latest_start(s, hours), worth(s, state["tags"]), _access_min(s))
+            for s in remaining if (hours := spot_hours(s, day))]
+
+
+def _options(plan: dict, stops: list[_Stop], router, branch: int | None = None) -> list[tuple]:
+    """Feasible next stops from a partial plan, best gain first (the first
+    ``branch``, or all)."""
     reach = router.minutes_from(plan["station"])
+    base = _set_value(plan["worths"])
+    leave = _access_min(plan["prev"]) if plan["prev"] else 0
+    adds: dict[tuple[str, float], float] = {}  # many stops are worth the same
     out = []
-    for spot in remaining:
-        if _key(spot) in plan["keys"]:
+    for stop in stops:
+        if stop.key in plan["keys"]:
             continue
-        hours = spot_hours(spot, day)
-        mins = _hop_minutes(plan["prev"], plan["station"], spot, reach) if hours else None
+        mins = _hop_minutes(plan["prev"], plan["station"], stop.spot, reach, stop.access, leave)
         if mins is None:
             continue
-        arrive = _depart(plan["clock"], plan["station"], spot) + mins
-        start = max(arrive, hours[0])
-        if start - arrive > MAX_WAIT_MIN or start > latest_start(spot, hours):
+        arrive = _depart(plan["clock"], plan["station"], stop.spot) + mins
+        start = max(arrive, stop.opens)
+        if start - arrive > MAX_WAIT_MIN or start > stop.latest:
             continue
-        g = gain(spot, state["tags"], plan["selected"], mins, start - arrive)
+        if stop.worth not in adds:
+            adds[stop.worth] = _set_value([*plan["worths"], stop.worth]) - base
+        g = adds[stop.worth] - hop_cost(mins, start - arrive)
         if plan["selected"] and g <= 0:
             continue
-        out.append((-g, _key(spot), spot, start))
-    out.sort(key=lambda x: (x[0], x[1]))
-    return out[:BRANCH]
+        out.append((-g, stop, start))
+    out.sort(key=lambda x: (x[0], x[1].key))
+    return out[:branch]
+
+
+def _start_plan(state: PlanState, clock: int) -> dict:
+    return {"score": 0.0, "selected": [], "keys": frozenset(), "clock": clock,
+            "station": state["start_station"], "prev": None, "worths": []}
+
+
+def _extend(plan: dict, neg_gain: float, stop: _Stop, begin: int) -> dict:
+    spot = stop.spot
+    return {"score": plan["score"] - neg_gain, "selected": [*plan["selected"], spot],
+            "worths": [*plan["worths"], stop.worth],
+            "keys": plan["keys"] | {stop.key}, "station": spot["station"], "prev": spot,
+            "clock": begin + int(spot.get("stay_min", 60))}
 
 
 def choose(state: PlanState, remaining: list[dict], clock: int, day) -> list[dict]:
@@ -429,22 +526,23 @@ def choose(state: PlanState, remaining: list[dict], clock: int, day) -> list[dic
         back = home.get(plan["station"], 0.0)
         return plan["score"] - RETURN_WEIGHT * travel_cost(back)
 
-    start = {"score": 0.0, "selected": [], "keys": frozenset(), "clock": clock,
-             "station": state["start_station"], "prev": None}
-    beam, best = [start], None
+    stops = _stops(state, remaining, day)
+    beam, best = [_start_plan(state, clock)], None
     for _depth in range(state["max_spots"]):
         grown = []
         for plan in beam:
-            for neg_gain, key, spot, begin in _options(state, plan, remaining, day, router):
-                nxt = {"score": plan["score"] - neg_gain, "selected": [*plan["selected"], spot],
-                       "keys": plan["keys"] | {key}, "station": spot["station"], "prev": spot,
-                       "clock": begin + int(spot.get("stay_min", 60))}
+            for neg_gain, stop, begin in _options(plan, stops, router, BRANCH):
+                nxt = _extend(plan, neg_gain, stop, begin)
                 nxt["total"] = total(nxt)
                 grown.append(nxt)
         if not grown:
             break
         grown.sort(key=lambda p: (-p["total"], [_key(s) for s in p["selected"]]))
-        beam = grown[:BEAM_WIDTH]
+        beam, ends = [], Counter()
+        for plan in grown:
+            if len(beam) < BEAM_WIDTH and ends[plan["station"]] < PER_STATION:
+                ends[plan["station"]] += 1
+                beam.append(plan)
         if best is None or beam[0]["total"] > best["total"]:
             best = beam[0]
     return best["selected"] if best else []

@@ -3,6 +3,7 @@ around the real live_server function with the HTTP call mocked, so the
 live_server -> planner contract itself is exercised."""
 import asyncio
 import datetime
+import itertools
 import json
 from pathlib import Path
 
@@ -11,6 +12,7 @@ import pytest
 from travel_agent import live_server, planner
 from travel_agent import spots as catalogue
 from travel_agent.planner import _parse_hours, build_plan, build_timed_plan
+from travel_agent.rail_router import get_router
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 TIER1 = json.loads((DATA / "spots.json").read_text(encoding="utf-8"))
@@ -303,11 +305,12 @@ def test_a_good_local_spot_beats_a_distant_famous_one():
 
 def test_value_model():
     tier1 = {"tier": 1, "tags": ["park"]}
-    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "wiki": "ja:a", "desc_ja": "x" * 30}
-    full = dict(stub, desc_ja="x" * 140)
+    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "desc_source": "Wikipedia"}
+    known = dict(stub, wiki_langs=9)
     bare = {"tier": 2, "tags": ["temple"], "name_ja": "b", "name_en": "b"}
-    assert planner.popularity(tier1) == planner.TIER1_VALUE
-    assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(full)
+    assert planner.popularity(tier1) == planner.CURATED_VALUE
+    assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(known)
+    assert planner.fame({"wiki_langs": 0}) == 0 and planner.fame({"wiki_langs": 500}) == 1
     big = dict(bare, tags=["park"], park_m2=1_000_000)
     small = dict(big, park_m2=10_000)
     assert planner.popularity(small) == planner.OSM_VALUE
@@ -317,6 +320,24 @@ def test_value_model():
     aquarium = {"tier": 1, "tags": ["aquarium"]}
     assert planner.value(aquarium, ["aquarium"], []) > planner.value(mall, ["aquarium"], [])
     assert planner.value(aquarium, ["aquarium"], [mall]) < planner.value(aquarium, ["aquarium"], [])
+
+
+def test_curated_sights_are_not_all_worth_the_same():
+    # Regression: every tier-1 spot was worth 70 and 外濠公園 66, so 新宿 +
+    # garden left out 新宿御苑 for whatever was a minute nearer.
+    flagships, others = [[planner.popularity(_spot(n)) for n in names] for names in (
+        ("新宿御苑", "明治神宮"), ("千鳥ヶ淵", "目黒川沿岸", "ミヤシタパーク"))]
+    assert min(flagships) > 1.2 * max(others), (flagships, others)
+
+
+def test_the_value_of_a_set_of_visits_does_not_depend_on_their_order():
+    # Regression: 深大寺 as the third temple of the day counted 0.72 of its value.
+    flagship = {"tier": 1, "tags": ["temple"], "wiki_langs": 20}
+    small = {"tier": 2, "tags": ["temple"], "name_ja": "a"}
+    tags = ["temple"]
+    assert planner.visits_value([flagship, small, small], tags) == planner.visits_value([small, small, flagship], tags)
+    late = planner.value(flagship, tags, [small, small])
+    assert late > planner.popularity(flagship) - planner.popularity(small) * 0.6
 
 
 def test_travel_cost_grows_faster_than_the_minutes():
@@ -400,3 +421,37 @@ def test_empty_plan_reasons_cover_hours_budget_and_price(monkeypatch):
 
 def test_a_plan_with_stops_has_no_empty_reason():
     assert plan(tags=["art"])["empty_reason"] is None
+
+
+def _names(**req):
+    return [s["name_ja"] for s in plan(budget_jpy=5000, people=1, date="2026-12-16", **req)["selected"]]
+
+
+def test_flagship_sights_are_not_dropped_for_nearer_ones():
+    # Regression: every tier-1 spot was worth the same, so the shortest trip
+    # decided (docs/ranking.md). Reviewer's cases, then the dev misses.
+    got = _names(start_station="新宿", tags=["garden", "nature"], max_spots=3)
+    assert {"新宿御苑", "明治神宮"} <= set(got), got
+    for n in (2, 3):
+        got = _names(start_station="新宿御苑前", tags=["park", "garden"], max_spots=n)
+        assert "新宿御苑" in got, got
+        got = _names(start_station="調布", tags=["temple", "nature"], max_spots=n)
+        assert "深大寺" in got, got
+    assert {"国立新美術館", "森美術館"} & set(_names(start_station="六本木", tags=["art"], max_spots=2))
+    assert "新宿御苑" in _names(start_station="新宿", tags=["park"], max_spots=3)
+
+
+def test_the_value_of_a_plan_does_not_depend_on_the_order():
+    spots = [_spot(n) for n in ("浅草寺", "増上寺", "深大寺")]
+    values = {round(planner.visits_value(list(o), ["temple"]), 6) for o in itertools.permutations(spots)}
+    assert len(values) == 1
+
+
+def test_nearby_spots_with_different_stations_are_walked_between():
+    # Regression: 森美術館 to 国立新美術館 was priced as a 24-minute train trip.
+    mori, nact = _spot("森美術館"), _spot("国立新美術館")
+    assert mori["station"] != nact["station"]
+    reach = get_router().minutes_from(mori["station"])
+    assert planner._hop_minutes(mori, mori["station"], nact, reach) <= 15
+    reach = get_router().minutes_from("六本木")
+    assert planner._hop_minutes(None, "六本木", nact, reach) <= 12

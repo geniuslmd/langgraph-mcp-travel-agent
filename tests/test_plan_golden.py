@@ -9,9 +9,13 @@ def _leg(minutes, start, end):
 
 
 def test_split_is_fixed_by_the_seed_and_covers_every_case_once():
-    cases = pg.load_cases()
+    # Cases added after the held-out run are dev cases; the split is of the
+    # original 32.
+    cases = [c for c in pg.load_cases() if "added" not in c]
     stored = json.loads(pg.SPLIT.read_text(encoding="utf-8"))
+    added = stored.pop("dev_added")
     assert pg.make_split(cases) == stored
+    assert added == [c["id"] for c in pg.load_cases() if "added" in c]
     assert len(stored["heldout"]) == pg.HELDOUT_N
     assert sorted(stored["dev"] + stored["heldout"]) == sorted(c["id"] for c in cases)
 

@@ -30,5 +30,13 @@ def test_candidates_cap_tier2_and_keep_every_tier1_match():
     c = catalogue.candidates(["park"], "新宿", tier2_cap=5)
     tier1 = [s for s in catalogue.all_spots() if s["tier"] == 1 and "park" in s["tags"]]
     assert sum(s["tier"] == 1 for s in c) == len(tier1)
-    assert sum(s["tier"] == 2 for s in c) == 5
+    tier2 = [s for s in c if s["tier"] == 2]
+    assert 5 < len(tier2) <= 5 + catalogue.KNOWN_CAP
+    assert all(s["wiki_langs"] for s in tier2[5:])  # beyond the cap, only widely known ones
     assert all(s["plannable"] for s in c if s["tier"] == 2)
+
+
+def test_a_well_known_temple_is_a_candidate_behind_forty_nearer_ones():
+    # Regression: 池上本門寺 was not even considered from 蒲田.
+    names = [s["name_ja"] for s in catalogue.candidates(["temple"], "蒲田")]
+    assert "池上本門寺" in names
