@@ -140,13 +140,14 @@ def test_the_ranking_weights_are_quoted_from_the_planner():
     from travel_agent import planner as p
 
     line = next(x for x in README.splitlines() if x.startswith("- **選び方**"))
-    langs = {s["name_ja"]: s.get("wiki_langs") for s in TIER1}
+    views = {s["name_ja"]: s.get("wiki_views") for s in [*EXT, *TIER1]}
     for text in (f"（Tier 1）が {p.CURATED_VALUE:g}", f"OSM スポットが {p.OSM_VALUE:g}（",
                  f"記事があれば +{p.WIKI_VALUE:g}）",
                  f"対数で最大 +{p.FAME_VALUE:g}。", f"面積（最大 +{p.PARK_AREA_VALUE:g}）",
                  f"{p.REPEAT_DISCOUNT:g} 倍", f"t/{p.TRAVEL_SCALE_MIN:g}", f"待ち × {p.WAIT_WEIGHT:g}",
                  f"1 か所 {p.VISIT_COST:g} 分", f"歩いて {p.WALK_HOP_MAX_MIN} 分以内",
-                 f"浅草寺 {langs['浅草寺']}、新宿御苑 {langs['新宿御苑']}、深大寺 {langs['深大寺']}"):
+                 f"1 + t/{p.LOCAL_MIN:g} で割り",
+                 f"浅草寺 {views['浅草寺']:,}、西新井大師 {views['西新井大師']:,}、松陰神社 {views['松陰神社']:,}"):
         assert text in line, text
     assert p.RETURN_WEIGHT == 1.0  # quoted without a factor
 
@@ -171,6 +172,21 @@ def test_golden_set_scores_are_quoted_from_the_reports():
     held = (ROOT / "eval" / "plan_golden_heldout.md").read_text(encoding="utf-8")
     assert "at commit a74671c." in held and "**10/10 cases pass**" in held
     assert "| 7/10 | **10/10** | 採点しない |" in README
+
+
+def test_the_variant_comparison_is_quoted_from_its_report():
+    from travel_agent import planner as p
+
+    rows = re.findall(r"^\| (.+?) \| (\d+) \| (\S+) \| (\d+)/64 \| \d+ \| (.*?) ?\|",
+                      (ROOT / "eval" / "plan_variants.md").read_text(encoding="utf-8"), re.M)
+    score = {(v, f, m): (int(n), out) for v, f, m, n, out in rows}
+    used = score["views+local fame", f"{p.FAME_VALUE:g}", f"{p.LOCAL_MIN:g}"]
+    none = [n for (v, _, _), (n, _) in score.items() if v == "none"]
+    top = max(score.values())
+    assert used[1] == "" and used[0] == max(n for n, out in score.values() if not out)
+    assert top[1].startswith("大宮")
+    assert (f"変更前の重みは {score['none', '45', '-'][0]} 件、変更前の方式の最良の重みは {max(none)} 件、"
+            f"採用案は {used[0]} 件です。最高点の案（{top[0]} 件）") in README
 
 
 def test_the_licence_file_counts_the_wikipedia_descriptions():

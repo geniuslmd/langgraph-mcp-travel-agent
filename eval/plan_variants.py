@@ -69,24 +69,19 @@ def fame_by_langs(spot: dict) -> float:
     return min(math.log1p(spot.get("wiki_langs") or 0) / math.log1p(40), 1.0)
 
 
-def fame_by_views(spot: dict) -> float:
-    """Reads of the Japanese article in a year, log scale, 1,000 -> 0, 100,000 -> 1."""
-    return math.log(min(max(spot.get("wiki_views") or 0, 1_000), 100_000) / 1_000) / math.log(100)
-
-
-def worth_local_fame(spot: dict, tags: list[str], from_start: float = 0.0) -> tuple[str, float]:
+def worth_all_local(spot: dict, tags: list[str], from_start: float = 0.0) -> tuple[str, float]:
+    """The whole value, not only the fame part, discounted by distance."""
     from travel_agent import planner as p
 
     pos, tag = p.matched_tag(spot, tags)
-    far = p.FAME_VALUE * p.fame(spot) * (1 - 1 / (1 + from_start / p.LOCAL_MIN))
-    return tag, (p.popularity(spot) - far) * max(1.0 - p.TAG_POSITION_DISCOUNT * pos, 0.0)
+    return tag, p.popularity(spot) * max(1.0 - p.TAG_POSITION_DISCOUNT * pos, 0.0) / (1 + from_start / p.LOCAL_MIN)
 
 
 def _use(params: dict, saved: dict) -> None:
-    pg._apply({"fame": fame_by_langs if params["FAME_BY"] == "langs" else fame_by_views,
+    pg._apply({"fame": fame_by_langs if params["FAME_BY"] == "langs" else saved["fame"],
                "FAME_VALUE": params["FAME_VALUE"], "LOCAL_MIN": params["LOCAL_MIN"],
                "RETURN_WEIGHT": params.get("RETURN_WEIGHT", 1.0),
-               "worth": worth_local_fame if params.get("LOCAL_ON") else saved["worth"]})
+               "worth": saved["worth"] if params.get("LOCAL_ON") else worth_all_local})
 
 
 def broken() -> list[str]:
@@ -143,7 +138,8 @@ def write(rows: list[dict], path: Path) -> None:
              "|---" * (6 + len(names)) + "|"]
     for r in rows:
         lines.append(f"| {r['variant']} | {r['FAME_VALUE']:g} | {_min(r)} | {r['passed']}/{r['total']} | "
-                     f"{r['sights']} | {', '.join(r['broken'])} | " + " | ".join(str(r["groups"][n]) for n in names) + " |")
+                     f"{r['sights']} | {', '.join(r['broken'])} | "
+                     + " | ".join(str(r["groups"][n]) for n in names) + " |")
     lines += ["", "Cases failed by the best setting of each variant (of those not out, if any):", ""]
     for name in VARIANTS:
         own = [r for r in rows if r["variant"] == name]

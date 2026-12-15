@@ -1,4 +1,8 @@
-# Why the planner dropped flagship sights, and what changed
+# Why the planner dropped well-known sights, and what changed
+
+Two rounds: flagships lost to whatever was nearer (first part), then, with fame
+counted, sights near the start lost to famous ones far away
+([second part](#second-round-foreign-fame-swamped-locality)).
 
 The ranking frozen at `a74671c` passed 10/10 held-out cases and 7 of a
 reviewer's 10 fresh ones; the greedy ranking before it passed 8. It left out
@@ -42,7 +46,7 @@ The data had errors too: seven curated positions were 360 m to 2.8 km off
 (亀戸天神社 1.5 km, 砧公園 2.8 km), found by comparing them with their Wikipedia
 articles.
 
-## Changes
+## Changes (2026-12-15)
 
 - **Value**: a curated spot is worth 40 and an OSM one 15 (30 with an article),
   plus up to 45 by the number of Wikipedia language editions that have an
@@ -74,15 +78,69 @@ The weights come from a grid search on the dev cases
 rule of its own. Several settings score within one or two cases of the best, so
 the exact weights should not be read as precise.
 
+## Second round: foreign fame swamped locality
+
+With fame measured by language editions, at `a653c7c`:
+
+| Request | Plan | Left out |
+|---|---|---|
+| 西新井, temple, 5 | 浅草寺, 曹源寺, 寛永寺, 天王寺, 全生庵 | 西新井大師 (1 other language) |
+| 亀戸, 本八幡, 飯田橋 and 御茶ノ水, shrine, 3 | 神田明神 → 東京大神宮 → 靖國神社, each time | 亀戸天神社, 葛飾八幡宮 |
+
+Two causes. Editions in other languages say how well known a place is abroad:
+西新井大師 has one, though its Japanese article was read 23,785 times in a year,
+more than 東京都庭園美術館's, which has ten. And nothing but the travel cost
+spoke for a place near the start, which a cluster of famous sights pays for
+easily.
+
+- **Fame** is now the yearly reads of the Japanese article (2025-12 to 2026-11,
+  `data/wiki_views.json`), on a log scale from 1,000 to 100,000, worth up to 60.
+- **Locality**: the fame part is divided by 1 + t/30, t being the minutes from
+  the start station.
+
+Six variants were compared on 64 dev cases, with the rule for choosing
+committed before the first run ([`eval/plan_variants.md`](../eval/plan_variants.md)).
+Four came first. Neither change helps much alone (page views 48 at best,
+locality 48, no change 46); together they passed 55, but 大宮 + park then
+stopped after one park, since discounting the whole value by distance charges
+for it twice. That breaks a regression test, so the rule excluded it. Two ways
+around that were declared and run next. The one used, discounting only the fame
+part, passed 54, the most of any setting that breaks no test.
+
+Data changes made with it:
+
+- A link to an article that covers several sites is kept if one of them is
+  the spot (松陰神社 in 世田谷 and 萩, its reads shared between the two), or if the
+  article names the spot's station.
+- A spot that is only a part of what its article is about (東京駅丸の内駅舎 and
+  東京駅, KITTE丸の内 and JPタワー, and six more, listed in `data/tier1_wiki.json`)
+  gets the reads of a page of its own name, if there is one, and nothing from
+  the whole.
+- Places OpenStreetMap maps as closed to visitors are not planned: 宮中三殿,
+  大勝院 and 東横神社.
+- A park mapped in parts (芝公園, 青山公園) is planned once.
+- 新宿御苑 had no garden tag, so 新宿 + garden could not find it.
+
 ## Known limits
 
-- The number of language editions measures how well known a sight is abroad. A
-  place loved locally with a Japanese article only counts as unknown, and a
-  recent one (渋谷スカイ, 6) counts for less than its visitors would suggest. Of
-  the eight dev cases about such sights (`round6-local`), three pass.
+- A sight of middling fame can still lose to a cluster of famous ones 15 to 25
+  minutes away: 高岩寺 from 巣鴨 (by 0.6 points), 亀有香取神社, 目黒不動, 川口神社,
+  阿佐谷神明宮. Most of the dev misses are of this kind. No term was added for them.
+- Reads count readers, not visitors: 靖國神社 is read about for other reasons than
+  a visit.
+- 18 tier-1 entries without an article of their own (shopping streets, walks)
+  and OSM spots without a Wikipedia tag have no fame at all. Short articles
+  known in no other language were not looked up (`STUB_CHARS`).
+- "Closed to visitors" is only as good as OpenStreetMap's access tags. A place
+  closed in fact but not tagged so is still planned.
+- Candidates beyond the 40 nearest OSM spots still need an article in another
+  language.
+- FAME_VALUE and LOCAL_MIN were chosen on the dev cases, so 54 of 64 is not an
+  estimate of accuracy. A sealed set measures that
+  ([`eval/plan_golden_sealed_protocol.md`](../eval/plan_golden_sealed_protocol.md)).
 - The remaining dev misses are in `eval/plan_golden_dev.md`.
 - The dev cases are used for tuning, and the held-out set was used up at
   `a74671c`. While the ranking was being changed, the plans for 押上 + viewpoint
   (the same request as held-out `oshiage-viewpoint`) and 両国 + museum, history
   (close to `ryogoku-museum`) were also read by eye; nothing was changed
-  because of them. Only new cases can measure the current ranking.
+  because of them. Only new cases can measure a later ranking.

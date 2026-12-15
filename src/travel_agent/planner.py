@@ -84,23 +84,28 @@ MAX_WAIT_MIN = 60
 # steer the choice only; the times shown stay real.
 # Popularity (minutes): CURATED_VALUE for a tier-1 spot (checked hours and
 # price) or OSM_VALUE for an OSM one, and WIKI_VALUE more if that has a
-# Wikipedia article; up to FAME_VALUE by the number of other language editions
-# with an article (東京スカイツリー 70, 新宿御苑 21, 深大寺 4; tools/add_fame.py); and up to
+# Wikipedia article; up to FAME_VALUE by how often the Japanese article was read
+# in a year (data/wiki_views.json; FAME_VIEWS gives the counts for 0 and for
+# full: 浅草寺 87,454, 西新井大師 23,785, a small shrine under 1,000); and up to
 # PARK_AREA_VALUE for a park, by its outline area (1 ha -> 0, 100 ha -> full).
 # The last two are on log scales. Until 2026-12-15 every tier-1 spot was worth
 # the same 70 and a good OSM park 68, so a flagship was one of many equals and
 # the shortest trip decided (see docs/ranking.md).
-# The weights were chosen by a small grid search on the dev cases of
-# eval/plan_golden.json (python eval/plan_golden.py tune).
+# FAME_VALUE and LOCAL_MIN were chosen with eval/plan_variants.py; the others
+# date from an earlier grid search (eval/plan_golden_tuning.md). Both use the
+# dev cases of eval/plan_golden.json.
 CURATED_VALUE = 40.0
 OSM_VALUE = 15.0
 WIKI_VALUE = 15.0
-FAME_VALUE = 45.0
-FAME_FULL_LANGS = 40
+FAME_VALUE = 60.0
+FAME_VIEWS = (1_000, 100_000)
 PARK_AREA_VALUE = 22.5
-# Locality: the value is divided by 1 + t / LOCAL_MIN for a spot t minutes
-# from the start station. Off for now; eval/plan_variants.py compares settings.
-LOCAL_MIN = math.inf
+# Locality: the fame part is divided by 1 + t / LOCAL_MIN for a spot t minutes
+# from the start station: half at 30 minutes. Without it a famous sight 20
+# minutes off beat a well-known one at the start station (亀戸 + shrine went to
+# three shrines in central Tokyo). It and the page views were chosen together
+# among declared variants (eval/plan_variants.md).
+LOCAL_MIN = 30.0
 # Relevance: the value is cut by TAG_POSITION_DISCOUNT for each place the
 # requested tag sits down the spot's tag list (サンシャイン水族館 is an
 # aquarium first, サンシャインシティ a mall with one).
@@ -396,18 +401,20 @@ def quality(spot: dict) -> str:
 
 
 def fame(spot: dict) -> float:
-    """0-1: how widely known the spot is, by the number of other languages
-    with a Wikipedia article about it (log scale; FAME_FULL_LANGS -> 1)."""
-    langs = spot.get("wiki_langs") or 0
-    return min(math.log1p(langs) / math.log1p(FAME_FULL_LANGS), 1.0)
+    """0-1: how well known the spot is, by the yearly reads of its Japanese
+    Wikipedia article (log scale between the two FAME_VIEWS)."""
+    none, full = FAME_VIEWS
+    views = min(max(spot.get("wiki_views") or 0, none), full)
+    return math.log(views / none) / math.log(full / none)
 
 
-def popularity(spot: dict) -> float:
-    """How many minutes of travel a visit is worth (see CURATED_VALUE)."""
+def popularity(spot: dict, from_start: float = 0.0) -> float:
+    """How many minutes of travel a visit is worth (see CURATED_VALUE) to
+    someone ``from_start`` minutes away."""
     out = CURATED_VALUE if spot.get("tier", 1) == 1 else OSM_VALUE
     if spot.get("tier", 1) != 1 and quality(spot) == "wikipedia":
         out += WIKI_VALUE
-    out += FAME_VALUE * fame(spot)
+    out += FAME_VALUE * fame(spot) / (1 + from_start / LOCAL_MIN)
     if spot.get("park_m2"):
         out += PARK_AREA_VALUE * min(max(math.log10(spot["park_m2"] / 10_000) / 2, 0.0), 1.0)
     return out
@@ -422,10 +429,9 @@ def matched_tag(spot: dict, tags: list[str]) -> tuple[int, str]:
 
 
 def worth(spot: dict, tags: list[str], from_start: float = 0.0) -> tuple[str, float]:
-    """(matched tag, popularity x relevance x locality) for a request for
-    ``tags``; ``from_start``: minutes from the start station."""
+    """(matched tag, popularity x relevance) for a request for ``tags``."""
     pos, tag = matched_tag(spot, tags)
-    return tag, popularity(spot) * max(1.0 - TAG_POSITION_DISCOUNT * pos, 0.0) / (1 + from_start / LOCAL_MIN)
+    return tag, popularity(spot, from_start) * max(1.0 - TAG_POSITION_DISCOUNT * pos, 0.0)
 
 
 def _set_value(worths: list[tuple[str, float]]) -> float:

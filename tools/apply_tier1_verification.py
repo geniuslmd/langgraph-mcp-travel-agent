@@ -71,7 +71,9 @@ CLOSED_PERIODS = {"日本科学未来館": [["2026-10-01", "2027-04-22"]],
                   "チームラボプラネッツ": [["2027-01-14", "2027-01-14"], ["2027-02-04", "2027-02-04"]],
                   "サンシャイン水族館": [["2027-01-14", "2027-01-14"]]}
 # Tag corrections made with this check.
-TAGS = {"東京都庭園美術館": ["art_museum", "indoor", "architecture", "garden"]}
+TAGS = {"東京都庭園美術館": ["art_museum", "indoor", "architecture", "garden"],
+        # "National garden", with Japanese, formal and landscape gardens (official page); it had no garden tag.
+        "新宿御苑": ["park", "garden", "nature", "stroll"]}
 
 
 def _hours(value: str | None) -> str | None:

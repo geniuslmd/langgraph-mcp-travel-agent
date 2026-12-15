@@ -305,11 +305,12 @@ def test_a_good_local_spot_beats_a_distant_famous_one():
 def test_value_model():
     tier1 = {"tier": 1, "tags": ["park"]}
     stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "desc_source": "Wikipedia"}
-    known = dict(stub, wiki_langs=9)
+    known = dict(stub, wiki_views=9_000)
     bare = {"tier": 2, "tags": ["temple"], "name_ja": "b", "name_en": "b"}
     assert planner.popularity(tier1) == planner.CURATED_VALUE
     assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(known)
-    assert planner.fame({"wiki_langs": 0}) == 0 and planner.fame({"wiki_langs": 500}) == 1
+    assert planner.fame({}) == planner.fame({"wiki_views": 900}) == 0
+    assert planner.fame({"wiki_views": 10_000}) == 0.5 and planner.fame({"wiki_views": 300_000}) == 1
     big = dict(bare, tags=["park"], park_m2=1_000_000)
     small = dict(big, park_m2=10_000)
     assert planner.popularity(small) == planner.OSM_VALUE
@@ -319,6 +320,30 @@ def test_value_model():
     aquarium = {"tier": 1, "tags": ["aquarium"]}
     assert planner.value(aquarium, ["aquarium"], []) > planner.value(mall, ["aquarium"], [])
     assert planner.value(aquarium, ["aquarium"], [mall]) < planner.value(aquarium, ["aquarium"], [])
+
+
+def test_fame_counts_less_the_further_away_it_is():
+    known = {"tier": 1, "tags": ["shrine"], "wiki_views": 100_000}
+    unknown = {"tier": 1, "tags": ["shrine"]}
+    half = planner.popularity(known, planner.LOCAL_MIN) - planner.CURATED_VALUE
+    assert half == planner.FAME_VALUE / 2
+    assert planner.popularity(unknown, 60) == planner.popularity(unknown) == planner.CURATED_VALUE
+
+
+@pytest.mark.parametrize("start,tag,max_spots,sight", [
+    ("西新井", "temple", 5, "西新井大師"), ("亀戸", "shrine", 3, "亀戸天神社"), ("若林", "shrine", 3, "松陰神社"),
+    ("調布", "temple", 3, "深大寺"), ("新宿三丁目", "garden", 3, "新宿御苑")])
+def test_a_well_known_sight_near_the_start_is_not_lost_to_famous_ones_far_away(start, tag, max_spots, sight):
+    # Regression: 亀戸 + shrine gave 神田明神, 東京大神宮, 靖國神社, and 西新井 +
+    # temple 浅草寺 and others, for having more Wikipedia language editions.
+    got = [s["name_ja"] for s in plan(start_station=start, tags=[tag], max_spots=max_spots)["selected"]]
+    assert sight in got
+
+
+def test_a_place_closed_to_visitors_is_not_planned():
+    # Regression: 桜田門 + shrine started with 宮中三殿, inside the palace.
+    got = [s["name_ja"] for s in plan(start_station="桜田門", tags=["shrine"])["selected"]]
+    assert got and "宮中三殿" not in got
 
 
 def test_curated_sights_are_not_all_worth_the_same():
@@ -331,7 +356,7 @@ def test_curated_sights_are_not_all_worth_the_same():
 
 def test_the_value_of_a_set_of_visits_does_not_depend_on_their_order():
     # Regression: 深大寺 as the third temple of the day counted 0.72 of its value.
-    flagship = {"tier": 1, "tags": ["temple"], "wiki_langs": 20}
+    flagship = {"tier": 1, "tags": ["temple"], "wiki_views": 40_000}
     small = {"tier": 2, "tags": ["temple"], "name_ja": "a"}
     tags = ["temple"]
     assert planner.visits_value([flagship, small, small], tags) == planner.visits_value([small, small, flagship], tags)
