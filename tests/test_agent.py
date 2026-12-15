@@ -141,9 +141,15 @@ def test_find_rail_route_prefers_faster_transfer():
 
 def test_search_spots_indoor():
     tools = {t.name: t for t in run(load_tools())}
+    out = run(tools["search_spots"].ainvoke({"tag": "室内", "area": "上野"}))
+    payload = json.loads(out[0]["text"])
+    assert "东京国立博物馆" in [s["name_zh"] for s in payload["spots"]]
+    # Regression: the tool returned every match (thousands of OSM spots,
+    # megabytes of JSON) to the LLM; now a page of slim records.
     out = run(tools["search_spots"].ainvoke({"tag": "室内"}))
-    text = out[0]["text"] if isinstance(out, list) else str(out)
-    assert "teamLab Planets" in text and "东京国立博物馆" in text
+    payload = json.loads(out[0]["text"])
+    assert payload["returned"] == 10 < payload["count"]
+    assert all("desc_ja" not in s for s in payload["spots"])
 
 
 def test_estimate_budget_math():
@@ -183,79 +189,6 @@ def test_plan_walk_live():
     assert '"distance_km"' in text and '"error"' not in text
 
 
-# ---------- planner (StateGraph, deterministic) ----------
-
-def test_planner_respects_budget():
-    from planner import build_plan
-
-    tools = {t.name: t for t in run(load_tools())}
-    # With the curated tier-1 library, the first three matches from 上野 cost
-    # exactly ¥1500, so no drop is needed — the budget invariant is what
-    # matters here, plus the checkpointer round-trip.
-    final = run(
-        build_plan(
-            tools,
-            {
-                "start_station": "上野",
-                "tags": ["艺术", "历史"],
-                "budget_jpy": 1500,
-                "people": 1,
-                "max_spots": 3,
-                "assume_rain": False,
-                "thread_id": "test-budget",
-            },
-        )
-    )
-    assert final["total_cost_jpy"] <= 1500, final["itinerary"]
-    assert not final.get("dropped"), final["itinerary"]
-    assert [s["name"] for s in final["selected"]] == ["东京都美术馆", "国立西洋美术馆", "东京国立博物馆"]
-    assert final["total_cost_jpy"] == 1500
-    snapshot = final["_app"].get_state(final["_config"])
-    assert snapshot.values["itinerary"] == final["itinerary"]  # checkpointer persisted
-
-    # Tighten the budget so a drop is forced: the priciest spot
-    # (东京国立博物馆) must go first, and the plan must fit ¥800.
-    tight = run(
-        build_plan(
-            tools,
-            {
-                "start_station": "上野",
-                "tags": ["艺术", "历史"],
-                "budget_jpy": 800,
-                "people": 1,
-                "max_spots": 3,
-                "assume_rain": False,
-                "thread_id": "test-budget-tight",
-            },
-        )
-    )
-    assert tight["total_cost_jpy"] <= 800, tight["itinerary"]
-    assert tight.get("dropped", [None])[0] == "东京国立博物馆"
-    assert "东京国立博物馆" not in [s["name"] for s in tight["selected"]]
-
-
-def test_planner_rain_mode_prefers_indoor():
-    from planner import build_plan
-
-    tools = {t.name: t for t in run(load_tools())}
-    final = run(
-        build_plan(
-            tools,
-            {
-                "start_station": "新宿",
-                "tags": ["自然", "艺术"],
-                "budget_jpy": 100000,
-                "people": 1,
-                "max_spots": 3,
-                "assume_rain": True,
-                "thread_id": "test-rain",
-            },
-        )
-    )
-    assert final["rainy"] is True
-    assert all("室内" in s.get("tags", []) for s in final["selected"]), final["itinerary"]
-
-
 def test_same_station_route_is_zero():
     async def run():
         tools = {tool.name: tool for tool in await load_tools()}
@@ -263,21 +196,3 @@ def test_same_station_route_is_zero():
         return json.loads(out[0]["text"])
     payload = asyncio.run(run())
     assert payload["total_minutes_approx"] == 0 and payload["transfers"] == 0
-
-
-def test_timed_plan_respects_opening_hours():
-    from planner import build_timed_plan
-    async def run():
-        tools = {tool.name: tool for tool in await load_tools()}
-        return await build_timed_plan(tools, {
-        "start_station": "上野", "tags": ["博物馆", "历史"], "budget_jpy": 2000,
-        "people": 1, "max_spots": 3, "assume_rain": False,
-            "start_time": "09:00", "thread_id": "test-timed",
-        })
-    out = asyncio.run(run())
-    assert out["timeline"], out["text"]
-    for item in out["timeline"]:
-        assert item["travel_min"] >= 0
-        start = item["visit"].split("-")[0]
-        assert start >= "09:30" or item["name"] not in ("东京国立博物馆", "国立科学博物馆")
-    assert out["total_cost_jpy"] <= 2000

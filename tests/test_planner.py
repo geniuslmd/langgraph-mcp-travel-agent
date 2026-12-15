@@ -1,6 +1,6 @@
-"""Planner tests that run in-process: the MCP tools are replaced by thin
-wrappers around the real server functions, with the weather HTTP call
-mocked, so the live_server -> planner contract itself is exercised."""
+"""Planner tests that run in-process: the weather tool is a thin wrapper
+around the real live_server function with the HTTP call mocked, so the
+live_server -> planner contract itself is exercised."""
 import asyncio
 import json
 import sys
@@ -11,10 +11,12 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import live_server  # noqa: E402
-import local_server  # noqa: E402
+import planner  # noqa: E402
+import spots as catalogue  # noqa: E402
 from planner import _parse_hours, build_plan, build_timed_plan  # noqa: E402
 
 DATA = Path(__file__).resolve().parent.parent / "data"
+TIER1 = json.loads((DATA / "spots.json").read_text(encoding="utf-8"))
 
 
 class FnTool:
@@ -38,13 +40,15 @@ def _fake_open_meteo(precip):
 
 @pytest.fixture
 def tools():
-    return {"get_weather": FnTool(live_server.get_weather),
-            "search_spots": FnTool(local_server.search_spots),
-            "estimate_budget": FnTool(local_server.estimate_budget)}
+    return {"get_weather": FnTool(live_server.get_weather)}
 
 
 BASE = {"start_station": "上野", "tags": ["艺术"], "budget_jpy": 3000, "people": 2,
         "max_spots": 3, "start_time": "09:30"}
+
+
+def plan(**kw):
+    return asyncio.run(build_plan({}, dict(BASE, **dict({"assume_rain": False}, **kw))))
 
 
 @pytest.mark.parametrize("precip,rainy", [(80, True), (10, False)])
@@ -69,49 +73,158 @@ def test_weather_failure_falls_back_to_no_rain(tools, monkeypatch):
     assert "weather unavailable" in out["base_plan"]["weather_note"]
 
 
-def test_every_spot_hours_string_parses():
-    # Regression: 明治神宫 "日出-日落" and 代代木公园 "全天" crashed the timed
-    # planner. Tier-2 indoor spots have "" (unknown) by design and are
-    # excluded from timed plans before this point.
-    for name in ("spots.json", "spots_extended.json"):
-        for s in json.loads((DATA / name).read_text(encoding="utf-8")):
-            if s.get("tier") == 2 and s["hours"] == "":
-                continue
-            assert _parse_hours(s["hours"]) is not None, (name, s["name"], s["hours"])
+def test_every_tier1_hours_string_parses():
+    # Regression: 明治神宫 "日出-日落" and 代代木公园 "全天" crashed the timed planner.
+    for s in TIER1:
+        assert _parse_hours(s["hours"]) is not None, (s["name"], s["hours"])
 
 
-@pytest.mark.parametrize("bad", ["日出-日落", "全天", "", "9-17", "17:00-9:00", "9:00-25:00"])
+@pytest.mark.parametrize("bad", ["日出-日落", "全天", "", None, "9-17", "17:00-9:00", "9:00-25:00"])
 def test_parse_hours_fails_safe(bad):
     assert _parse_hours(bad) is None
 
 
-def test_harajuku_nature_plan_does_not_crash(tools):
-    out = asyncio.run(build_timed_plan(tools, dict(BASE, start_station="原宿", tags=["自然"],
-                                                   assume_rain=False)))
-    names = [t["name"] for t in out["timeline"]] + [d["name"] for d in out["dropped_for_time"]]
-    assert names, out["text"]
+def test_harajuku_nature_plan_does_not_crash():
+    final = plan(start_station="原宿", tags=["自然"])
+    assert final["selected"], final["itinerary"]
 
 
 @pytest.mark.parametrize("start_time", ["9", "", "25:00", "9:60", "abc", None])
-def test_bad_start_time_is_a_request_error(tools, start_time):
-    with pytest.raises(Exception):
-        asyncio.run(build_timed_plan(tools, dict(BASE, assume_rain=False, start_time=start_time)))
+def test_bad_start_time_is_a_request_error(start_time):
+    with pytest.raises(planner.PlanRequestError):
+        plan(start_time=start_time)
 
 
-def test_start_time_without_leading_zero_is_accepted(tools):
-    out = asyncio.run(build_timed_plan(tools, dict(BASE, assume_rain=False, start_time="9:05")))
-    assert out["text"].startswith("定时行程（09:05")
+def test_start_time_without_leading_zero_is_accepted():
+    assert plan(start_time="9:05")["itinerary"].startswith("日帰りプラン（上野 発 09:05")
 
 
-def test_unknown_start_station_is_a_request_error(tools):
+def test_unknown_start_station_is_a_request_error():
     # Used to return an empty plan: every spot was silently dropped.
-    with pytest.raises(Exception, match="station not in network"):
-        asyncio.run(build_plan(tools, dict(BASE, start_station="XYZ", assume_rain=False)))
+    with pytest.raises(planner.PlanRequestError, match="station not in network"):
+        plan(start_station="XYZ")
 
 
-def test_numbers_are_clamped(tools):
-    out = asyncio.run(build_timed_plan(tools, dict(BASE, assume_rain=False, people=500,
-                                                   max_spots=60, budget_jpy=-5)))
-    plan = out["base_plan"]
-    assert plan["people"] == 9 and plan["max_spots"] == 6 and plan["budget_jpy"] == 0
-    assert len(plan["selected"]) <= 6
+def test_numbers_are_clamped():
+    final = plan(people=500, max_spots=60, budget_jpy=-5)
+    assert final["people"] == 9 and final["max_spots"] == 6 and final["budget_jpy"] == 0
+    assert len(final["selected"]) <= 6
+
+
+# ---------- budget ----------
+
+def test_budget_drop_removes_the_most_expensive_paid_spot():
+    # 国立西洋美術館 ¥500 + 東京都美術館 ¥0 + 東京国立博物館 ¥1000 = ¥1500 > ¥1200.
+    final = plan(tags=["艺术", "历史"], budget_jpy=1200, people=1)
+    assert final["total_cost_jpy"] <= 1200, final["itinerary"]
+    assert [d["name"] for d in final["dropped"]] == ["东京国立博物馆"]
+    assert final["dropped"][0]["reason"] == "budget"
+    assert "东京都美术馆" in [s["name"] for s in final["selected"]]
+
+
+def test_spot_over_budget_on_its_own_is_never_a_candidate():
+    # 東京国立博物館 (¥1000) cannot fit ¥800, so it is not scheduled and then
+    # dropped: it never enters the candidate list.
+    final = plan(tags=["艺术", "历史"], budget_jpy=800, people=1)
+    assert "东京国立博物馆" not in [c["name"] for c in final["candidates"]]
+    assert not final["dropped"] and final["total_cost_jpy"] <= 800
+
+
+def test_group_budget_counts_every_person():
+    final = plan(tags=["展望", "艺术"], start_station="東京", budget_jpy=5000, people=2)
+    assert final["total_cost_jpy"] <= 5000
+    assert final["total_cost_jpy"] == 2 * sum(s["cost_jpy"] or 0 for s in final["selected"])
+
+
+def test_zero_budget_keeps_only_free_or_unpriced_spots():
+    final = plan(start_station="浅草", tags=["历史", "观光"], budget_jpy=0, people=2)
+    assert final["total_cost_jpy"] == 0
+    assert all(not s.get("cost_jpy") for s in final["selected"])
+
+
+# ---------- honesty: unknown prices and hours ----------
+
+def test_tier2_spots_have_no_invented_price_or_hours():
+    # Regression: OSM spots used to carry cost_jpy 0 and "0:00-24:00", so a
+    # plan presented them as free and always open.
+    tier2 = [s for s in catalogue.all_spots() if s["tier"] == 2]
+    assert tier2
+    assert all(s["cost_jpy"] is None and s["hours"] is None for s in tier2)
+
+
+def test_only_free_outdoor_kinds_of_tier2_spot_are_plannable():
+    kinds = {s["kind"] for s in catalogue.all_spots() if s["tier"] == 2 and s["plannable"]}
+    assert kinds <= {"park", "shrine", "temple"}, kinds
+
+
+@pytest.mark.parametrize("start,tags", [
+    ("舞浜", ["观光", "体验"]), ("多摩動物公園", ["观光", "自然", "公园"]),
+    ("上野", ["观光", "自然", "历史", "博物馆"]), ("京王よみうりランド", ["观光", "体验"]),
+    ("葛西臨海公園", ["水族馆", "观光", "自然"]),
+])
+def test_plans_never_include_venue_interiors(start, tags):
+    # Regression: plans scheduled zoo enclosures (トラ, インドサイ), Disney
+    # rides and museum exhibits as free stand-alone spots.
+    final = plan(start_station=start, tags=tags, max_spots=6, budget_jpy=100000, people=1,
+                 start_time="09:00")
+    for s in final["selected"]:
+        assert s["tier"] == 1 or s["kind"] in ("park", "shrine", "temple"), (s["name"], s.get("kind"))
+
+
+def test_tier2_spot_is_shown_as_unverified_not_free():
+    final = plan(start_station="京王片倉", tags=["神社", "寺庙", "公园"], budget_jpy=0, people=1)
+    tier2 = [s for s in final["selected"] if s["tier"] == 2]
+    assert tier2, final["itinerary"]
+    assert "未確認" in final["itinerary"]
+    out = asyncio.run(build_timed_plan({}, dict(BASE, start_station="京王片倉", tags=["神社"],
+                                                 budget_jpy=0, assume_rain=False)))
+    assert any(t["cost_jpy"] is None and not t["hours_verified"] for t in out["timeline"])
+
+
+def test_budget_tool_does_not_count_unknown_prices_as_free():
+    import local_server
+    out = local_server.estimate_budget([{"name": "a", "cost_jpy": 500}, {"name": "b", "cost_jpy": None}], 2)
+    assert out["total_group_jpy"] == 1000 and out["unknown_items"] == ["b"]
+
+
+# ---------- hours and the clock ----------
+
+def test_every_visit_fits_the_opening_hours():
+    for start in ("05:30", "09:00", "15:30"):
+        final = plan(tags=["博物馆", "历史", "艺术"], start_time=start, max_spots=6)
+        for leg, s in zip(final["legs"], final["selected"]):
+            lo, hi = planner.spot_hours(s)
+            assert lo <= leg["start"] and leg["end"] <= hi, (s["name"], leg)
+            assert leg["wait"] <= planner.MAX_WAIT_MIN
+
+
+def test_rail_hops_wait_for_the_first_train():
+    # Regression: a 04:00 start rode the train at 04:06.
+    final = plan(start_station="新宿", tags=["自然"], start_time="04:00", max_spots=1)
+    leg = final["legs"][0]
+    assert leg["route"] is not None and leg["arrive"] >= planner.RAIL_FIRST_MIN + leg["minutes"]
+
+
+def test_travel_includes_the_walk_from_the_station():
+    final = plan(tags=["艺术"], max_spots=3)
+    for leg in final["legs"]:
+        ride = round(leg["route"]["total_minutes_approx"]) if leg["route"] else 0
+        assert leg["minutes"] == ride + leg["walk_min"]
+
+
+def test_plan_text_is_localised():
+    en = plan(lang="en")["itinerary"]
+    assert en.startswith("Day plan (from 上野 at 09:30, 2 people)")
+    assert "日帰り" not in en
+
+
+def test_plan_state_has_no_checkpointer_artifacts():
+    final = plan()
+    assert "_app" not in final and "_config" not in final
+
+
+def test_rain_mode_keeps_only_indoor_spots():
+    final = plan(start_station="新宿", tags=["自然", "艺术"], budget_jpy=100000, people=1,
+                 assume_rain=True)
+    assert final["rainy"] is True and final["selected"]
+    assert all("室内" in s["tags"] for s in final["selected"]), final["itinerary"]

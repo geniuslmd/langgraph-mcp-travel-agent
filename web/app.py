@@ -89,7 +89,7 @@ STR: dict[str, dict[str, str]] = {
         "search": "検索する", "depart": "出発", "persons": "名",
         "visit": "滞在", "ticket": "入場料", "per_person": "/人", "free": "無料",
         "wait": "開場待ち", "min": "分", "move": "移動",
-        "dropped": "時間の都合で除外", "total_move": "移動合計", "total_ticket": "入場料合計",
+        "dropped": "予算の都合で除外", "unverified": "料金・時間未確認", "total_move": "移動合計", "total_ticket": "入場料合計",
         "back": "もどる", "transfers": "乗換", "times": "回",
         "approx": "所要時間は推定値です（乗換ごとに5分の余裕を含みます）。",
         "note": "所要時間は路線ごとの検証に基づく推定値です。予算・開場時間・天気の条件のもとで、LLMを使わず決定的に計算します。",
@@ -109,7 +109,7 @@ STR: dict[str, dict[str, str]] = {
         "search": "查询", "depart": "出发", "persons": "人",
         "visit": "游览", "ticket": "门票", "per_person": "/人", "free": "免费",
         "wait": "等开门", "min": "分钟", "move": "移动",
-        "dropped": "时间排不下，已剔除", "total_move": "移动合计", "total_ticket": "门票合计",
+        "dropped": "超出预算，已剔除", "unverified": "票价和时间未核实", "total_move": "移动合计", "total_ticket": "门票合计",
         "back": "返回", "transfers": "换乘", "times": "次",
         "approx": "时间为估算值（含每次换乘 5 分钟余量）。",
         "note": "路线时间为经审计标定的估算值；规划在预算、开放时间、天气约束下确定性计算，不经 LLM 生成。",
@@ -129,7 +129,7 @@ STR: dict[str, dict[str, str]] = {
         "search": "Search", "depart": "from", "persons": "people",
         "visit": "Visit", "ticket": "Admission", "per_person": "/person", "free": "Free",
         "wait": "Waits for opening", "min": "min", "move": "Travel",
-        "dropped": "Dropped — does not fit the schedule", "total_move": "Total travel",
+        "dropped": "Dropped to meet the budget", "unverified": "Price and hours unverified", "total_move": "Total travel",
         "total_ticket": "Total admission",
         "back": "Back", "transfers": "Transfers", "times": "",
         "approx": "Times are estimates (includes a 5-minute allowance per transfer).",
@@ -376,9 +376,12 @@ async def plan(
         if i > 0:
             move = (f"<div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>"
                     f"{esc(s['move'])} {esc(t['travel_min'])} {esc(s['min'])}</div>")
-        cost = (f"<span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{esc(s['ticket'])} ¥{esc(t['cost_jpy'])}{esc(s['per_person'])}</span>"
-                if t["cost_jpy"] else
-                f"<span class='badge badge-outline border-emerald-700/40 text-emerald-800 font-medium'>{esc(s['free'])}</span>")
+        if t["cost_jpy"] is None:  # OSM spot: price and hours unknown, not free
+            cost = f"<span class='badge badge-outline text-neutral-500 font-medium'>{esc(s['unverified'])}</span>"
+        elif t["cost_jpy"]:
+            cost = f"<span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{esc(s['ticket'])} ¥{esc(t['cost_jpy'])}{esc(s['per_person'])}</span>"
+        else:
+            cost = f"<span class='badge badge-outline border-emerald-700/40 text-emerald-800 font-medium'>{esc(s['free'])}</span>"
         wait = (f"<span class='text-xs text-neutral-400'>{esc(s['wait'])} {esc(t['wait_min'])} {esc(s['min'])}</span>"
                 if t["wait_min"] > 0 else "")
         line = "<div class='absolute left-1/2 -translate-x-1/2 top-[26px] bottom-[-8px] w-px bg-neutral-300'></div>" if i < len(out["timeline"]) - 1 else ""
@@ -404,8 +407,8 @@ async def plan(
     timeline = ("<div>" + "".join(items) + "</div>"
                 if items else f"<p class='text-neutral-500'>{esc(s['no_plan'])}</p>")
     dropped = "".join(
-        f"<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{esc(s['dropped'])}：{esc(d['name'])}</div>"
-        for d in out["dropped_for_time"]
+        f"<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{esc(s['dropped'])}：{esc(d[name_key])}</div>"
+        for d in out["dropped"]
     )
     body = f"""
 <main class="mt-7">

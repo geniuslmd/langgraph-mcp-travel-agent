@@ -12,44 +12,30 @@ Run:  python src/local_server.py
 """
 from __future__ import annotations
 
-from pathlib import Path
-
 from mcp.server.fastmcp import FastMCP
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+import spots as catalogue
+from rail_router import _load, get_router
 
 mcp = FastMCP("travel-local")
 
-from rail_router import _load, get_router  # noqa: E402  (_load reads each file once)
-
-_SPOTS: list[dict] | None = None
-
-
-def _all_spots() -> list[dict]:
-    """Tier 1 + tier 2 spots, parsed once per process (tier 2 is ~8 MB)."""
-    global _SPOTS
-    if _SPOTS is None:
-        spots = list(_load("spots.json"))
-        if (DATA_DIR / "spots_extended.json").exists():
-            spots += _load("spots_extended.json")
-        _SPOTS = spots
-    return _SPOTS
-
 
 @mcp.tool()
-def search_spots(tag: str = "", area: str = "") -> dict:
-    """Search Tokyo spots by tag and/or area. Empty filters return all spots.
+def search_spots(tag: str = "", area: str = "", near_station: str = "", limit: int = 10) -> dict:
+    """Search Tokyo spots by tag, area or proximity to a station.
+
+    Returns at most ``limit`` spots (default 10, max 50), curated (tier 1)
+    first, plus ``count``, the number of matches. Tier-1 spots carry
+    checked prices and hours; tier-2 (OpenStreetMap) spots have
+    ``cost_jpy`` and ``hours`` null -- unknown, not free.
 
     Args:
         tag: e.g. "室内", "美食", "自然", "夜景", "购物".
-        area: e.g. "浅草", "原宿", "新宿".
+        area: area or station name, e.g. "浅草", "原宿", "新宿".
+        near_station: sort by straight-line distance from this station.
+        limit: number of spots to return, 1-50.
     """
-    hits = [
-        s
-        for s in _all_spots()
-        if (not tag or tag in s["tags"]) and (not area or area == s["area"])
-    ]
-    return {"count": len(hits), "spots": hits}
+    return catalogue.search(tag=tag, area=area, near_station=near_station, limit=limit)
 
 
 @mcp.tool()
@@ -57,8 +43,9 @@ def station_lines(station: str) -> dict:
     """List the rail lines serving a major Tokyo station (local dataset).
 
     Args:
-        station: Station name as in the dataset, e.g. "东京", "新宿", "上野".
+        station: Station name as in the dataset, e.g. "東京", "新宿", "上野".
     """
+    station = get_router().canonical(station) or station
     network = _load("rail_network_full.json")
     lines = [name for name, spec in network.items() if station in spec["stations"]]
     if not lines:
@@ -87,17 +74,23 @@ def find_rail_route(from_station: str, to_station: str) -> dict:
 def estimate_budget(items: list[dict], people: int = 1) -> dict:
     """Sum a travel budget and split it per person.
 
+    Items whose ``cost_jpy`` is null (unknown, e.g. an OpenStreetMap spot)
+    are not counted as free: they are listed under ``unknown_items`` and
+    the totals cover the priced items only.
+
     Args:
-        items: List of {"name": str, "cost_jpy": int} entries (per-person prices).
+        items: List of {"name": str, "cost_jpy": int | null} entries (per-person prices).
         people: Number of travelers, >= 1.
     """
-    people = max(1, people)
-    total_per_person = sum(int(i["cost_jpy"]) for i in items)
+    people = max(1, int(people))
+    priced = [i for i in items if i.get("cost_jpy") is not None]
+    total_per_person = sum(int(i["cost_jpy"]) for i in priced)
     return {
         "items": items,
         "people": people,
         "total_per_person_jpy": total_per_person,
         "total_group_jpy": total_per_person * people,
+        "unknown_items": [i.get("name", "") for i in items if i.get("cost_jpy") is None],
     }
 
 

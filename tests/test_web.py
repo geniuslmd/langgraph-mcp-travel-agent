@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT))
 
 import live_server  # noqa: E402
 import local_server  # noqa: E402
+import spots as catalogue  # noqa: E402
 from rail_router import get_router  # noqa: E402
 from web import app as web_app  # noqa: E402
 
@@ -79,10 +80,9 @@ def test_route_inputs_are_escaped(client, data):
 def test_data_derived_strings_are_escaped(client, monkeypatch):
     # OSM / Wikipedia text is data, not markup.
     spot = {"name": XSS, "name_ja": XSS, "name_en": XSS, "station": "上野", "area": "上野",
-            "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
-            "desc_zh": XSS, "desc_ja": XSS, "desc_en": XSS}
-    monkeypatch.setattr(local_server, "search_spots", lambda tag="", area="": {"count": 1, "spots": [spot]})
-    web_app._state["tools"]["search_spots"] = FnTool(local_server.search_spots)
+            "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30, "tier": 1,
+            "lat": 35.714, "lon": 139.774, "desc_zh": XSS, "desc_ja": XSS, "desc_en": XSS}
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
     r = client.post("/plan", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
     assert r.status_code == 200
     assert XSS not in r.text and r.text.count("&lt;script&gt;") >= 2
@@ -132,10 +132,29 @@ def test_same_station_route_and_security_headers(client):
 def test_wikipedia_descriptions_are_attributed(client, monkeypatch):
     spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
             "area": "上野", "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
-            "desc_zh": "", "desc_ja": "説明文", "desc_en": "", "desc_source": "Wikipedia",
+            "tier": 1, "lat": 35.714, "lon": 139.774, "desc_zh": "", "desc_ja": "説明文", "desc_en": "", "desc_source": "Wikipedia",
             "desc_url": "https://ja.wikipedia.org/wiki/%E6%9F%90"}
-    monkeypatch.setattr(local_server, "search_spots", lambda tag="", area="": {"count": 1, "spots": [spot]})
-    web_app._state["tools"]["search_spots"] = FnTool(local_server.search_spots)
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
     r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
     assert "https://ja.wikipedia.org/wiki/%E6%9F%90" in r.text and "CC BY-SA 4.0" in r.text
     assert "OpenStreetMap" in r.text and "国土数値情報" in r.text
+
+
+def test_unpriced_spot_is_shown_as_unverified_not_free(client, monkeypatch):
+    # Regression: cost_jpy None (OSM spot) rendered as the "Free" badge.
+    spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
+            "area": "上野", "tags": ["神社"], "cost_jpy": None, "hours": None, "stay_min": 30,
+            "tier": 2, "kind": "shrine", "plannable": True, "lat": 35.714, "lon": 139.774}
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": "神社", "rain": "sun"})
+    assert r.status_code == 200
+    assert "Price and hours unverified" in r.text and ">Free<" not in r.text
+
+
+def test_budget_drops_are_listed_with_localised_names(client):
+    # Regression: the page read out["dropped_for_time"] (gone) and called
+    # budget drops "does not fit the schedule".
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["艺术", "历史"], "rain": "sun",
+                                           "budget": "1200", "people": "1"})
+    assert r.status_code == 200
+    assert "Dropped to meet the budget" in r.text and "Tokyo National Museum" in r.text

@@ -3,30 +3,36 @@
 This is the part a plain chat agent demo does not have: planning as a
 state machine with verifiable constraints.
 
-    fetch_weather -> select_candidates -> order_route -> budget_check
-                          ^                                  |
-                          |---- drop most expensive spot ----|
-                          (while over budget)
+    fetch_weather -> select_candidates -> order_route -> budget_check -> compose
+                                              ^               |
+                                              |-- drop most expensive paid spot --|
+                                              (while over budget)
 
 - Weather-aware: if today's precipitation probability (get_weather) is
   >= 50%, candidates are narrowed to indoor spots when any match.
-- Route-ordered: spots are sequenced by greedy nearest-neighbour over
-  real rail-route minutes from the start station (no LLM guessing).
-- Budget-enforced: while the estimated admissions total exceeds the
-  budget, the most expensive paid spot is dropped and the plan is
-  re-checked. Free spots are never dropped.
-- State is checkpointed (LangGraph checkpointer), so a plan can be
-  resumed/inspected by thread id.
+- Hours-aware, route-ordered: spots are chosen greedily on a running clock
+  from the start time. A spot is eligible only if, after the rail route and
+  the walk from the station, it is open on arrival (or opens within
+  MAX_WAIT_MIN) and the visit ends before closing; when one spot does not
+  fit, the next best is taken instead (backfill).
+- Budget-enforced: a spot whose admission alone exceeds the budget is never
+  a candidate; while the admissions total still exceeds the budget, the
+  most expensive paid spot is dropped and the plan is re-ordered. Free
+  spots are never dropped. Fares are reported, not budgeted (see README).
+- Rail hops wait for the first trains (05:00).
+- Honest about unknowns: tier-2 (OpenStreetMap) spots have no verified
+  price or hours. Only "plannable" ones (shrine/temple grounds, viewpoints,
+  parks of 1 ha or more) are used, inside an assumed 09:00-17:00 window,
+  and are labelled as unverified.
 
-The planner is deterministic: it calls the same MCP tools as the chat
-agent for weather, spots and budget, and the same router code as the
-find_rail_route tool (in-process, src/rail_router.py) for travel times and
-fares. No LLM decides anything here — every number comes from a tool or
-the router.
+The planner is deterministic: weather comes from the get_weather tool
+(the caller supplies it, MCP or in-process), spots from src/spots.py and
+travel times and fares from the in-process router (src/rail_router.py).
+No LLM decides anything here.
 
 Usage:
     python src/planner.py --start 新宿 --tags 自然 --budget 3000 --people 2
-    python src/planner.py --start 上野 --tags 艺术 --assume-rain
+    python src/planner.py --start 上野 --tags 艺术 --assume-rain --lang en
 """
 from __future__ import annotations
 
@@ -45,10 +51,10 @@ os.environ["no_proxy"] = "localhost,127.0.0.1"
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from langgraph.checkpoint.memory import InMemorySaver  # noqa: E402
 from langgraph.graph import END, START, StateGraph  # noqa: E402
 
-from rail_router import _load, get_router  # noqa: E402
+import spots as catalogue  # noqa: E402
+from rail_router import get_router  # noqa: E402
 
 RAIN_PRECIP_THRESHOLD = 50
 # Server-side bounds for request values (the web form's min/max attributes
@@ -57,6 +63,17 @@ PEOPLE_RANGE = (1, 9)
 MAX_SPOTS_RANGE = (1, 6)
 BUDGET_RANGE = (0, 1_000_000)
 _HHMM = re.compile(r"^([01]?\d|2[0-3]):([0-5]\d)$")
+DEFAULT_START = "09:30"
+# Longest wait for a spot to open that a plan accepts.
+MAX_WAIT_MIN = 60
+# Tier-2 spots compete with this handicap so curated sights win unless the
+# OSM spot is much closer (steers the choice only; times stay real).
+TIER2_HANDICAP_MIN = 15
+WALK_M_PER_MIN = 80
+# First trains run from about 05:00; a plan that starts earlier waits for
+# them (walking between spots at the same station is not held back).
+RAIL_FIRST_MIN = 5 * 60
+WALK_DETOUR = 1.3  # street distance / straight line
 
 
 class PlanRequestError(ValueError):
@@ -109,6 +126,7 @@ def normalize_request(request: dict) -> dict:
     if "start_time" in req:
         minutes = parse_start_time(req["start_time"])
         req["start_time"] = f"{minutes // 60:02d}:{minutes % 60:02d}"
+    req["lang"] = req.get("lang") if req.get("lang") in ("ja", "en") else "ja"
     return req
 
 
@@ -118,239 +136,21 @@ class PlanState(TypedDict, total=False):
     budget_jpy: int
     people: int
     max_spots: int
+    start_time: str
+    lang: str
     assume_rain: bool | None
     rainy: bool
     weather_note: str
     candidates: list[dict]
+    excluded: list[str]
     selected: list[dict]
     legs: list[dict]
     total_cost_jpy: int
-    dropped: list[str]
+    dropped: list[dict]
     itinerary: str
 
 
-def _payload(out) -> dict:
-    text = out[0]["text"] if isinstance(out, list) else str(out)
-    return json.loads(text[text.index("{") :])
-
-
-async def build_plan(tools: dict, request: dict) -> dict:
-    """Run the planning graph once and return the final state.
-
-    Raises PlanRequestError for a request that cannot be planned.
-    """
-    request = normalize_request(request)
-
-    async def fetch_weather(state: PlanState) -> PlanState:
-        if state.get("assume_rain") is not None:
-            rainy = bool(state["assume_rain"])
-            return {"rainy": rainy, "weather_note": f"rain assumption forced by caller: rainy={rainy}"}
-        # Contract: live_server.get_weather returns
-        # {"forecast": [{"date", "temp_max_c", "temp_min_c", "precip_prob_max_pct"}]}
-        # or {"error": ...}. The forecast is best-effort: any failure means
-        # "assume no rain", never a failed plan.
-        try:
-            out = await tools["get_weather"].ainvoke({"city": "Tokyo", "days": 1})
-            payload = _payload(out)
-        except Exception as exc:  # noqa: BLE001 — network/tool failure
-            return {"rainy": False, "weather_note": f"weather unavailable ({type(exc).__name__}); assuming no rain"}
-        if "error" in payload or not payload.get("forecast"):
-            reason = payload.get("error", "empty forecast")
-            return {"rainy": False, "weather_note": f"weather unavailable ({reason}); assuming no rain"}
-        today = payload["forecast"][0]
-        precip = today.get("precip_prob_max_pct")
-        if precip is None:
-            return {"rainy": False,
-                    "weather_note": f"{today.get('date', '?')}: no precipitation forecast; assuming no rain"}
-        rainy = precip >= RAIN_PRECIP_THRESHOLD
-        return {
-            "rainy": rainy,
-            "weather_note": (
-                f"{today.get('date', '?')}: precip {precip}% -> {'rain mode' if rainy else 'normal mode'}"
-            ),
-        }
-
-    async def select_candidates(state: PlanState) -> PlanState:
-        by_name: dict[str, dict] = {}
-        for tag in state["tags"]:
-            out = await tools["search_spots"].ainvoke({"tag": tag})
-            for spot in _payload(out).get("spots", []):
-                by_name[spot["name"] + "@" + spot.get("station", "")] = spot
-        candidates = list(by_name.values())
-        # Tier-2 (OSM) indoor spots carry no verified opening hours, so the
-        # timed layer cannot schedule them honestly — keep them searchable
-        # but out of timed plans. Tier-2 outdoor spots are always "open".
-        candidates = [s for s in candidates
-                      if not (s.get("tier") == 2 and not s.get("hours"))]
-        if state["rainy"]:
-            indoor = [s for s in candidates if "室内" in s.get("tags", [])]
-            if indoor:
-                candidates = indoor
-        # With the OSM tier-2 catalogue a single tag can match thousands of
-        # spots; route-pricing all of them is wasteful. A day trip takes the
-        # nearest few dozen — rank by straight-line distance from the start
-        # station and cap before any Dijkstra work happens.
-        if len(candidates) > 40:
-            coords = _load("station_coords.json")
-            start = coords.get(state["start_station"])
-            if start:
-                slon, slat = start[0], start[1]
-                def _dist(s: dict) -> float:
-                    if "lat" not in s:
-                        return 1e18
-                    return math.hypot((s["lat"] - slat) * 111.0,
-                                      (s["lon"] - slon) * 91.0)
-                tier1 = [s for s in candidates if s.get("tier") != 2]
-                tier2 = sorted((s for s in candidates if s.get("tier") == 2),
-                               key=_dist)[:40]
-                candidates = tier1 + tier2
-        return {"candidates": candidates}
-
-    def _order_sync(state: PlanState) -> PlanState:
-        remaining = list(state["candidates"])
-        selected: list[dict] = []
-        legs: list[dict] = []
-        current = state["start_station"]
-        while remaining and len(selected) < state["max_spots"]:
-            best, best_min, best_leg = None, float("inf"), None
-            for spot in remaining:
-                payload = get_router().route(current, spot["station"])
-                mins = float(payload.get("total_minutes_approx", 9999))
-                # Tier-2 (OSM long-tail) spots compete with a handicap: the
-                # curated tier-1 sights win unless the tier-2 spot is much
-                # closer. Without this, a broad tag fills the plan with
-                # whatever statue happens to stand outside the station.
-                # The handicap steers choice only — legs keep real minutes.
-                score = mins + (15.0 if spot.get("tier") == 2 else 0.0)
-                if score < best_min:
-                    best, best_min, best_leg = spot, mins, payload
-            if best is None:
-                break
-            selected.append(best)
-            legs.append(
-                {
-                    "from": current,
-                    "to_station": best["station"],
-                    "spot": best["name"],
-                    "minutes": best_min,
-                    "route": best_leg,
-                }
-            )
-            current = best["station"]
-            remaining.remove(best)
-        return {"selected": selected, "legs": legs}
-
-    async def order_route(state: PlanState) -> PlanState:
-        # Dozens of Dijkstra runs: CPU-bound, so keep them off the event
-        # loop (the web app serves other requests meanwhile).
-        return await asyncio.to_thread(_order_sync, state)
-
-    async def budget_check(state: PlanState) -> PlanState:
-        items = [
-            {"name": s["name"], "cost_jpy": int(s.get("cost_jpy", 0))} for s in state["selected"]
-        ]
-        if not items:
-            return {"total_cost_jpy": 0}
-        out = await tools["estimate_budget"].ainvoke({"items": items, "people": state["people"]})
-        payload = _payload(out)
-        total = int(payload.get("total_group_jpy", 0))
-        result: PlanState = {"total_cost_jpy": total}
-        if total > state["budget_jpy"]:
-            paid = [s for s in state["selected"] if s.get("cost_jpy", 0) > 0]
-            if paid:
-                most_expensive = max(paid, key=lambda s: s["cost_jpy"])
-                result["candidates"] = [c for c in state["candidates"] if c["name"] != most_expensive["name"]]
-                result["dropped"] = state.get("dropped", []) + [most_expensive["name"]]
-        return result
-
-    def route_after_budget(state: PlanState) -> str:
-        if state["total_cost_jpy"] > state["budget_jpy"] and any(
-            s.get("cost_jpy", 0) > 0 for s in state["selected"]
-        ) and state.get("dropped"):
-            return "order_route"
-        return "compose"
-
-    async def compose(state: PlanState) -> PlanState:
-        lines = [f"一日行程（出发站: {state['start_station']}，{state['people']} 人）", state["weather_note"]]
-        if state.get("dropped"):
-            lines.append(f"预算超支，已移除: {', '.join(state['dropped'])}")
-        total_travel = 0.0
-        for i, (leg, spot) in enumerate(zip(state["legs"], state["selected"]), 1):
-            total_travel += leg["minutes"]
-            route = leg["route"]
-            via = " + ".join(l["line"] for l in route.get("legs", [])) if route else ""
-            lines.append(
-                f"{i}. {leg['from']} -> {spot['name']}（{leg['to_station']}站，约 {leg['minutes']:.0f} 分钟"
-                f"{'，' + via if via else ''}）门票 ¥{spot.get('cost_jpy', 0)}/人，开放 {spot.get('hours', '?')}"
-            )
-        lines.append(
-            f"合计: 移动约 {total_travel:.0f} 分钟，门票合计 ¥{state['total_cost_jpy']}"
-            f"（预算 ¥{state['budget_jpy']}，{'达标' if state['total_cost_jpy'] <= state['budget_jpy'] else '仍超支（已无可移除的付费景点）'}）"
-        )
-        return {"itinerary": "\n".join(lines)}
-
-    graph = StateGraph(PlanState)
-    graph.add_node("fetch_weather", fetch_weather)
-    graph.add_node("select_candidates", select_candidates)
-    graph.add_node("order_route", order_route)
-    graph.add_node("budget_check", budget_check)
-    graph.add_node("compose", compose)
-    graph.add_edge(START, "fetch_weather")
-    graph.add_edge("fetch_weather", "select_candidates")
-    graph.add_edge("select_candidates", "order_route")
-    graph.add_edge("order_route", "budget_check")
-    graph.add_conditional_edges("budget_check", route_after_budget, {"order_route": "order_route", "compose": "compose"})
-    graph.add_edge("compose", END)
-
-    app = graph.compile(checkpointer=InMemorySaver())
-    config = {"configurable": {"thread_id": request.get("thread_id", "plan-1")}}
-    final = await app.ainvoke(request, config=config)
-    final["_app"] = app
-    final["_config"] = config
-    return final
-
-
-async def _main() -> None:
-    parser = argparse.ArgumentParser(description="Constraint-based Tokyo day-itinerary planner")
-    parser.add_argument("--start", default="新宿")
-    parser.add_argument("--tags", default="自然", help="comma-separated spot tags")
-    parser.add_argument("--budget", type=int, default=3000)
-    parser.add_argument("--people", type=int, default=1)
-    parser.add_argument("--max-spots", type=int, default=3)
-    parser.add_argument("--assume-rain", action="store_true")
-    args = parser.parse_args()
-
-    from agent import load_tools
-
-    tools = {t.name: t for t in await load_tools()}
-    request = {
-        "start_station": args.start,
-        "tags": args.tags.split(","),
-        "budget_jpy": args.budget,
-        "people": args.people,
-        "max_spots": args.max_spots,
-        "assume_rain": True if args.assume_rain else None,
-        "thread_id": "cli-plan",
-    }
-    try:
-        final = await build_plan(tools, request)
-    except PlanRequestError as exc:
-        raise SystemExit(f"error: {exc}")
-    print(final["itinerary"])
-    snapshot = final["_app"].get_state(final["_config"])
-    print(f"\n[checkpointer] state persisted for thread 'cli-plan': {len(snapshot.values.get('selected', []))} spots in final state")
-
-
-if __name__ == "__main__":
-    asyncio.run(_main())
-
-
-# ---------- schedule layer (phase 2): opening hours as hard constraints ----------
-
-_HOURS = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
-
-
-def _parse_hours(hours: str) -> tuple[int, int] | None:
+def _parse_hours(hours: str | None) -> tuple[int, int] | None:
     """'9:30-17:30' -> (570, 1050) minutes after midnight. '0:00-24:00' -> (0, 1440).
 
     Returns None for anything else (unknown or free-text hours), so callers
@@ -366,79 +166,320 @@ def _parse_hours(hours: str) -> tuple[int, int] | None:
     return start, end
 
 
+_HOURS = re.compile(r"^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$")
+
+
+def spot_hours(spot: dict) -> tuple[int, int] | None:
+    """Opening window used for scheduling, or None if it cannot be scheduled."""
+    if spot.get("tier") == 2:
+        return catalogue.TIER2_ASSUMED_HOURS if spot.get("plannable") else None
+    return _parse_hours(spot.get("hours"))
+
+
 def _fmt(minutes: int) -> str:
     return f"{minutes // 60:02d}:{minutes % 60:02d}"
 
 
-async def build_timed_plan(tools: dict, request: dict) -> dict:
-    """Run the constraint planner, then lay the chosen spots onto a clock.
+def _walk_min(metres: float) -> int:
+    return math.ceil(metres * WALK_DETOUR / WALK_M_PER_MIN) if metres > 0 else 0
 
-    Opening hours become hard constraints: arriving early means waiting for
-    opening; a spot whose visit would end after closing time is dropped and
-    reported. Travel minutes come from find_rail_route; stay durations from
-    the spot data. Fully deterministic — no LLM touches the schedule.
-    """
-    request = normalize_request(dict({"start_time": "09:30"}, **request))
-    final = await build_plan(tools, request)
+
+def _spot_gap_m(a: dict, b: dict) -> float:
+    dlat = (a["lat"] - b["lat"]) * 111_000
+    dlon = (a["lon"] - b["lon"]) * 111_000 * math.cos(math.radians(a["lat"]))
+    return math.hypot(dlat, dlon)
+
+
+def _key(spot: dict) -> str:
+    return f"{spot['name']}@{spot['station']}"
+
+
+def _spot_ref(spot: dict, reason: str) -> dict:
+    return {"name": spot["name"], "name_ja": spot.get("name_ja", spot["name"]),
+            "name_en": spot.get("name_en") or spot.get("name_ja", spot["name"]), "reason": reason}
+
+
+def _hop_minutes(prev_spot: dict | None, station: str, spot: dict, reach: dict[str, float]) -> float | None:
+    """Approximate minutes from the previous spot (or the start station) to
+    ``spot``: walk to the station, ride, walk to the spot. Spots at the same
+    station are walked between directly."""
+    if prev_spot is not None and prev_spot["station"] == spot["station"]:
+        return _walk_min(_spot_gap_m(prev_spot, spot))
+    ride = reach.get(spot["station"])
+    if ride is None:
+        return None
+    out = _walk_min(catalogue.walk_m(prev_spot)) if prev_spot else 0
+    return out + ride + _walk_min(catalogue.walk_m(spot))
+
+
+def _full_hop(prev_spot: dict | None, station: str, spot: dict) -> tuple[int, dict | None, int]:
+    """(minutes, route payload or None, walk minutes) for the chosen hop."""
+    if prev_spot is not None and prev_spot["station"] == spot["station"]:
+        walk = _walk_min(_spot_gap_m(prev_spot, spot))
+        return walk, None, walk
+    route = get_router().route(station, spot["station"])
+    walk = (_walk_min(catalogue.walk_m(prev_spot)) if prev_spot else 0) + _walk_min(catalogue.walk_m(spot))
+    return int(round(route["total_minutes_approx"])) + walk, route, walk
+
+
+def _depart(clock: int, station: str, spot: dict) -> int:
+    """When the hop to ``spot`` can leave: rail hops wait for the first train."""
+    return clock if spot["station"] == station else max(clock, RAIL_FIRST_MIN)
+
+
+def schedule(state: PlanState) -> PlanState:
+    """Greedy, hours-aware selection on a running clock (see module doc)."""
     router = get_router()
-    clock = parse_start_time(request["start_time"])
+    excluded = set(state.get("excluded", []))
+    remaining = [s for s in state["candidates"] if _key(s) not in excluded]
+    clock = parse_start_time(state["start_time"])
+    station, prev_spot = state["start_station"], None
+    selected: list[dict] = []
+    legs: list[dict] = []
+    while remaining and len(selected) < state["max_spots"]:
+        reach = router.minutes_from(station)
+        scored = []
+        for spot in remaining:
+            hours = spot_hours(spot)
+            mins = _hop_minutes(prev_spot, station, spot, reach) if hours else None
+            if mins is None:
+                continue
+            arrive = _depart(clock, station, spot) + mins
+            start = max(arrive, hours[0])
+            if start - arrive > MAX_WAIT_MIN or start + int(spot.get("stay_min", 60)) > hours[1]:
+                continue
+            handicap = TIER2_HANDICAP_MIN if spot.get("tier") == 2 else 0
+            scored.append((mins + (start - arrive) + handicap, _key(spot), spot))
+        placed = False
+        for _score, _k, spot in sorted(scored, key=lambda x: (x[0], x[1])):
+            # Re-check with the full route (the ranking used one search).
+            hours = spot_hours(spot)
+            travel, route, walk = _full_hop(prev_spot, station, spot)
+            if route is not None and "error" in route:
+                continue
+            arrive = _depart(clock, station, spot) + travel
+            start = max(arrive, hours[0])
+            end = start + int(spot.get("stay_min", 60))
+            if start - arrive > MAX_WAIT_MIN or end > hours[1]:
+                continue
+            selected.append(spot)
+            legs.append({"from": station, "to_station": spot["station"], "spot": spot["name"],
+                         "minutes": travel, "walk_min": walk, "route": route,
+                         "arrive": arrive, "wait": start - arrive, "start": start, "end": end})
+            remaining.remove(spot)
+            clock, station, prev_spot = end, spot["station"], spot
+            placed = True
+            break
+        if not placed:
+            break
+    return {"selected": selected, "legs": legs}
 
-    timeline, dropped_late, prev_station = [], [], request["start_station"]
-    total_travel = 0
+
+def _admissions(selected: list[dict], people: int) -> int:
+    return sum(int(s.get("cost_jpy") or 0) for s in selected) * people
+
+
+async def _fetch_weather(state: PlanState, config) -> PlanState:
+    if state.get("assume_rain") is not None:
+        rainy = bool(state["assume_rain"])
+        return {"rainy": rainy, "weather_note": f"rain assumption forced by caller: rainy={rainy}"}
+    # Contract: get_weather returns {"forecast": [{"date", "temp_max_c",
+    # "temp_min_c", "precip_prob_max_pct"}]} or {"error": ...}. Best effort:
+    # any failure means "assume no rain", never a failed plan.
+    tools = config["configurable"]["tools"]
+    try:
+        out = await tools["get_weather"].ainvoke({"city": "Tokyo", "days": 1})
+        payload = _payload(out)
+    except Exception as exc:  # noqa: BLE001 — network/tool failure
+        return {"rainy": False, "weather_note": f"weather unavailable ({type(exc).__name__}); assuming no rain"}
+    if "error" in payload or not payload.get("forecast"):
+        reason = payload.get("error", "empty forecast")
+        return {"rainy": False, "weather_note": f"weather unavailable ({reason}); assuming no rain"}
+    today = payload["forecast"][0]
+    precip = today.get("precip_prob_max_pct")
+    if precip is None:
+        return {"rainy": False,
+                "weather_note": f"{today.get('date', '?')}: no precipitation forecast; assuming no rain"}
+    rainy = precip >= RAIN_PRECIP_THRESHOLD
+    return {"rainy": rainy,
+            "weather_note": f"{today.get('date', '?')}: precip {precip}% -> {'rain mode' if rainy else 'normal mode'}"}
+
+
+async def _select_candidates(state: PlanState) -> PlanState:
+    # A spot whose admission alone exceeds the budget can never be in the
+    # plan; leave it out up front rather than schedule it and drop it.
+    budget, people = state["budget_jpy"], state["people"]
+    candidates = [s for s in catalogue.candidates(state["tags"], state["start_station"])
+                  if (s.get("cost_jpy") or 0) * people <= budget]
+    if state["rainy"]:
+        indoor = [s for s in candidates if "室内" in s.get("tags", [])]
+        if indoor:
+            candidates = indoor
+    return {"candidates": candidates, "excluded": [], "dropped": []}
+
+
+async def _order_route(state: PlanState) -> PlanState:
+    # Route searches are CPU-bound: keep them off the event loop.
+    return await asyncio.to_thread(schedule, state)
+
+
+async def _budget_check(state: PlanState) -> PlanState:
+    total = _admissions(state["selected"], state["people"])
+    result: PlanState = {"total_cost_jpy": total}
+    paid = [s for s in state["selected"] if (s.get("cost_jpy") or 0) > 0]
+    if total > state["budget_jpy"] and paid:
+        worst = max(paid, key=lambda s: (s["cost_jpy"], _key(s)))
+        result["excluded"] = state.get("excluded", []) + [_key(worst)]
+        result["dropped"] = state.get("dropped", []) + [_spot_ref(worst, "budget")]
+    return result
+
+
+def _after_budget(state: PlanState) -> str:
+    over = state["total_cost_jpy"] > state["budget_jpy"]
+    if over and any((s.get("cost_jpy") or 0) > 0 for s in state["selected"]):
+        return "order_route"
+    return "compose"
+
+
+TEXT = {
+    "ja": {"title": "日帰りプラン（{start} 発 {time}、{people} 人）", "drop": "予算超過のため除外: {names}",
+           "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{wait}）滞在 {visit}、入場料 {cost}",
+           "wait": "、開場待ち {n} 分", "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
+           "per": "¥{n}/人", "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
+           "partial": "（一部未定価の区間あり）", "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
+    "en": {"title": "Day plan (from {start} at {time}, {people} people)", "drop": "Dropped to meet the budget: {names}",
+           "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{wait}), visit {visit}, admission {cost}",
+           "wait": ", wait {n} min for opening", "free": "free", "unknown": "unverified (outdoor; 9:00-17:00 assumed)",
+           "per": "¥{n} pp", "total": "Total: {move} min travel, admissions ¥{cost} (budget ¥{budget}), fares about ¥{fare}{partial}",
+           "partial": " (some legs unpriced)", "empty": "No matching spot is open within the opening hours from the start time."},
+}
+
+
+async def _compose(state: PlanState) -> PlanState:
+    lang = state.get("lang") if state.get("lang") in TEXT else "ja"
+    t = TEXT[lang]
+    name_key = "name_ja" if lang == "ja" else "name_en"
+    lines = [t["title"].format(start=state["start_station"], time=state["start_time"], people=state["people"]),
+             state["weather_note"]]
+    if state.get("dropped"):
+        lines.append(t["drop"].format(names=", ".join(d[name_key] for d in state["dropped"])))
+    move = fare = 0
+    fare_complete = True
+    for i, (leg, spot) in enumerate(zip(state["legs"], state["selected"]), 1):
+        move += leg["minutes"]
+        f = (leg["route"] or {}).get("fare") or {}
+        fare += f.get("fare_ic_jpy") or 0
+        fare_complete = fare_complete and (leg["route"] is None or bool(f.get("complete")))
+        cost = (t["unknown"] if spot.get("cost_jpy") is None
+                else t["free"] if spot["cost_jpy"] == 0 else t["per"].format(n=spot["cost_jpy"]))
+        lines.append(t["leg"].format(
+            i=i, arrive=_fmt(leg["arrive"]), name=spot.get(name_key) or spot["name"],
+            station=leg["to_station"], travel=leg["minutes"],
+            wait=t["wait"].format(n=leg["wait"]) if leg["wait"] else "",
+            visit=f"{_fmt(leg['start'])}-{_fmt(leg['end'])}", cost=cost))
+    if not state["legs"]:
+        lines.append(t["empty"])
+    lines.append(t["total"].format(move=move, cost=state["total_cost_jpy"], budget=state["budget_jpy"],
+                                   fare=fare * state["people"], partial="" if fare_complete else t["partial"]))
+    return {"itinerary": "\n".join(lines)}
+
+
+def _compile():
+    graph = StateGraph(PlanState)
+    graph.add_node("fetch_weather", _fetch_weather)
+    graph.add_node("select_candidates", _select_candidates)
+    graph.add_node("order_route", _order_route)
+    graph.add_node("budget_check", _budget_check)
+    graph.add_node("compose", _compose)
+    graph.add_edge(START, "fetch_weather")
+    graph.add_edge("fetch_weather", "select_candidates")
+    graph.add_edge("select_candidates", "order_route")
+    graph.add_edge("order_route", "budget_check")
+    graph.add_conditional_edges("budget_check", _after_budget,
+                                {"order_route": "order_route", "compose": "compose"})
+    graph.add_edge("compose", END)
+    return graph.compile()
+
+
+_GRAPH = _compile()  # compiled once per process; state lives only in each call
+
+
+def _payload(out) -> dict:
+    text = out[0]["text"] if isinstance(out, list) else str(out)
+    return json.loads(text[text.index("{"):])
+
+
+async def build_plan(tools: dict, request: dict) -> dict:
+    """Run the planning graph once and return the final state.
+
+    ``tools`` needs "get_weather" (an MCP tool or anything with the same
+    ``ainvoke``) unless ``assume_rain`` is set. Raises PlanRequestError for
+    a request that cannot be planned.
+    """
+    request = normalize_request(dict({"start_time": DEFAULT_START}, **request))
+    return await _GRAPH.ainvoke(request, config={"configurable": {"tools": tools}})
+
+
+async def build_timed_plan(tools: dict, request: dict) -> dict:
+    """build_plan plus a flat timeline for display."""
+    final = await build_plan(tools, request)
+    timeline = []
     fare_total, fare_complete = 0, True
-    for spot in final["selected"]:
-        hours = _parse_hours(spot.get("hours", ""))
-        if hours is None:
-            dropped_late.append({"name": spot["name"], "reason": f"opening hours unknown ({spot.get('hours')!r})"})
-            continue
-        payload = await asyncio.to_thread(router.route, prev_station, spot["station"])
-        if "error" in payload:
-            dropped_late.append({"name": spot["name"], "reason": "route lookup failed"})
-            continue
-        leg_fare = payload.get("fare") or {}
-        if leg_fare.get("fare_ic_jpy") is not None:
-            fare_total += leg_fare["fare_ic_jpy"]
-            fare_complete = fare_complete and bool(leg_fare.get("complete"))
-        elif leg_fare:
-            fare_complete = False
-        travel = int(round(float(payload["total_minutes_approx"])))
-        arrive = clock + travel
-        open_min, close_min = hours
-        start_visit = max(arrive, open_min)
-        end_visit = start_visit + int(spot.get("stay_min", 60))
-        if end_visit > close_min:
-            dropped_late.append({"name": spot["name"],
-                                 "reason": f"visit {_fmt(start_visit)}-{_fmt(end_visit)} exceeds closing {_fmt(close_min)}"})
-            continue
+    for leg, spot in zip(final["legs"], final["selected"]):
+        f = (leg["route"] or {}).get("fare") or {}
+        if leg["route"] is not None:
+            fare_total += f.get("fare_ic_jpy") or 0
+            fare_complete = fare_complete and bool(f.get("complete"))
         timeline.append({
             "name": spot["name"],
             "name_ja": spot.get("name_ja", spot["name"]),
-            "name_en": spot.get("name_en", spot["name"]),
+            "name_en": spot.get("name_en") or spot.get("name_ja", spot["name"]),
             "desc_zh": spot.get("desc_zh", ""), "desc_ja": spot.get("desc_ja", ""),
             "desc_en": spot.get("desc_en", ""),
             "desc_source": spot.get("desc_source", ""), "desc_url": spot.get("desc_url", ""),
-            "station": spot["station"],
-            "travel_min": travel, "arrive": _fmt(arrive),
-            "wait_min": start_visit - arrive,
-            "visit": f"{_fmt(start_visit)}-{_fmt(end_visit)}",
-            "cost_jpy": spot["cost_jpy"],
+            "station": spot["station"], "tier": spot.get("tier", 1),
+            "travel_min": leg["minutes"], "walk_min": leg["walk_min"],
+            "route_lines": [x["line"] for x in (leg["route"] or {}).get("legs", [])],
+            "arrive": _fmt(leg["arrive"]), "wait_min": leg["wait"],
+            "visit": f"{_fmt(leg['start'])}-{_fmt(leg['end'])}",
+            "cost_jpy": spot.get("cost_jpy"),
+            "hours_verified": spot.get("tier", 1) == 1,
         })
-        total_travel += travel
-        clock = end_visit
-        prev_station = spot["station"]
+    people = final["people"]
+    request = {k: final[k] for k in ("start_station", "tags", "budget_jpy", "people",
+                                      "max_spots", "start_time") if k in final}
+    return {"timeline": timeline, "dropped": final.get("dropped", []),
+            "total_travel_min": sum(t["travel_min"] for t in timeline),
+            "total_cost_jpy": final["total_cost_jpy"],
+            "fare_total_jpy": fare_total * people, "fare_complete": fare_complete,
+            "text": final["itinerary"], "base_plan": final, "request": request}
 
-    lines = [f"定时行程（{request.get('start_time', '09:30')} 从 {request['start_station']} 出发）"]
-    for i, t in enumerate(timeline, 1):
-        wait = f"，等开门 {t['wait_min']} 分钟" if t["wait_min"] > 0 else ""
-        lines.append(f"{i}. {t['arrive']} 抵达 {t['name']}（移动 {t['travel_min']} 分钟{wait}），游览 {t['visit']}，门票 ¥{t['cost_jpy']}/人")
-    for d in dropped_late:
-        lines.append(f"时间排不下，已剔除: {d['name']}（{d['reason']}）")
-    spent = sum(t["cost_jpy"] for t in timeline) * int(request.get("people", 1))
-    people = int(request.get("people", 1))
-    fare_group = fare_total * people
-    fare_note = "" if fare_complete else "（一部未定価の区間を含むため目安）"
-    lines.append(f"合计: 移动约 {total_travel} 分钟，门票合计 ¥{spent}，交通费约 ¥{fare_group}/组{fare_note}")
-    return {"timeline": timeline, "dropped_for_time": dropped_late,
-            "total_travel_min": total_travel, "total_cost_jpy": spent,
-            "fare_total_jpy": fare_group, "fare_complete": fare_complete,
-            "text": "\n".join(lines), "base_plan": final, "request": request}
+
+async def _main() -> None:
+    parser = argparse.ArgumentParser(description="Constraint-based Tokyo day-itinerary planner")
+    parser.add_argument("--start", default="新宿")
+    parser.add_argument("--tags", default="自然", help="comma-separated spot tags")
+    parser.add_argument("--budget", type=int, default=3000)
+    parser.add_argument("--people", type=int, default=1)
+    parser.add_argument("--max-spots", type=int, default=3)
+    parser.add_argument("--start-time", default=DEFAULT_START)
+    parser.add_argument("--assume-rain", action="store_true")
+    parser.add_argument("--lang", choices=sorted(TEXT), default="ja")
+    args = parser.parse_args()
+
+    from agent import load_tools
+
+    tools = {t.name: t for t in await load_tools()}
+    request = {"start_station": args.start, "tags": args.tags.split(","),
+               "budget_jpy": args.budget, "people": args.people, "max_spots": args.max_spots,
+               "start_time": args.start_time, "lang": args.lang,
+               "assume_rain": True if args.assume_rain else None}
+    try:
+        final = await build_plan(tools, request)
+    except PlanRequestError as exc:
+        raise SystemExit(f"error: {exc}")
+    print(final["itinerary"])
+
+
+if __name__ == "__main__":
+    asyncio.run(_main())
