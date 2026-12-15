@@ -14,7 +14,7 @@ flowchart LR
     end
     A[agent.py<br/>LangGraph create_agent] -->|MultiServerMCPClient| L
     A --> D
-    W[web/app.py<br/>FastAPI 三言語 UI] --> P[planner.py<br/>StateGraph]
+    W[web/app.py<br/>FastAPI + Jinja2 三言語 UI] --> P[planner.py<br/>StateGraph]
     P --> R[rail_router.py + fares.py]
     P --> S[spots.py]
     P -->|CachedWeather| L
@@ -23,10 +23,12 @@ flowchart LR
     R --> N[(rail_network_full.json<br/>94 lines / 1,008 stations<br/>MLIT N02)]
 ```
 
-- **チャットエージェント**（`src/agent.py`）: 2 つの MCP サーバーの 6 ツールを stdio 経由で使います（Ollama ローカル / OpenAI 互換 API）。MCP はこのエージェントとツールの境界です。
-- **プランナー**（`src/planner.py`）: LangGraph の StateGraph。LLM は使わず、同じ入力には同じ行程を返します。
-- **Web UI**（`web/app.py`）: プランナー・ルーター・スポットカタログをプロセス内で呼びます（MCP サブプロセスは起動しない）。天気だけは `live_server.get_weather` を 1 時間キャッシュ・3 秒タイムアウト付きで呼びます。
-- **ルーター**（`src/rail_router.py`）と**運賃**（`src/fares.py`）は MCP ツール `find_rail_route` と Web UI・プランナーで共有。
+コードは `src/travel_agent/` パッケージにあります。
+
+- **チャットエージェント**（`agent.py`）: 2 つの MCP サーバーの 6 ツールを stdio 経由で使います（Ollama ローカル / OpenAI 互換 API）。MCP はこのエージェントとツールの境界です。
+- **プランナー**（`planner.py`）: LangGraph の StateGraph。LLM は使わず、同じ入力には同じ行程を返します。
+- **Web UI**（`web/app.py`、テンプレートは `web/templates/`）: プランナー・ルーター・スポットカタログをプロセス内で呼びます（MCP サブプロセスは起動しない）。天気だけは `live_server` の Open-Meteo 取得を 1 時間キャッシュ・3 秒タイムアウト付きで呼びます。
+- **ルーター**（`rail_router.py`）と**運賃**（`fares.py`）は MCP ツール `find_rail_route` と Web UI・プランナーで共有。
 
 ## 使い方
 
