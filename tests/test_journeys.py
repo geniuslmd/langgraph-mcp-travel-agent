@@ -5,7 +5,7 @@ weekday 10:00 departure (eval/reference/journeys.json, searched
 2026-12-14), translated to the network's line names: e.g. 京急空港線特急
 羽田→浅草 is one train over 京急空港線, 京急本線 and 都営浅草線 (through
 service, no transfer); 湘南新宿ライン 新宿→横浜 runs over the 山手線 corridor
-and the Tokaido line via 大崎 (no transfer).
+and the 横須賀線 (品鶴線) track via 大崎 (no transfer).
 """
 
 import pytest
@@ -22,7 +22,7 @@ JOURNEYS = [
     ("東京", "三鷹", ["JR中央線"], 0),
     ("新宿", "東京", ["JR中央線"], 0),
     ("東京", "横浜", ["JR東海道線"], 0),
-    ("新宿", "横浜", ["JR山手線", "JR東海道線"], 0),
+    ("新宿", "横浜", ["JR山手線", "JR横須賀線"], 0),  # 湘南新宿ライン
     ("大宮", "横浜", ["JR東北線", "JR東海道線"], 0),
     ("池袋", "東京", ["東京メトロ丸ノ内線"], 0),
     ("上野", "北千住", ["東京メトロ日比谷線"], 0),
@@ -90,3 +90,41 @@ def test_station_name_variants_resolve():
     assert r.canonical("霞ケ関") == "霞ヶ関"
     assert r.canonical("新宿駅") == "新宿"
     assert r.route("霞ケ関", "銀座")["to"] == "銀座" and "error" not in r.route("霞ケ関", "銀座")
+
+
+def test_keihin_tohoku_and_yokosuka_are_different_trains():
+    # Regression: N02 files both under JR東海道線, so a 京浜東北 ride from 王子
+    # "continued" onto the 品鶴線 at 品川 (王子→武蔵小杉 with 0 transfers).
+    r = get_router()
+    out = r.route("王子", "西大井")
+    assert out["transfers"] >= 1, [(leg["line"], leg["from"], leg["to"]) for leg in out["legs"]]
+    assert "JR横須賀線" in [leg["line"] for leg in out["legs"]]
+    jr = [leg["line"] for leg in r.route("東京", "武蔵小杉")["legs"]]
+    assert jr == ["JR横須賀線"]
+
+
+def test_rapid_saving_does_not_apply_on_the_local_track():
+    # Regression: the Chuo local track was on JR中央線 with the rapid, so a
+    # 新宿→浅草橋 local "ran" at rapid speed (20 min door to door 新宿→浅草).
+    out = get_router().route("新宿", "飯田橋")
+    assert [leg["line"] for leg in out["legs"]] == ["JR中央・総武線各駅停車"]
+    assert out["ride_minutes"] == 11  # 1 + 5 x 2 timetable minutes, no rapid saving
+    assert get_router().route("新宿", "浅草")["total_minutes_approx"] >= 25
+
+
+@pytest.mark.parametrize("a,b,avoid,want", [
+    ("新宿", "羽田空港第3ターミナル", "東京モノレール東京モノレール羽田線", "京浜急行電鉄空港線"),  # ¥580 not ¥869
+    ("原宿", "表参道", "東京メトロ半蔵門線", "東京メトロ千代田線"),  # not via 渋谷 (¥333)
+])
+def test_fares_count_when_choosing_the_route(a, b, avoid, want):
+    out = get_router().route(a, b)
+    lines = [leg["line"] for leg in out["legs"]]
+    assert avoid not in lines and want in lines, (lines, out["fare"]["fare_ic_jpy"])
+
+
+def test_toei_hops_use_the_timetable():
+    net = _load("rail_network_full.json")
+    for line in ("都営浅草線", "都営三田線", "都営新宿線", "都営大江戸線"):
+        timed = set(net[line]["timetable_edges"])
+        assert len(timed) >= len(net[line]["edges"]) - 1, line  # 大江戸線: one loop hop unmatched
+    assert "express services are not modelled" not in get_router().route("新宿", "東京")["note"]

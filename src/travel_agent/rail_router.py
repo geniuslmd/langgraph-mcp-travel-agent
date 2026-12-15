@@ -29,9 +29,14 @@ TRANSFER_PENALTY_MIN = 5
 # minutes slower. Walking minutes are weighted up for the same reason.
 SEARCH_TRANSFER_COST = (10.0, 4.0, 20.0)  # one search per value -> candidates
 WALK_WEIGHT = 1.5
-# Fare tie-breaker when ranking candidates: yen per minute of travel time
-# (a value-of-time of 2,400 yen/hour).
+# Fares count in the ranking of candidate routes: yen per minute of travel
+# time (a value-of-time of 2,400 yen/hour). Fares are not additive per hop,
+# so the search approximates them: one more search charges every change to
+# another operator (a new fare, roughly the base fare) at FARE_UNIT_JPY,
+# which finds the cheaper route (品川 + 京急 to 羽田 rather than りんかい線 +
+# モノレール) for the exact fare comparison in generalised_cost.
 YEN_PER_MINUTE = 40.0
+FARE_UNIT_JPY = 180  # a typical base IC fare (JR 146-157, Metro 180, Toei 180, private 140-160)
 # Express trains: the hop minutes are all-stop estimates, but on JR and
 # private railways most riders of a long ride are on a rapid/express that
 # skips about half the stops, each skip saving ~1 min of braking, dwell and
@@ -46,7 +51,7 @@ NO_EXPRESS_LINES = frozenset({
     "東急電鉄池上線", "東急電鉄東急多摩川線", "東急電鉄こどもの国線",
     "京王電鉄動物園線", "京王電鉄競馬場線", "東武鉄道亀戸線", "東武鉄道大師線",
     "京浜急行電鉄大師線", "西武鉄道多摩川線", "西武鉄道多摩湖線", "西武鉄道豊島線",
-    "西武鉄道西武園線", "流鉄流山線",
+    "西武鉄道西武園線", "流鉄流山線", "JR中央・総武線各駅停車",
 })
 # Continuing on the same line (or a through service) at an angle sharper
 # than this is a reversal at a branch junction: a change of train.
@@ -90,7 +95,7 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("新宿", "都営新宿線", "新宿三丁目", "京王電鉄京王線", "初台"),
     ("横浜", "東急電鉄東横線", "反町", "横浜高速鉄道みなとみらい21線", "新高島"),
     ("大崎", "りんかい線", "大井町", "JR山手線", "五反田"),
-    ("羽沢横浜国大", "相模鉄道相鉄新横浜線", "西谷", "JR東海道線", "武蔵小杉"),
+    ("羽沢横浜国大", "相模鉄道相鉄新横浜線", "西谷", "JR横須賀線", "武蔵小杉"),
     # Same operator (or shared track), different official line, same train
     ("京急蒲田", "京浜急行電鉄本線", "梅屋敷", "京浜急行電鉄空港線", "糀谷"),
     ("青砥", "京成電鉄押上線", "京成立石", "京成電鉄本線", "京成高砂"),
@@ -105,7 +110,9 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("西谷", "相模鉄道本線", "鶴ヶ峰", "相模鉄道相鉄新横浜線", "羽沢横浜国大"),
     # JR: the network splits by official line name; trains run across
     ("東京", "JR東北線", "神田", "JR東海道線", "有楽町"),
-    ("御茶ノ水", "JR総武線", "秋葉原", "JR中央線", "水道橋"),  # Chuo-Sobu local
+    ("御茶ノ水", "JR総武線", "秋葉原", "JR中央・総武線各駅停車", "水道橋"),  # Chuo-Sobu local
+    ("中野", "JR中央・総武線各駅停車", "東中野", "JR中央線", "高円寺"),  # ... on to 三鷹
+    ("東京", "JR横須賀線", "新橋", "JR総武線", "新日本橋"),  # 横須賀・総武快速線
     ("立川", "JR中央線", "国立", "JR青梅線", "西立川"),
     ("拝島", "JR青梅線", "昭島", "JR五日市線", "熊川"),
     ("大宮", "JR東北線", "さいたま新都心", "JR高崎線", "宮原"),
@@ -115,7 +122,7 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("横浜", "JR東海道線", "東神奈川", "JR根岸線", "桜木町"),
     ("東神奈川", "JR横浜線", "大口", "JR東海道線", "横浜"),
     ("西船橋", "JR武蔵野線", "船橋法典", "JR京葉線", "二俣新町"),
-    ("大崎", "JR山手線", "五反田", "JR東海道線", "西大井"),  # Shonan-Shinjuku / Sotetsu-JR
+    ("大崎", "JR山手線", "五反田", "JR横須賀線", "西大井"),  # Shonan-Shinjuku / Sotetsu-JR
 )
 _THROUGH = {(st, la, fa, lb, tb) for st, x, fx, y, ty in THROUGH_SERVICES
             for la, fa, lb, tb in ((x, fx, y, ty), (y, ty, x, fx))}
@@ -152,6 +159,9 @@ class RailRouter:
         self._express = {name for name, spec in network.items()
                          if spec.get("category") in EXPRESS_CATEGORIES
                          and name not in NO_EXPRESS_LINES}
+        # Hops whose minutes are timetable values already (no express saving).
+        self._timetable = {(name, frozenset(pair.split("|"))) for name, spec in network.items()
+                           for pair in spec.get("timetable_edges", ())}
         self._coords = _load("station_coords.json")
         # (station, line) where the line branches: the only places a
         # same-line reversal is possible (a curving line such as Yurikamome's
@@ -264,8 +274,10 @@ class RailRouter:
                     "note": "Same station — no travel needed."}
         candidates = []
         seen = set()
-        for transfer_cost in SEARCH_TRANSFER_COST:
-            edges = self._search(from_station, to_station, transfer_cost)
+        searches = [(tc, 0.0) for tc in SEARCH_TRANSFER_COST]
+        searches.append((SEARCH_TRANSFER_COST[0], FARE_UNIT_JPY / YEN_PER_MINUTE))
+        for transfer_cost, fare_unit_cost in searches:
+            edges = self._search(from_station, to_station, transfer_cost, fare_unit_cost)
             if edges is None:
                 continue
             key = tuple((e[0], e[1], e[2]) for e in edges)
@@ -295,10 +307,11 @@ class RailRouter:
         return na > 0 and nb > 0 and (ax * bx + ay * by) / (na * nb) < REVERSAL_COS
 
     def _dijkstra(self, from_station: str, to_station: str | None, transfer_cost: float,
-                  ride: dict | None = None):
+                  ride: dict | None = None, fare_unit_cost: float = 0.0):
         """Core search (see _search). With ``to_station`` None it runs to
         exhaustion; ``ride`` then collects, per state, the reported minutes
         (ride minutes + TRANSFER_PENALTY_MIN per change of train)."""
+        operator = self._line_operator
         graph = self._graph
         start = (from_station, "", "")
         dist: dict[tuple[str, str, str], float] = {start: 0}
@@ -333,11 +346,25 @@ class RailRouter:
                         same_train = (station, line_in, came_from, line, nxt) in _THROUGH
                     new_train = not same_train
                     mins_eff = mins
-                    if same_train and line in self._express:
+                    if (same_train and line in self._express
+                            and (line, frozenset((station, nxt))) not in self._timetable):
                         mins_eff = max(mins - EXPRESS_SAVING_MIN, 0.5)
                     cost = mins_eff
-                    if new_train and line_in:  # includes boarding after a walking link
-                        cost += transfer_cost
+                    # Boarding after a walking link is a transfer. In the
+                    # fare-aware search, boarding after a walk from the
+                    # origin costs only the reported allowance: it finds
+                    # "walk to a nearer station on one line" routes, which
+                    # then compete on time and fare in generalised_cost.
+                    first_walk = (fare_unit_cost > 0 and line_in == WALK_LINK_LINE
+                                  and came_from == from_station)
+                    if new_train and line_in:
+                        cost += TRANSFER_PENALTY_MIN if first_walk else transfer_cost
+                    # A new fare: another operator's line, through trains
+                    # included (they are priced separately); after a walk
+                    # the operator ridden before is unknown, so assume one.
+                    if fare_unit_cost and line_in and not first_walk and (
+                            line_in == WALK_LINK_LINE or operator.get(line) != operator.get(line_in)):
+                        cost += fare_unit_cost
                 ns = (nxt, line, station)
                 if d + cost < dist.get(ns, float("inf")):
                     dist[ns] = d + cost
@@ -372,7 +399,7 @@ class RailRouter:
                 self._reach_cache.popitem(last=False)
         return out
 
-    def _search(self, from_station: str, to_station: str, transfer_cost: float):
+    def _search(self, from_station: str, to_station: str, transfer_cost: float, fare_unit_cost: float = 0.0):
         """Dijkstra with a generalised cost over (station, line arrived on,
         previous station):
 
@@ -382,10 +409,13 @@ class RailRouter:
           through service (THROUGH_SERVICES), is not a change -- unless it
           reverses direction at a branch junction (曳舟, 北千住 ...);
         - walking minutes weighted by WALK_WEIGHT, and never two walking
-          links in a row (a walk is capped at one link, <= 1 km).
+          links in a row (a walk is capped at one link, <= 1 km);
+        - with ``fare_unit_cost``, that much more per change to another
+          operator's line (approximately one more fare).
         Returns the edges as (from, to, line, minutes, km, official, new_train).
         """
-        dist, prev, goal = self._dijkstra(from_station, to_station, transfer_cost)
+        dist, prev, goal = self._dijkstra(from_station, to_station, transfer_cost,
+                                          fare_unit_cost=fare_unit_cost)
         if goal is None:
             return None
         edges = []
@@ -478,9 +508,10 @@ class RailRouter:
             "distance_km": round(sum(e[4] for e in edges), 1),
             "fare": route_fare(legs, shortest_km=self.shortest_km),
             "total_minutes_approx": round(ride + transfers * TRANSFER_PENALTY_MIN),
-            "note": ("Times are per-hop averages (all-stop speeds; express services are not "
-                     "modelled) plus a 5 min/transfer allowance; not a timetable. Through "
-                     "services (e.g. 京急⇄都営浅草線) count as no transfer."),
+            "note": ("Times are per-hop estimates (all-stop speeds, less a flat allowance per "
+                     "hop for rapid/express trains on JR and private lines) plus a 5 min/transfer "
+                     "allowance; not a timetable. Through services (e.g. 京急⇄都営浅草線) count "
+                     "as no transfer."),
         }
 
 
