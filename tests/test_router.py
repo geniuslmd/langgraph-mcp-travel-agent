@@ -99,3 +99,23 @@ def test_route_cache_is_bounded(monkeypatch):
         r.route("新宿", to)
         r.minutes_from(to)
     assert len(r._cache) == 3 and len(r._reach_cache) == 2
+
+
+def test_the_precomputed_reach_table_matches_the_search():
+    # data/reach_minutes.bin must be rebuilt (python -m tools.build_reach)
+    # after a change to the network or to the search.
+    r = get_router()
+    assert r._reach_table is not None, "stale or missing: python -m tools.build_reach"
+    for st in ("新宿", "柏", "調布", "羽田空港第1・第2ターミナル", "横浜", "奥多摩"):
+        if r.has_station(st):
+            assert r.minutes_from(st) == r.compute_reach(st), st
+
+
+def test_reach_is_searched_when_the_table_is_for_other_data(monkeypatch):
+    from travel_agent import rail_router
+
+    graph = get_router()._graph
+    assert rail_router._load_reach(graph) is not None
+    assert rail_router._load_reach({**graph, "新駅": []}) is None
+    monkeypatch.setattr(rail_router, "reach_signature", lambda: "other")
+    assert rail_router._load_reach(graph) is None

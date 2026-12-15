@@ -12,11 +12,15 @@ identical payload.
 from __future__ import annotations
 
 import functools
+import hashlib
 import heapq
 import json
 import math
 import re
+import sys
 import threading
+import zlib
+from array import array
 from collections import OrderedDict
 
 from travel_agent.paths import DATA_DIR
@@ -75,6 +79,7 @@ SHARED_TRACK = frozenset({("JR常磐線", frozenset(("東京", "新橋"))), ("JR
 WALK_LINK_LINE = "徒歩連絡"
 ROUTE_CACHE_SIZE = 20_000
 REACH_CACHE_SIZE = 64  # one-to-all tables (~1,000 floats each)
+REACH_FILE = "reach_minutes.bin"  # all of them, precomputed by tools/build_reach.py
 WALK_RADIUS_KM = 0.45
 # Same-name stations that the network builder split apart because they are
 # separate stations (浅草 vs 浅草（つくばエクスプレス）, ~600 m) are still
@@ -169,6 +174,35 @@ def _haversine_km(p1: list[float], p2: list[float]) -> float:
     return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
+NO_ROUTE = 0xFFFF
+
+
+def reach_signature() -> str:
+    """Of what the one-to-all tables depend on, other than the search itself
+    (tests/test_router.py compares a sample of rows with a fresh search)."""
+    h = hashlib.md5()
+    for name in ("rail_network_full.json", "edge_km_official.json", "station_coords.json"):
+        h.update((DATA_DIR / name).read_bytes())
+    return h.hexdigest()
+
+
+def _load_reach(graph: dict) -> tuple[dict[str, int], array] | None:
+    """({station: row}, minutes x 10, row by row), or None when the file is
+    missing or was built from other data (each table is then searched)."""
+    path = DATA_DIR / REACH_FILE
+    if not path.exists():
+        return None
+    head, _, packed = path.read_bytes().partition(b"\n")
+    meta = json.loads(head)
+    if meta["signature"] != reach_signature() or meta["stations"] != sorted(graph):
+        return None
+    tenths = array("H")
+    tenths.frombytes(zlib.decompress(packed))
+    if sys.byteorder == "big":
+        tenths.byteswap()
+    return {st: i for i, st in enumerate(meta["stations"])}, tenths
+
+
 class RailRouter:
     def __init__(self) -> None:
         self._graph = self._build_graph()
@@ -200,6 +234,7 @@ class RailRouter:
         # ride through that station (宇都宮線 trains via 尾久, see
         # tools/build_official_km.py).
         self._pass_through = _load("edge_km_official.json")["_meta"].get("pass_through_km", {})
+        self._reach_table = _load_reach(self._graph)
         self._rates = {}  # line -> (minutes' worth of fare to board, and per km)
         for name, op in self._line_operator.items():
             board, per_km = fare_rate(op, name)
@@ -444,6 +479,21 @@ class RailRouter:
             if from_station in self._reach_cache:
                 self._reach_cache.move_to_end(from_station)
                 return self._reach_cache[from_station]
+        table = self._reach_table
+        if table is not None and from_station in table[0]:
+            index, tenths = table
+            n, row = len(index), index[from_station]
+            out = {st: m / 10 for st, m in zip(index, tenths[row * n:(row + 1) * n]) if m != NO_ROUTE}
+        else:
+            out = self.compute_reach(from_station)
+        with self._lock:
+            self._reach_cache[from_station] = out
+            while len(self._reach_cache) > REACH_CACHE_SIZE:
+                self._reach_cache.popitem(last=False)
+        return out
+
+    def compute_reach(self, from_station: str) -> dict[str, float]:
+        """minutes_from, searched now rather than read from REACH_FILE."""
         ride: dict = {}
         dist, _prev, _goal = self._dijkstra(from_station, None, SEARCH_TRANSFER_COST[0], ride)
         best: dict[str, tuple[float, float]] = {}
@@ -451,12 +501,7 @@ class RailRouter:
             st = state[0]
             if st not in best or cost < best[st][0]:
                 best[st] = (cost, ride[state])
-        out = {st: round(m, 1) for st, (_c, m) in best.items()}
-        with self._lock:
-            self._reach_cache[from_station] = out
-            while len(self._reach_cache) > REACH_CACHE_SIZE:
-                self._reach_cache.popitem(last=False)
-        return out
+        return {st: round(m, 1) for st, (_c, m) in best.items()}
 
     def _search(self, from_station: str, to_station: str, transfer_cost: float,
                 with_fare: bool = False, avoid: str = ""):
