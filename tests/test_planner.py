@@ -286,30 +286,49 @@ def test_bad_date_is_a_request_error():
         plan(date="2026-13-01")
 
 
-def test_quality_prior_prefers_famous_sights_nearby():
-    # Regression: 八王子 + nature gave the three nearest neighbourhood parks;
-    # then a flat 30-min tier-1 bonus padded 高尾山 with unknown parks.
-    final = plan(start_station="八王子", tags=["hiking"], budget_jpy=0, people=1, max_spots=4)
-    assert final["selected"][0]["name_ja"] == "高尾山"
-    assert all(planner.quality(s) != "other" for s in final["selected"]), [s["name_ja"] for s in final["selected"]]
+# Plan quality as a whole is scored by eval/plan_golden.py (dev and
+# held-out cases); the tests below pin the parts of the objective. Start /
+# tag pairs in the held-out set are not used here.
 
 
-@pytest.mark.parametrize("start,tags,far", [
-    ("大宮", ["park"], {"王子", "上野", "日比谷"}),  # was 飛鳥山 (30 min) first, then central Tokyo
-    ("吉祥寺", ["temple"], {"新宿", "浅草", "上野"}),
-])
-def test_a_good_local_spot_beats_a_distant_famous_one(start, tags, far):
-    final = plan(start_station=start, tags=tags, budget_jpy=0, people=1, max_spots=4)
-    assert final["selected"]
-    assert not {s["station"] for s in final["selected"]} & far, [s["name_ja"] for s in final["selected"]]
-    assert all(leg["minutes"] <= 30 for leg in final["legs"]), [leg["minutes"] for leg in final["legs"]]
+def test_a_good_local_spot_beats_a_distant_famous_one():
+    # Regression: 大宮 + parks was 飛鳥山 (30 min) first, then central Tokyo;
+    # then 大宮公園 alone (it was missing from the catalogue, see
+    # tests/test_relation_parks.py).
+    final = plan(start_station="大宮", tags=["park"], budget_jpy=0, people=1, max_spots=5)
+    assert final["selected"][0]["name_ja"] == "大宮公園"
+    assert not {s["station"] for s in final["selected"]} & {"王子", "上野", "日比谷"}
+    assert len(final["selected"]) >= 3, [s["name_ja"] for s in final["selected"]]
 
 
-def test_rank_cost_is_relative_to_travel():
-    tier1, wiki, other = {"tier": 1}, {"tier": 2, "desc_source": "Wikipedia"}, {"tier": 2}
-    assert planner.rank_cost(27, tier1) < planner.rank_cost(8, other)     # 高尾山 over a park nearby
-    assert planner.rank_cost(10, wiki) < planner.rank_cost(30, tier1)     # local 氷川神社 over 飛鳥山
-    assert planner.below_plan(other, [tier1]) and not planner.below_plan(wiki, [tier1])
+def test_value_model():
+    tier1 = {"tier": 1, "tags": ["park"]}
+    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "wiki": "ja:a", "desc_ja": "x" * 30}
+    full = dict(stub, desc_ja="x" * 140)
+    bare = {"tier": 2, "tags": ["temple"], "name_ja": "b", "name_en": "b"}
+    assert planner.popularity(tier1) == planner.TIER1_VALUE
+    assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(full)
+    big = dict(bare, tags=["park"], park_m2=1_000_000)
+    small = dict(big, park_m2=10_000)
+    assert planner.popularity(small) == planner.OSM_VALUE
+    assert planner.popularity(big) == planner.OSM_VALUE + planner.PARK_AREA_VALUE
+    # Relevance: a secondary tag is worth a little less; repeats less again.
+    mall = {"tier": 1, "tags": ["shopping", "aquarium"]}
+    aquarium = {"tier": 1, "tags": ["aquarium"]}
+    assert planner.value(aquarium, ["aquarium"], []) > planner.value(mall, ["aquarium"], [])
+    assert planner.value(aquarium, ["aquarium"], [mall]) < planner.value(aquarium, ["aquarium"], [])
+
+
+def test_travel_cost_grows_faster_than_the_minutes():
+    assert planner.travel_cost(0) == 0
+    assert planner.travel_cost(40) > 2 * planner.travel_cost(20)
+
+
+def test_a_stop_worth_less_than_the_trip_is_not_added():
+    near, far = 5, 60
+    tier1 = {"tier": 1, "tags": ["park"]}
+    assert planner.gain(tier1, ["park"], [], near, 0) > 0
+    assert planner.gain(tier1, ["park"], [], far, 0) < 0
 
 
 def test_per_exhibition_price_is_unknown_not_free(monkeypatch):

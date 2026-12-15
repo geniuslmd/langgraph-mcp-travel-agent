@@ -56,8 +56,14 @@ class ScriptedModel(BaseChatModel):
         return "scripted-fake"
 
 
+# One loop for the module: the MCP tools loaded by one test are reused by
+# others and stay bound to it. asyncio.get_event_loop() failed whenever an
+# earlier test module had closed the default loop (asyncio.run).
+_LOOP = asyncio.new_event_loop()
+
+
 def run(coro):
-    return asyncio.get_event_loop().run_until_complete(coro)
+    return _LOOP.run_until_complete(coro)
 
 
 def test_tools_loaded_from_mcp_server():
@@ -80,8 +86,15 @@ def test_plan_day_tool_returns_the_planners_plan():
     out = json.loads(out) if isinstance(out, str) else out
     if isinstance(out, list):  # MCP content blocks
         out = json.loads(out[0]["text"] if isinstance(out[0], dict) else out[0].text)
-    assert out["timeline"][0]["name_ja"] == "高尾山"
-    assert out["request"]["date"] == "2026-12-16" and "高尾山" in out["text"]
+    # The tool returns the planner's own plan (which plan is good is scored
+    # by eval/plan_golden.py, not here).
+    from travel_agent.planner import build_timed_plan
+
+    direct = run(build_timed_plan({}, {"start_station": "八王子", "tags": ["nature"], "budget_jpy": 0,
+                                       "date": "2026-12-16", "assume_rain": False}))
+    names = [t["name_ja"] for t in direct["timeline"]]
+    assert names and [t["name_ja"] for t in out["timeline"]] == names
+    assert out["request"]["date"] == "2026-12-16" and names[0] in out["text"]
     bad = run(tools["plan_day"].ainvoke({"start_station": "ノー駅", "tags": ["nature"], "weather": "sun"}))
     assert "error" in (bad if isinstance(bad, str) else json.dumps(bad, ensure_ascii=False))
 
