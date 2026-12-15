@@ -128,3 +128,20 @@ def test_toei_hops_use_the_timetable():
         timed = set(net[line]["timetable_edges"])
         assert len(timed) >= len(net[line]["edges"]) - 1, line  # 大江戸線: one loop hop unmatched
     assert "express services are not modelled" not in get_router().route("新宿", "東京")["note"]
+
+
+def test_no_unofficial_walk_between_two_metro_fares():
+    # Regression: 神谷町→麹町 walked 霞ヶ関→桜田門 (not an official Metro
+    # transfer) and paid two fares, ¥356; 日比谷→有楽町 is a listed one.
+    out = get_router().route("神谷町", "麹町")
+    walks = [(leg["from"], leg["to"]) for leg in out["legs"] if leg["line"] == WALK_LINK_LINE]
+    assert ("霞ヶ関", "桜田門") not in walks
+    assert out["fare"]["fare_ic_jpy"] == 178, out["legs"]
+
+
+def test_through_train_beats_a_change_that_saves_minutes():
+    # Regression: 巣鴨→日吉 changed at 渋谷 instead of staying on the
+    # 三田線 -> 目黒線 through train (in THROUGH_SERVICES at 目黒).
+    out = get_router().route("巣鴨", "日吉")
+    assert [leg["line"] for leg in out["legs"]][:2] == ["都営三田線", "東急電鉄目黒線"]
+    assert out["transfers"] == 0

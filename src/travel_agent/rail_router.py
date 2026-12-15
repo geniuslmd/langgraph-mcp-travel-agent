@@ -28,6 +28,10 @@ TRANSFER_PENALTY_MIN = 5
 # Japanese journey planners likewise prefer a direct train that is a few
 # minutes slower. Walking minutes are weighted up for the same reason.
 SEARCH_TRANSFER_COST = (10.0, 4.0, 20.0)  # one search per value -> candidates
+# Discomfort per transfer when ranking the candidates: the main search's
+# value, so a seat-stay through train (三田線 -> 目黒線 巣鴨→日吉) beats a
+# change that saves a few minutes, as in the search itself.
+TRANSFER_DISCOMFORT_MIN = SEARCH_TRANSFER_COST[0]
 WALK_WEIGHT = 1.5
 # Fares count in the ranking of candidate routes: yen per minute of travel
 # time (a value-of-time of 2,400 yen/hour). Fares are not additive per hop,
@@ -156,6 +160,22 @@ class RailRouter:
         self._graph = self._build_graph()
         network = _load("rail_network_full.json")
         self._line_operator = {name: spec.get("operator", "") for name, spec in network.items()}
+        # Walks that would split one operator's journey into two fares where
+        # the operator lists its official walking transfers (Tokyo Metro):
+        # leaving its train to walk to a station only it serves is allowed
+        # only along a listed pair (霞ヶ関 -> 桜田門 is not one: two fares).
+        from travel_agent.fares import through_walks
+
+        station_ops: dict[str, set[str]] = {}
+        for spec in network.values():
+            for st in spec["stations"]:
+                station_ops.setdefault(st, set()).add(spec.get("operator", ""))
+        self._walk_ok = {}
+        for op in {o for ops in station_ops.values() for o in ops}:
+            listed = through_walks(op)
+            if listed:
+                self._walk_ok[op] = listed
+        self._station_ops = station_ops
         self._express = {name for name, spec in network.items()
                          if spec.get("category") in EXPRESS_CATEGORIES
                          and name not in NO_EXPRESS_LINES}
@@ -333,6 +353,10 @@ class RailRouter:
                 if walk and line_in == WALK_LINK_LINE:
                     continue
                 if walk:
+                    op = operator.get(line_in)
+                    if (op in self._walk_ok and self._station_ops.get(nxt) == {op}
+                            and frozenset((station, nxt)) not in self._walk_ok[op]):
+                        continue  # an unofficial walk between one operator's stations
                     cost, mins_eff, new_train = mins * WALK_WEIGHT, mins, False
                 else:
                     if line == line_in:
@@ -516,11 +540,12 @@ class RailRouter:
 
 
 def generalised_cost(route: dict) -> float:
-    """Rank candidate routes: travel time, plus 5 min of discomfort per
-    transfer, plus the fare converted at YEN_PER_MINUTE (unknown fares
+    """Rank candidate routes: travel time (which already allows
+    TRANSFER_PENALTY_MIN per transfer), plus TRANSFER_DISCOMFORT_MIN of
+    discomfort per transfer, plus the fare converted at YEN_PER_MINUTE (unknown fares
     count as zero so an unpriced line is not unfairly avoided)."""
     fare = (route.get("fare") or {}).get("fare_ic_jpy") or 0
-    return route["total_minutes_approx"] + 5 * route["transfers"] + fare / YEN_PER_MINUTE
+    return route["total_minutes_approx"] + TRANSFER_DISCOMFORT_MIN * route["transfers"] + fare / YEN_PER_MINUTE
 
 
 _ROUTER: RailRouter | None = None
