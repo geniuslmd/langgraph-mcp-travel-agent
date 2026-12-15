@@ -23,7 +23,7 @@ DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 mcp = FastMCP("travel-live")
 
 
-def _get_json(url: str, params: dict | None = None) -> dict:
+def _get_json(url: str, params: dict | None = None, timeout: float = 20) -> dict:
     """GET JSON via stdlib urllib.
 
     Deliberately not httpx/requests: some sandboxed environments export
@@ -32,7 +32,7 @@ def _get_json(url: str, params: dict | None = None) -> dict:
     urllib's proxy handling copes. Stdlib also keeps the demo dependency-free.
     """
     full = url if not params else f"{url}?{urllib.parse.urlencode(params)}"
-    with urllib.request.urlopen(full, timeout=20) as resp:
+    with urllib.request.urlopen(full, timeout=timeout) as resp:
         return json.loads(resp.read().decode("utf-8"))
 
 
@@ -44,10 +44,16 @@ def get_weather(city: str, days: int = 3) -> dict:
         city: City name in English, e.g. "Tokyo".
         days: Number of forecast days, 1-7.
     """
+    return fetch_forecast(city, days)
+
+
+def fetch_forecast(city: str, days: int = 3, timeout: float = 20) -> dict:
+    """get_weather's implementation; ``timeout`` applies to each HTTP call."""
     days = max(1, min(days, 7))
     geo = _get_json(
         "https://geocoding-api.open-meteo.com/v1/search",
         {"name": city, "count": 1, "language": "en"},
+        timeout,
     )
     if not geo.get("results"):
         return {"error": f"city not found: {city}"}
@@ -61,6 +67,7 @@ def get_weather(city: str, days: int = 3) -> dict:
             "forecast_days": days,
             "timezone": "auto",
         },
+        timeout,
     )["daily"]
     forecast = [
         {
@@ -80,9 +87,10 @@ class CachedWeather:
     Same ``ainvoke`` contract as the MCP tool (it returns the payload dict),
     so the planner cannot tell them apart. Forecasts are cached for
     ``ttl`` seconds (a daily forecast does not change by the minute, and
-    Open-Meteo rate-limits shared IPs); a fetch that takes longer than
-    ``timeout`` seconds raises TimeoutError, which the planner turns into
-    "weather unavailable; assuming no rain". Failures are cached for
+    Open-Meteo rate-limits shared IPs). A fetch is bounded by ``timeout``
+    seconds in total (half of it per HTTP call, so the worker thread does
+    not linger either) and then raises TimeoutError, which the planner
+    turns into "weather unavailable; assuming no rain". Failures are cached for
     ``fail_ttl`` seconds so an outage does not cost every request the
     full timeout.
     """
@@ -90,7 +98,7 @@ class CachedWeather:
     def __init__(self, ttl: float = 3600, timeout: float = 3.0, fail_ttl: float = 300,
                  fetch=None, clock=time.monotonic) -> None:
         self.ttl, self.timeout, self.fail_ttl = ttl, timeout, fail_ttl
-        self._fetch = fetch or get_weather
+        self._fetch = fetch or fetch_forecast
         self._clock = clock
         self._cache: dict[tuple, tuple[float, dict | Exception]] = {}
         self._lock = asyncio.Lock()
@@ -107,7 +115,8 @@ class CachedWeather:
                         raise value
                     return value
             try:
-                value = await asyncio.wait_for(asyncio.to_thread(self._fetch, *key), self.timeout)
+                value = await asyncio.wait_for(
+                    asyncio.to_thread(self._fetch, *key, timeout=self.timeout / 2), self.timeout)
             except Exception as exc:  # noqa: BLE001 — cached, then re-raised to the planner
                 self._cache[key] = (self._clock(), exc)
                 raise

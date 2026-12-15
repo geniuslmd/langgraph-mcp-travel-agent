@@ -77,12 +77,14 @@ def main() -> None:
     runs = {"all tags, no budget pressure": (sweep(stations, tags, 1_000_000), tags),
             "paid-heavy tags, budget ¥1,200": (sweep(stations, PAID_TAGS, 1200), PAID_TAGS)}
 
-    def fine(city, days):
+    def fine(city, days, timeout):
         return {"forecast": [{"date": "2026-12-15", "precip_prob_max_pct": 10}]}
 
-    def hang(city, days):
-        time.sleep(30)
-        return {}
+    def hang(city, days, timeout):
+        # A server that accepts the connection and never answers: urllib
+        # gives up after `timeout` seconds per call.
+        time.sleep(timeout)
+        raise TimeoutError("timed out")
 
     worst_name, (worst_runs, worst_tags) = max(runs.items(), key=lambda kv: max(kv[1][0]))
     _worst_time, worst_station = max(worst_runs)

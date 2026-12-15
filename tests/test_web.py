@@ -22,7 +22,7 @@ XSS = "<script>alert(1)</script>"
 
 @pytest.fixture
 def client(monkeypatch):
-    def fake_get_json(url, params=None):
+    def fake_get_json(url, params=None, timeout=20):
         if "geocoding" in url:
             return {"results": [{"name": "Tokyo", "latitude": 35.69, "longitude": 139.69}]}
         return {"daily": {"time": ["2026-12-14"], "temperature_2m_max": [12.0],
@@ -207,7 +207,7 @@ def test_weather_is_cached_and_bounded_in_time():
     calls = []
     now = [0.0]
 
-    def fetch(city, days):
+    def fetch(city, days, timeout):
         calls.append(city)
         return {"forecast": [{"date": "2026-12-15", "precip_prob_max_pct": 10}]}
 
@@ -224,8 +224,8 @@ def test_weather_timeout_is_cached_as_a_failure():
     import time as _time
     calls = []
 
-    def hang(city, days):
-        calls.append(city)
+    def hang(city, days, timeout):
+        calls.append(timeout)
         _time.sleep(1)
         return {}
 
@@ -233,4 +233,4 @@ def test_weather_timeout_is_cached_as_a_failure():
     for _ in range(2):
         with pytest.raises(TimeoutError):
             asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
-    assert len(calls) == 1
+    assert calls == [0.025]  # each HTTP call gets half the budget; one attempt

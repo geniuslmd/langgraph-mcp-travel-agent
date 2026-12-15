@@ -30,7 +30,7 @@ class FnTool:
 
 
 def _fake_open_meteo(precip):
-    def fake_get_json(url, params=None):
+    def fake_get_json(url, params=None, timeout=20):
         if "geocoding" in url:
             return {"results": [{"name": "Tokyo", "latitude": 35.69, "longitude": 139.69, "country": "Japan"}]}
         return {"daily": {"time": ["2026-12-14"], "temperature_2m_max": [12.0],
@@ -65,7 +65,7 @@ def test_auto_weather_uses_the_live_server_payload(tools, monkeypatch, precip, r
 
 
 def test_weather_failure_falls_back_to_no_rain(tools, monkeypatch):
-    def down(url, params=None):
+    def down(url, params=None, timeout=20):
         raise OSError("network unreachable")
     monkeypatch.setattr(live_server, "_get_json", down)
     out = asyncio.run(build_timed_plan(tools, dict(BASE, assume_rain=None)))
