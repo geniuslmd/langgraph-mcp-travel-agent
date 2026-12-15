@@ -229,7 +229,7 @@ def test_agent_trace_recorder_output_validates():
     model = ScriptedModel(tool_name="plan_day",
                           tool_args={"start_station": "八王子", "tags": ["hiking"], "budget_jpy": 3000,
                                      "date": "2026-12-16", "weather": "sun"})
-    trace = run(agent_trace.record(model, agent_trace.QUESTION, "scripted-fake"))
+    trace = asyncio.run(agent_trace.record(model, agent_trace.QUESTION, "scripted-fake"))
     assert agent_trace.validate(trace) == []
     assert trace["called_plan_day"] is True and trace["model"] == "scripted-fake"
     kinds = [s["type"] for s in trace["steps"]]
