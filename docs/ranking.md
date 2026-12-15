@@ -4,7 +4,16 @@ Two rounds: flagships lost to whatever was nearer (first part), then, with fame
 counted, sights near the start lost to famous ones far away
 ([second part](#second-round-foreign-fame-swamped-locality)).
 
-The ranking frozen at `a74671c` passed 10/10 held-out cases and 7 of a
+**Result on requests nobody had tuned on: 16 of 24** (a sealed set written by
+the reviewer, scored once at the frozen ranking `30cde55`;
+[`eval/plan_golden_sealed.md`](../eval/plan_golden_sealed.md)). Run on the same
+cases afterwards, not blind, `a74671c` passes 15 and `a653c7c` 13
+([`eval/plan_golden_sealed_older.md`](../eval/plan_golden_sealed_older.md)). So
+the two rounds below gained one case over `a74671c`. The 54 of 64 on the dev
+cases is not an estimate for new requests.
+
+The ranking frozen at `a74671c` passed 10/10 of the first, easier held-out
+cases and 7 of a
 reviewer's 10 fresh ones; the greedy ranking before it passed 8. It left out
 新宿御苑 and 明治神宮 for 新宿 + garden + nature, 深大寺 for 調布 + temple +
 nature, 六本木's museums for 六本木 + art. Plans below are for a Wednesday,
@@ -121,6 +130,26 @@ Data changes made with it:
 - A park mapped in parts (芝公園, 青山公園) is planned once.
 - 新宿御苑 had no garden tag, so 新宿 + garden could not find it.
 
+## What the sealed set says
+
+| Category | `a74671c` | `a653c7c` | `30cde55` |
+|---|---|---|---|
+| international | 2/4 | 2/4 | 2/4 |
+| famous in Japan | 4/5 | 2/5 | 4/5 |
+| parks and gardens | 2/4 | 3/4 | 4/4 |
+| museums | 1/3 | 1/3 | 2/3 |
+| several tags | 2/3 | 1/3 | 2/3 |
+| budget, time or closing-day constraint | 4/5 | 4/5 | 2/5 |
+| **all** | 15/24 | 13/24 | **16/24** |
+
+The official rule fails an empty plan. Under the case file's own rule, where a
+case that only excludes sights passes with one, it is 17/24.
+
+Three cases pass at both older versions and fail now: h2-03, h2-22 and h2-23.
+In each, the older plans had 築地場外市場 or 東京都庁展望室, two of the spots that no
+longer take the fame of the whole they belong to. That may be the cause; it was
+not tested, and nothing was changed for it.
+
 ## Known limits
 
 - A sight of middling fame can still lose to a cluster of famous ones 15 to 25
@@ -128,6 +157,10 @@ Data changes made with it:
   阿佐谷神明宮. Most of the dev misses are of this kind. No term was added for them.
 - Reads count readers, not visitors: 靖國神社 is read about for other reasons than
   a visit.
+- A part of a famous whole has only the reads of its own page, often none
+  (東京都庁展望室 0, 築地場外市場 432).
+- A recent attraction can read low over a year (渋谷スカイ 8,086, チームラボプラネッツ
+  7,160).
 - 18 tier-1 entries without an article of their own (shopping streets, walks)
   and OSM spots without a Wikipedia tag have no fame at all. Short articles
   known in no other language were not looked up (`STUB_CHARS`).
@@ -136,8 +169,8 @@ Data changes made with it:
 - Candidates beyond the 40 nearest OSM spots still need an article in another
   language.
 - FAME_VALUE and LOCAL_MIN were chosen on the dev cases, so 54 of 64 is not an
-  estimate of accuracy. A sealed set measures that
-  ([`eval/plan_golden_sealed_protocol.md`](../eval/plan_golden_sealed_protocol.md)).
+  estimate of accuracy; the sealed set's 16 of 24 is, a rough one
+  at that size.
 - The remaining dev misses are in `eval/plan_golden_dev.md`.
 - The dev cases are used for tuning, and the held-out set was used up at
   `a74671c`. While the ranking was being changed, the plans for 押上 + viewpoint

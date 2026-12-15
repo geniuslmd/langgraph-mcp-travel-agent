@@ -171,7 +171,69 @@ def test_golden_set_scores_are_quoted_from_the_reports():
     # The held-out set was scored once; the report must stay that run's.
     held = (ROOT / "eval" / "plan_golden_heldout.md").read_text(encoding="utf-8")
     assert "at commit a74671c." in held and "**10/10 cases pass**" in held
-    assert "| 7/10 | **10/10** | 採点しない |" in README
+    assert "易しい 10 件、1 回だけ採点） | 7/10 | 10/10 | 採点しない |" in README
+
+
+def test_sealed_scores_are_quoted_from_the_stored_run():
+    import hashlib
+
+    from eval import plan_sealed_older as older
+
+    sealed = json.loads((ROOT / "eval" / "plan_golden_sealed.json").read_text(encoding="utf-8"))
+    assert hashlib.sha256(older.CASES.read_bytes()).hexdigest() == sealed["sha256"]
+    now = older.summary(older.frozen_result())
+    n = now["total"]
+    assert f"**{now['official']}/{n} cases pass**" in older.SEALED_REPORT.read_text(encoding="utf-8")
+    assert n == sealed["cases"] == 24
+    ranking = (ROOT / "docs" / "ranking.md").read_text(encoding="utf-8")
+    assert f"未見の依頼 {n} 件で {now['official']}/{n}" in README
+    assert f"数えると {now['file_rule']}/{n} です" in README and f"it is {now['file_rule']}/{n}." in ranking
+    assert f"nobody had tuned on: {now['official']} of {n}**" in ranking
+
+    # The older versions: the report of eval/plan_sealed_older.py, whose frozen
+    # column must be the official run's.
+    rows = {cells[0]: cells[1:] for line in older.OUT.read_text(encoding="utf-8").splitlines()
+            if line.startswith("|") and len(cells := line.strip("| ").split(" | ")) == 4}
+    assert rows["**passed**"][0] == f"**{now['official']}/{n}**"
+    assert all(rows[k][0] == f"{a}/{b}" for k, (a, b) in now["categories"].items())
+    labels = {"international": ("海外でも有名", "international"), "japan": ("国内で有名", "famous in Japan"),
+              "park_garden": ("公園・庭園", "parks and gardens"), "museum": ("美術館・博物館", "museums"),
+              "multi_tag": ("複数の興味", "several tags"),
+              "constrained": ("予算・時刻・休館日の条件つき", "budget, time or closing-day constraint")}
+    assert set(labels) == set(now["categories"])
+    for key, (ja, en) in labels.items():
+        cur, a746, a653 = rows[key]
+        assert f"| {ja} | {a746} | {a653} | {cur} |" in README, key
+        assert f"| {en} | {a746} | {a653} | {cur} |" in ranking, key
+    cur, a746, a653 = rows["**passed**"]
+    assert f"| **合計** | {a746.strip('*')} | {a653.strip('*')} | {cur} |" in README
+    assert f"| **all** | {a746.strip('*')} | {a653.strip('*')} | {cur} |" in ranking
+    gained = now["official"] - int(a746.strip("*").split("/")[0])
+    assert f"増えたのは差し引き {gained} 件です" in README
+
+
+def test_cases_lost_since_the_older_versions_are_named():
+    from eval import plan_sealed_older as older
+
+    rows = [line.strip("| ").split(" | ") for line in older.OUT.read_text(encoding="utf-8").splitlines()
+            if line.startswith("| h2-")]
+    lost = [r for r in rows if r[2].startswith("FAIL") and r[3].startswith("pass") and r[4].startswith("pass")]
+    assert f"落とす {len(lost)} 件は" in README
+    ranking = (ROOT / "docs" / "ranking.md").read_text(encoding="utf-8")
+    assert "fail now: " + ", ".join(r[0] for r in lost[:-1]) + f" and {lost[-1][0]}." in ranking
+    part_of = json.loads((ROOT / "data" / "tier1_wiki.json").read_text(encoding="utf-8"))["part_of"]
+    for r in lost:
+        assert any(n in part_of and n in r[3] and n in r[4] for n in ("築地場外市場", "東京都庁展望室")), r
+
+
+def test_the_known_limits_quote_the_data():
+    spots = {s["name_ja"]: s for s in TIER1}
+    names = ("東京都庁展望室", "築地場外市場", "渋谷スカイ", "チームラボプラネッツ")
+    views = [spots[n]["wiki_views"] for n in names]
+    assert "（東京都庁展望室は {:,}、築地場外市場は {:,}）".format(*views[:2]) in README
+    assert "（渋谷スカイ {:,}、チームラボプラネッツ {:,}）".format(*views[2:]) in README
+    unverified = ("根津美術館", "アクアパーク品川", "サンシャイン水族館")
+    assert [spots[n]["verified"] for n in unverified] == ["no", "no", "price"]
 
 
 def test_the_variant_comparison_is_quoted_from_its_report():
