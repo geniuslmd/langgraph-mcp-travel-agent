@@ -1,0 +1,85 @@
+# Fares: method, sources and history
+
+The README has the short version (how fares are computed, the measured
+accuracy, the known limits). This file keeps the details and how the fare
+model got to where it is, so that the README does not have to.
+
+## Sources per operator
+
+All tables are IC-card fares by distance band, transcribed into
+`data/fare_tables.json`; `_meta` there records the source of each.
+
+| Operator | Table | Notes |
+|---|---|---|
+| JR East | 幹線, post-2026-03-14 | The revision merged 電車特定区間 and 山手線内 into 幹線. Ticket fare = IC fare rounded up to 10 yen. 八高線 is 地方交通線 (its 7–10 km band is 220, not 209) but is priced with 幹線. |
+| JR East 特定区間 | 10 station pairs | Kept by the 2026 revision against competing private lines (東京–西船橋, 新宿–八王子/高尾/拝島, 渋谷–吉祥寺/横浜, 品川–横浜, and three pairs to 逗子, which is outside the network). The figures come from a third-party table (時刻表の達人); JR East's own pages refused automated access, so they have not been checked against a JR East document. |
+| Tokyo Metro | 5 bands | Charged on the shortest distance between the two stations, whatever route is ridden (営業のご案内, 2026-03-14). |
+| Toei subway | 6 bands | The four subway lines only. 都電荒川線 and 日暮里・舎人ライナー share the operator field and are left unpriced. |
+| Keikyu | bands + specific fares | Specific fares (品川–横浜 313 and two more) and the airport-line surcharge. |
+| Tokyu | bands | 世田谷線 and こどもの国線 are flat fares, priced on their own. |
+| Keisei | bands | 成田空港線 and 千原線 have their own tables and are left unpriced. |
+| Keio, Seibu (2026-03 table), Odakyu, Sotetsu, Tobu, Keisei Matsudo line (ex-Shin-Keisei), Yurikamome, Rinkai line, Tokyo Monorail (0.5 km zones), TX (2026-03 table), Yokohama Municipal Subway | bands | |
+
+Not priced (no verified table): 北総鉄道, 埼玉新都市交通, 埼玉高速鉄道,
+多摩都市モノレール, 富士山麓電気鉄道, 横浜高速鉄道, 流鉄, 舞浜リゾートライン.
+Their legs are listed in `unpriced_legs`, never guessed.
+
+## Distances
+
+`data/edge_km_official.json` holds official 営業キロ for 1,077 of the
+network's 1,235 edges, taken by `tools/build_official_km.py` from the
+cumulative-distance columns of the station tables in Japanese Wikipedia line
+articles (transcriptions of operator figures). The other edges use MLIT N02
+track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways
+0.75–0.83×), scaled by a per-operator factor (`GEOMETRY_CALIBRATION` in
+`src/fares.py`). Fractions of a kilometre round up, as the operators do.
+
+## Combination rules
+
+- Consecutive legs on one operator are priced on their total distance (a
+  through journey is one fare), except flat-fare lines and lines outside
+  the operator's table, which stay separate units.
+- Tokyo Metro ⇔ Toei subway: 70 yen off when the two are transferred
+  between directly (at most a station walking link between them).
+- JR East 特定区間 and Keikyu specific fares apply when the operator's part
+  of the journey starts and ends at the listed pair.
+
+## History
+
+| Date | Change | Held-out IC fare exact |
+|---|---|---|
+| 2026-12-09 | First version: distance bands on geometry kilometres × calibration factor. | — |
+| 2026-12-14 | Held-out set built: 70 journeys from Yahoo!乗換案内 (`eval/reference/journeys.json`). | 50/70 |
+| 2026-12-14 | Official 営業キロ per edge instead of re-calibrated kilometres; removed a double calibration (東京→三鷹 now 440, not 528). | 64/70 (JR-only 18/22) |
+| 2026-12-15 | JR East 特定区間 pair fares; Tokyo Metro shortest-distance rule. | 68/70 (JR-only 21/22) |
+
+Earlier corrections, kept here because the README used to carry them:
+
+- Yokohama Municipal Subway: the README once said the network was missing
+  Blue Line stations. The real cause was a display-name clash in the
+  network build: the Green Line (line 4) overwrote the Blue Line (line 3).
+  Fixed; センター北→新横浜 272 is a test.
+- Odakyu was once recorded as "cannot be calibrated" because an anchor
+  distance had been mistaken. Re-checked against official kilometres and
+  priced like the others.
+- The Metro–Toei discount used to apply whenever both operators appeared in
+  a journey; 三田線 → JR → 南北線 is not a Metro–Toei transfer. Fixed.
+- Flat-fare and out-of-table lines used to merge with the neighbouring
+  line of the same operator and take its rule. Fixed.
+
+## Remaining misses (2 of 70)
+
+- 表参道 → 大手町 (千代田線): ours 209, reference 178. The official
+  kilometres give 6.2 km on 千代田線 (cumulative 営業キロ, so no rounding
+  build-up), and no shorter Metro path exists in the network, which puts the
+  journey in the 7–11 km band. The reference charges the 1–6 km band. We
+  have not found the reason; Tokyo Metro's station-pair fare table would
+  settle it.
+- 渋谷 → 横浜: the router takes 東急東横線 (309) and the reference JR
+  湘南新宿ライン (440, the 特定区間 fare). Both fares are right for their
+  route; this is a route-choice difference, not a fare error.
+
+Three of the four hits gained on 2026-12-15 (新宿–八王子, 品川–横浜,
+東京–西船橋) are 特定区間 pairs whose fares now come from a table. They
+check that the rule is applied, not the distance model; without them the
+distance model scores 65/67 on the rest.

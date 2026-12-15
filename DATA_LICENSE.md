@@ -22,13 +22,16 @@ Kanto extract, built by `tools/build_spots_pbf.py`; Overpass variant
   offer it under the ODbL.
 - Changes made here: POIs filtered by category and a quality gate, assigned
   to the nearest station of this project's rail network within 1.5 km,
-  de-duplicated, and tagged with this project's tag vocabulary.
+  de-duplicated, and tagged with this project's tag vocabulary; then
+  (`tools/curate_tier2.py`) features inside zoo, theme-park, museum and
+  aquarium outlines removed, price and hours set to null, and an OSM
+  `kind` and a `plannable` flag added.
 
 The web UI shows the OSM attribution on every page.
 
 ## Wikipedia — `desc_*` fields with `"desc_source": "Wikipedia"` (CC BY-SA 4.0)
 
-2,319 entries of `data/spots_extended.json` carry a description taken from
+2,287 entries of `data/spots_extended.json` carry a description taken from
 the opening of a Wikipedia article (via the REST summary API,
 `tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
 under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/

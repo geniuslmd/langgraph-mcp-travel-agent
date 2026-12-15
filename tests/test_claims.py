@@ -58,3 +58,40 @@ def test_official_km_coverage_is_quoted_correctly():
     meta = json.loads((ROOT / "data" / "edge_km_official.json").read_text(encoding="utf-8"))["_meta"]
     doc = (ROOT / "src" / "fares.py").read_text(encoding="utf-8")
     assert f"({_n(meta['edges_official'])} of {_n(meta['edges_total'])} edges)" in doc
+
+
+def test_fare_accuracy_is_quoted_from_the_eval():
+    import sys
+    sys.path.insert(0, str(ROOT / "eval"))
+    from fare_accuracy import evaluate
+
+    res = evaluate()
+    assert f"**{res['hits']}/{res['total']} が 1 円単位で一致**" in README
+    assert f"（JR のみの経路は {res['jr_hits']}/{res['jr_total']}）" in README
+    report = (ROOT / "eval" / "fare_accuracy.md").read_text(encoding="utf-8")
+    assert f"IC fare exact: {res['hits']}/{res['total']}**" in report
+
+
+def test_part_a_score_is_quoted_from_the_eval():
+    import sys
+    sys.path.insert(0, str(ROOT / "eval"))
+    import run_eval
+
+    n = sum(len(sc["checks"]) for sc in run_eval.PLANNER_SCENARIOS)
+    assert f"**Part A（プランナー、LLM なし）: {n}/{n}**" in README
+
+
+def test_latency_figures_match_the_measurement():
+    report = (ROOT / "eval" / "plan_latency.md").read_text(encoding="utf-8")
+    row = next(line for line in report.splitlines() if line.startswith("| all tags"))
+    _name, plans, median, _p99, worst = [c.strip() for c in row.strip("|").split("|")]
+    assert int(plans) == len({s for v in NETWORK.values() for s in v["stations"]})
+    assert f"中央値 {median.split()[0]} 秒・最大 {worst.split()[0]} 秒" in README
+    hang = next(line for line in report.splitlines() if "hanging" in line)
+    worst_web = float(hang.strip("|").split("|")[-1].strip().split()[0])
+    assert f"**{worst_web:.1f} 秒**" in README and worst_web < 10
+
+
+def test_readme_makes_no_checkpointer_claim():
+    # The planner has no checkpointer; the README once said it had.
+    assert "checkpointer" not in README.lower()

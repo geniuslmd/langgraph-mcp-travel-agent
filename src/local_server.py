@@ -4,8 +4,8 @@ Offline tools backed by curated local datasets:
 - search_spots: spot search over data/spots.json (curated tier 1) and
   data/spots_extended.json (OpenStreetMap tier 2).
 - station_lines: lines serving a station, derived from the network.
-- find_rail_route: real route search over data/rail_network_full.json —
-  Dijkstra shortest path with a transfer penalty, grouped into legs.
+- find_rail_route: route and IC fare over data/rail_network_full.json
+  (src/rail_router.py, src/fares.py).
 - estimate_budget: pure-function budget calculator.
 
 Run:  python src/local_server.py
@@ -55,13 +55,14 @@ def station_lines(station: str) -> dict:
 
 @mcp.tool()
 def find_rail_route(from_station: str, to_station: str) -> dict:
-    """Find the fastest rail route between two stations in the local network.
+    """Find a rail route between two stations, with its IC fare.
 
-    Shortest-path search (Dijkstra) over the greater-Tokyo rail network
-    (94 lines, 1,008 stations, built from MLIT N02 open data) with a
-    5-minute penalty per transfer. Times are estimates: timetable-checked
-    on audited lines, distance-calibrated elsewhere. Delegates to the
-    shared in-process router (src/rail_router.py).
+    Dijkstra over the greater-Tokyo rail network (94 lines, 1,008 stations,
+    built from MLIT N02 open data); through services count as no transfer,
+    and candidate routes are ranked by minutes, transfers and fare. Times
+    are estimates (timetable-checked on audited lines, modelled elsewhere)
+    with a 5-minute allowance per transfer; not a timetable. Delegates to
+    the shared in-process router (src/rail_router.py).
 
     Args:
         from_station: e.g. "新宿".
