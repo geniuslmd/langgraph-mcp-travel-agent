@@ -45,32 +45,32 @@ QUERIES = {
 def categorise(t: dict) -> tuple[list[str], int, bool] | None:
     tourism = t.get("tourism")
     if tourism == "museum":
-        return ["博物馆", "室内"], 90, True
+        return ["museum", "indoor"], 90, True
     if tourism == "gallery":
-        return ["美术馆", "室内"], 60, True
+        return ["art_museum", "indoor"], 60, True
     if tourism == "aquarium":
-        return ["水族馆", "室内"], 90, True
+        return ["aquarium", "indoor"], 90, True
     if tourism == "zoo":
-        return ["观光", "自然"], 120, False
+        return ["sightseeing", "nature"], 120, False
     if tourism == "theme_park":
-        return ["体验", "观光"], 180, False
+        return ["experience", "sightseeing"], 180, False
     if tourism == "viewpoint":
-        return ["展望", "散步"], 30, False
+        return ["viewpoint", "stroll"], 30, False
     if tourism == "artwork":
-        return ["艺术", "散步"], 15, False
+        return ["art", "stroll"], 15, False
     if tourism == "attraction":
-        return ["观光"], 45, False
+        return ["sightseeing"], 45, False
     if t.get("amenity") == "place_of_worship":
         religion = t.get("religion", "")
         if religion == "shinto":
-            return ["神社", "历史"], 30, False
+            return ["shrine", "history"], 30, False
         if religion == "buddhist":
-            return ["寺庙", "历史"], 30, False
-        return ["历史"], 30, False
+            return ["temple", "history"], 30, False
+        return ["history"], 30, False
     if t.get("leisure") == "park":
-        return ["公园", "自然", "散步"], 45, False
+        return ["park", "nature", "stroll"], 45, False
     if t.get("historic"):
-        return ["历史", "散步"], 30, False
+        return ["history", "stroll"], 30, False
     return None
 
 

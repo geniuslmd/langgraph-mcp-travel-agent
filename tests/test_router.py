@@ -50,7 +50,7 @@ def test_split_same_name_stations_are_linked_by_walking():
 def test_search_spots_parses_the_catalogue_once(monkeypatch):
     from travel_agent import local_server
 
-    first = local_server.search_spots(tag="室内")
+    first = local_server.search_spots(tag="indoor")
     assert first["count"] > 0
 
     def boom(*_args, **_kwargs):
@@ -58,7 +58,7 @@ def test_search_spots_parses_the_catalogue_once(monkeypatch):
 
     # Regression: the 8 MB tier-2 file was parsed on every call.
     monkeypatch.setattr(Path, "read_text", boom)
-    assert local_server.search_spots(tag="室内")["count"] == first["count"]
+    assert local_server.search_spots(tag="indoor")["count"] == first["count"]
     assert local_server.station_lines(station="新宿")["lines"]
 
 

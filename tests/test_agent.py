@@ -24,7 +24,7 @@ class ScriptedModel(BaseChatModel):
     """Returns a fixed tool call on the first turn, then a final answer."""
 
     tool_name: str = "search_spots"
-    tool_args: dict = Field(default_factory=lambda: {"tag": "室内"})
+    tool_args: dict = Field(default_factory=lambda: {"tag": "indoor"})
     turns: int = 0
 
     def bind_tools(self, tools: Any, **kwargs: Any) -> ScriptedModel:
@@ -137,12 +137,12 @@ def test_find_rail_route_prefers_faster_transfer():
 
 def test_search_spots_indoor():
     tools = {t.name: t for t in run(load_tools())}
-    out = run(tools["search_spots"].ainvoke({"tag": "室内", "area": "上野"}))
+    out = run(tools["search_spots"].ainvoke({"tag": "indoor", "area": "上野"}))
     payload = json.loads(out[0]["text"])
     assert "东京国立博物馆" in [s["name_zh"] for s in payload["spots"]]
     # Regression: the tool returned every match (thousands of OSM spots,
     # megabytes of JSON) to the LLM; now a page of slim records.
-    out = run(tools["search_spots"].ainvoke({"tag": "室内"}))
+    out = run(tools["search_spots"].ainvoke({"tag": "indoor"}))
     payload = json.loads(out[0]["text"])
     assert payload["returned"] == 10 < payload["count"]
     assert all("desc_ja" not in s for s in payload["spots"])

@@ -50,7 +50,7 @@ PLANNER_SCENARIOS = [
         "id": "A1-budget-drop",
         # Budget ¥1200 forces a drop: 国立西洋美術館 ¥500 + 東京都美術館 ¥0 +
         # 東京国立博物館 ¥1000 = ¥1500, so the priciest (東京国立博物館) goes.
-        "request": _req("上野", ["艺术", "历史"], budget_jpy=1200, people=1, max_spots=3),
+        "request": _req("上野", ["art", "history"], budget_jpy=1200, people=1, max_spots=3),
         "checks": [
             ("total <= budget", lambda f: f["total_cost_jpy"] <= 1200),
             ("most expensive dropped first", lambda f: [d["name"] for d in f["dropped"]][:1] == ["东京国立博物馆"]),
@@ -60,7 +60,7 @@ PLANNER_SCENARIOS = [
     {
         "id": "A1b-over-budget-alone",
         # 東京国立博物館 (¥1000) cannot fit ¥800 on its own: never a candidate.
-        "request": _req("上野", ["艺术", "历史"], budget_jpy=800, people=1, max_spots=3),
+        "request": _req("上野", ["art", "history"], budget_jpy=800, people=1, max_spots=3),
         "checks": [
             ("total <= budget", lambda f: f["total_cost_jpy"] <= 800),
             ("unaffordable spot never scheduled", lambda f: "东京国立博物馆" not in _names(f["candidates"])),
@@ -68,24 +68,24 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A2-rain-indoor",
-        "request": _req("新宿", ["自然", "艺术"], budget_jpy=100000, people=1, max_spots=3, rain=True),
+        "request": _req("新宿", ["nature", "art"], budget_jpy=100000, people=1, max_spots=3, rain=True),
         "checks": [
             ("rain mode on", lambda f: f["rainy"] is True),
-            ("all selected indoor", lambda f: all("室内" in s.get("tags", []) for s in f["selected"])),
+            ("all selected indoor", lambda f: all("indoor" in s.get("tags", []) for s in f["selected"])),
             ("at least one spot", lambda f: len(f["selected"]) >= 1),
         ],
     },
     {
         "id": "A3-no-rain-outdoor-ok",
-        "request": _req("新宿", ["自然"], budget_jpy=100000, people=1, max_spots=2),
+        "request": _req("新宿", ["nature"], budget_jpy=100000, people=1, max_spots=2),
         "checks": [
-            ("outdoor spots allowed", lambda f: any("室内" not in s.get("tags", []) for s in f["selected"])),
+            ("outdoor spots allowed", lambda f: any("indoor" not in s.get("tags", []) for s in f["selected"])),
             ("route minutes sane (<60 per leg)", lambda f: all(leg["minutes"] < 60 for leg in f["legs"])),
         ],
     },
     {
         "id": "A4-zero-budget-free-only",
-        "request": _req("浅草", ["历史", "观光"], budget_jpy=0, people=2, max_spots=3),
+        "request": _req("浅草", ["history", "sightseeing"], budget_jpy=0, people=2, max_spots=3),
         "checks": [
             ("total == 0", lambda f: f["total_cost_jpy"] == 0),
             ("no paid spot remains", lambda f: all(not s.get("cost_jpy") for s in f["selected"])),
@@ -93,7 +93,7 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A5-two-people-budget",
-        "request": _req("東京", ["展望", "艺术"], budget_jpy=5000, people=2, max_spots=3),
+        "request": _req("東京", ["viewpoint", "art"], budget_jpy=5000, people=2, max_spots=3),
         "checks": [
             ("group total <= budget", lambda f: f["total_cost_jpy"] <= 5000),
             ("group total is per-person x2", lambda f: f["total_cost_jpy"] == 2 * _per_person(f)),
@@ -102,7 +102,7 @@ PLANNER_SCENARIOS = [
     {
         "id": "A6-no-venue-interiors",
         # 舞浜 (Tokyo Disney Resort): OSM maps every ride as a "spot".
-        "request": _req("舞浜", ["观光", "体验", "自然"], budget_jpy=100000, people=1, max_spots=6),
+        "request": _req("舞浜", ["sightseeing", "experience", "nature"], budget_jpy=100000, people=1, max_spots=6),
         "checks": [
             ("tier-2 spots are only parks/shrines/temples",
              lambda f: all(s["tier"] == 1 or s.get("kind") in ("park", "shrine", "temple") for s in f["selected"])),
@@ -111,7 +111,7 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A7-hours-early-start",
-        "request": _req("上野", ["博物馆", "历史"], budget_jpy=5000, people=1, max_spots=4, start_time="04:00"),
+        "request": _req("上野", ["museum", "history"], budget_jpy=5000, people=1, max_spots=4, start_time="04:00"),
         "checks": [
             ("every visit inside opening hours", _hours_ok),
             ("no train before 05:00",

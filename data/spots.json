@@ -7,9 +7,9 @@
   "note": "东京最古老的寺庙，雷门是地标，建议早上避开人流。",
   "station": "浅草",
   "tags": [
-   "寺庙",
-   "历史",
-   "观光"
+   "temple",
+   "history",
+   "sightseeing"
   ],
   "lat": 35.7148,
   "lon": 139.7967,
@@ -28,9 +28,9 @@
   "note": "日本历史文物收藏最全的博物馆，雨天也适合。",
   "station": "上野",
   "tags": [
-   "博物馆",
-   "历史",
-   "室内"
+   "museum",
+   "history",
+   "indoor"
   ],
   "lat": 35.7188,
   "lon": 139.7765,
@@ -49,9 +49,9 @@
   "note": "市中心的森林神社，适合慢节奏散步。",
   "station": "原宿",
   "tags": [
-   "神社",
-   "自然",
-   "散步"
+   "shrine",
+   "nature",
+   "stroll"
   ],
   "lat": 35.6764,
   "lon": 139.6993,
@@ -71,9 +71,9 @@
   "note": "350 米展望台，黄昏时段能同时看日落和夜景。",
   "station": "押上",
   "tags": [
-   "展望",
-   "观光",
-   "夜景"
+   "viewpoint",
+   "sightseeing",
+   "night_view"
   ],
   "lat": 35.7101,
   "lon": 139.8107,
@@ -92,9 +92,9 @@
   "note": "沉浸式数字艺术，需提前预约，涉水展区要卷裤腿。",
   "station": "新豊洲",
   "tags": [
-   "艺术",
-   "室内",
-   "体验"
+   "art",
+   "indoor",
+   "experience"
   ],
   "lat": 35.6491,
   "lon": 139.7898,
@@ -113,9 +113,9 @@
   "note": "海鲜小吃集中地，建议上午去，很多店下午关门。",
   "station": "築地",
   "tags": [
-   "美食",
-   "市场",
-   "早餐"
+   "food",
+   "market",
+   "breakfast"
   ],
   "lat": 35.6654,
   "lon": 139.7707,
@@ -134,9 +134,9 @@
   "note": "日式与西式混合庭园，樱花季和红叶季最值得去。",
   "station": "新宿御苑前",
   "tags": [
-   "公园",
-   "自然",
-   "散步"
+   "park",
+   "nature",
+   "stroll"
   ],
   "lat": 35.6852,
   "lon": 139.7101,
@@ -155,9 +155,9 @@
   "note": "电器、动漫周边和游戏厅集中，适合爱好者慢慢逛。",
   "station": "秋葉原",
   "tags": [
-   "购物",
-   "动漫",
-   "电器"
+   "shopping",
+   "anime",
+   "electronics"
   ],
   "lat": 35.6984,
   "lon": 139.7731,
@@ -176,9 +176,9 @@
   "note": "面积大、草坪多，周末常有市集和街头表演。",
   "station": "原宿",
   "tags": [
-   "公园",
-   "自然",
-   "野餐"
+   "park",
+   "nature",
+   "picnic"
   ],
   "lat": 35.6717,
   "lon": 139.6949,
@@ -198,9 +198,9 @@
   "note": "伴手礼和拉面街集中，适合行程最后一天补货。",
   "station": "東京",
   "tags": [
-   "购物",
-   "美食",
-   "伴手礼"
+   "shopping",
+   "food",
+   "souvenirs"
   ],
   "lat": 35.6812,
   "lon": 139.7671,
@@ -216,9 +216,9 @@
   "area": "大手町",
   "station": "大手町",
   "tags": [
-   "庭园",
-   "历史",
-   "散步"
+   "garden",
+   "history",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "9:00-16:30",
@@ -236,9 +236,9 @@
   "area": "芝公园",
   "station": "赤羽橋",
   "tags": [
-   "展望",
-   "夜景",
-   "地标"
+   "viewpoint",
+   "night_view",
+   "landmark"
   ],
   "cost_jpy": 1500,
   "hours": "9:00-23:00",
@@ -264,9 +264,9 @@
   "area": "渋谷",
   "station": "渋谷",
   "tags": [
-   "展望",
-   "夜景",
-   "地标"
+   "viewpoint",
+   "night_view",
+   "landmark"
   ],
   "cost_jpy": 2700,
   "hours": "10:00-22:30",
@@ -295,9 +295,9 @@
   "area": "六本木",
   "station": "乃木坂",
   "tags": [
-   "艺术",
-   "室内",
-   "建筑"
+   "art",
+   "indoor",
+   "architecture"
   ],
   "cost_jpy": 0,
   "hours": "10:00-18:00",
@@ -315,9 +315,9 @@
   "area": "押上",
   "station": "押上",
   "tags": [
-   "水族馆",
-   "室内",
-   "体验"
+   "aquarium",
+   "indoor",
+   "experience"
   ],
   "cost_jpy": 2500,
   "hours": "10:00-20:00",
@@ -335,9 +335,9 @@
   "area": "両国",
   "station": "両国",
   "tags": [
-   "博物馆",
-   "历史",
-   "室内"
+   "museum",
+   "history",
+   "indoor"
   ],
   "cost_jpy": 600,
   "hours": "9:30-17:30",
@@ -355,9 +355,9 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "博物馆",
-   "室内",
-   "体验"
+   "museum",
+   "indoor",
+   "experience"
   ],
   "cost_jpy": 630,
   "hours": "9:00-17:00",
@@ -375,9 +375,9 @@
   "area": "汐留",
   "station": "汐留",
   "tags": [
-   "庭园",
-   "自然",
-   "散步"
+   "garden",
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 300,
   "hours": "9:00-17:00",
@@ -395,9 +395,9 @@
   "area": "清澄白河",
   "station": "清澄白河",
   "tags": [
-   "庭园",
-   "自然",
-   "散步"
+   "garden",
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 150,
   "hours": "9:00-17:00",
@@ -415,9 +415,9 @@
   "area": "飯田橋",
   "station": "飯田橋",
   "tags": [
-   "庭园",
-   "自然",
-   "散步"
+   "garden",
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 300,
   "hours": "9:00-17:00",
@@ -435,9 +435,9 @@
   "area": "三鹰",
   "station": "三鷹",
   "tags": [
-   "美术馆",
-   "室内",
-   "体验"
+   "art_museum",
+   "indoor",
+   "experience"
   ],
   "cost_jpy": 1000,
   "hours": "10:00-18:00",
@@ -455,9 +455,9 @@
   "area": "清澄白河",
   "station": "清澄白河",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 500,
   "hours": "10:00-18:00",
@@ -475,9 +475,9 @@
   "area": "芝公园",
   "station": "芝公園",
   "tags": [
-   "寺庙",
-   "历史",
-   "观光"
+   "temple",
+   "history",
+   "sightseeing"
   ],
   "cost_jpy": 0,
   "hours": "9:00-17:00",
@@ -495,9 +495,9 @@
   "area": "表参道",
   "station": "表参道",
   "tags": [
-   "美术馆",
-   "室内",
-   "庭园"
+   "art_museum",
+   "indoor",
+   "garden"
   ],
   "cost_jpy": 1300,
   "hours": "10:00-17:00",
@@ -515,8 +515,8 @@
   "area": "後楽園",
   "station": "後楽園",
   "tags": [
-   "体验",
-   "夜景"
+   "experience",
+   "night_view"
   ],
   "cost_jpy": 0,
   "hours": "10:00-21:00",
@@ -534,9 +534,9 @@
   "area": "六本木",
   "station": "六本木",
   "tags": [
-   "展望",
-   "夜景",
-   "室内"
+   "viewpoint",
+   "night_view",
+   "indoor"
   ],
   "cost_jpy": 2000,
   "hours": "10:00-22:00",
@@ -554,9 +554,9 @@
   "area": "六本木",
   "station": "六本木",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 2000,
   "hours": "10:00-22:00",
@@ -574,8 +574,8 @@
   "area": "神谷町",
   "station": "神谷町",
   "tags": [
-   "观光",
-   "展望"
+   "sightseeing",
+   "viewpoint"
   ],
   "cost_jpy": 0,
   "hours": "10:00-21:00",
@@ -593,8 +593,8 @@
   "area": "市場前",
   "station": "市場前",
   "tags": [
-   "美食",
-   "市场"
+   "food",
+   "market"
   ],
   "cost_jpy": 0,
   "hours": "5:00-15:00",
@@ -612,9 +612,9 @@
   "area": "台場",
   "station": "台場",
   "tags": [
-   "自然",
-   "散步",
-   "夜景"
+   "nature",
+   "stroll",
+   "night_view"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -632,8 +632,8 @@
   "area": "国際展示場",
   "station": "国際展示場",
   "tags": [
-   "观光",
-   "建筑"
+   "sightseeing",
+   "architecture"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -651,8 +651,8 @@
   "area": "葛西臨海公園",
   "station": "葛西臨海公園",
   "tags": [
-   "水族馆",
-   "室内"
+   "aquarium",
+   "indoor"
   ],
   "cost_jpy": 700,
   "hours": "9:30-17:00",
@@ -670,9 +670,9 @@
   "area": "吉祥寺",
   "station": "吉祥寺",
   "tags": [
-   "自然",
-   "散步",
-   "公园"
+   "nature",
+   "stroll",
+   "park"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -690,8 +690,8 @@
   "area": "下北沢",
   "station": "下北沢",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -709,8 +709,8 @@
   "area": "中目黒",
   "station": "中目黒",
   "tags": [
-   "散步",
-   "街区"
+   "stroll",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -728,8 +728,8 @@
   "area": "代官山",
   "station": "代官山",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "11:00-20:00",
@@ -747,8 +747,8 @@
   "area": "原宿",
   "station": "原宿",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -766,8 +766,8 @@
   "area": "表参道",
   "station": "表参道",
   "tags": [
-   "购物",
-   "建筑"
+   "shopping",
+   "architecture"
   ],
   "cost_jpy": 0,
   "hours": "11:00-21:00",
@@ -785,8 +785,8 @@
   "area": "銀座",
   "station": "銀座",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -804,8 +804,8 @@
   "area": "日本橋",
   "station": "日本橋",
   "tags": [
-   "历史",
-   "街区"
+   "history",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -823,8 +823,8 @@
   "area": "神保町",
   "station": "神保町",
   "tags": [
-   "文化",
-   "街区"
+   "culture",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-18:00",
@@ -842,9 +842,9 @@
   "area": "千駄木",
   "station": "千駄木",
   "tags": [
-   "散步",
-   "街区",
-   "历史"
+   "stroll",
+   "neighborhood",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "10:00-17:00",
@@ -862,8 +862,8 @@
   "area": "亀戸",
   "station": "亀戸",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-17:00",
@@ -881,8 +881,8 @@
   "area": "門前仲町",
   "station": "門前仲町",
   "tags": [
-   "寺庙",
-   "历史"
+   "temple",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "9:00-16:00",
@@ -900,8 +900,8 @@
   "area": "門前仲町",
   "station": "門前仲町",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -919,8 +919,8 @@
   "area": "飯田橋",
   "station": "飯田橋",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-20:00",
@@ -938,8 +938,8 @@
   "area": "湯島",
   "station": "湯島",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-20:00",
@@ -957,8 +957,8 @@
   "area": "上中里",
   "station": "上中里",
   "tags": [
-   "庭园",
-   "自然"
+   "garden",
+   "nature"
   ],
   "cost_jpy": 150,
   "hours": "9:00-17:00",
@@ -976,8 +976,8 @@
   "area": "駒込",
   "station": "駒込",
   "tags": [
-   "庭园",
-   "自然"
+   "garden",
+   "nature"
   ],
   "cost_jpy": 300,
   "hours": "9:00-17:00",
@@ -995,8 +995,8 @@
   "area": "用賀",
   "station": "用賀",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1014,8 +1014,8 @@
   "area": "等々力",
   "station": "等々力",
   "tags": [
-   "自然",
-   "散步"
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1033,8 +1033,8 @@
   "area": "多摩川",
   "station": "多摩川",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1052,9 +1052,9 @@
   "area": "池袋",
   "station": "池袋",
   "tags": [
-   "购物",
-   "水族馆",
-   "室内"
+   "shopping",
+   "aquarium",
+   "indoor"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1072,8 +1072,8 @@
   "area": "池袋",
   "station": "池袋",
   "tags": [
-   "水族馆",
-   "室内"
+   "aquarium",
+   "indoor"
   ],
   "cost_jpy": 2600,
   "hours": "10:00-18:00",
@@ -1091,9 +1091,9 @@
   "area": "中野",
   "station": "中野",
   "tags": [
-   "购物",
-   "街区",
-   "文化"
+   "shopping",
+   "neighborhood",
+   "culture"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1111,8 +1111,8 @@
   "area": "高円寺",
   "station": "高円寺",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1130,8 +1130,8 @@
   "area": "吉祥寺",
   "station": "吉祥寺",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1149,8 +1149,8 @@
   "area": "三鷹",
   "station": "三鷹",
   "tags": [
-   "散步",
-   "公园"
+   "stroll",
+   "park"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1168,8 +1168,8 @@
   "area": "三鷹",
   "station": "三鷹",
   "tags": [
-   "文化",
-   "体验"
+   "culture",
+   "experience"
   ],
   "cost_jpy": 0,
   "hours": "10:00-17:00",
@@ -1187,9 +1187,9 @@
   "area": "調布",
   "station": "調布",
   "tags": [
-   "寺庙",
-   "历史",
-   "美食"
+   "temple",
+   "history",
+   "food"
   ],
   "cost_jpy": 0,
   "hours": "9:00-17:00",
@@ -1207,9 +1207,9 @@
   "area": "分倍河原",
   "station": "分倍河原",
   "tags": [
-   "公园",
-   "自然",
-   "历史"
+   "park",
+   "nature",
+   "history"
   ],
   "cost_jpy": 300,
   "hours": "9:00-17:00",
@@ -1227,8 +1227,8 @@
   "area": "高尾山口",
   "station": "高尾山口",
   "tags": [
-   "自然",
-   "登山"
+   "nature",
+   "hiking"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1246,8 +1246,8 @@
   "area": "西立川",
   "station": "西立川",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 450,
   "hours": "9:30-17:00",
@@ -1265,9 +1265,9 @@
   "area": "東京",
   "station": "東京",
   "tags": [
-   "地标",
-   "建筑",
-   "历史"
+   "landmark",
+   "architecture",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1285,8 +1285,8 @@
   "area": "東京",
   "station": "東京",
   "tags": [
-   "购物",
-   "展望"
+   "shopping",
+   "viewpoint"
   ],
   "cost_jpy": 0,
   "hours": "11:00-20:00",
@@ -1304,8 +1304,8 @@
   "area": "二重橋前",
   "station": "二重橋前",
   "tags": [
-   "散步",
-   "自然"
+   "stroll",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1323,8 +1323,8 @@
   "area": "日比谷",
   "station": "日比谷",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1342,8 +1342,8 @@
   "area": "有楽町",
   "station": "有楽町",
   "tags": [
-   "建筑",
-   "文化"
+   "architecture",
+   "culture"
   ],
   "cost_jpy": 0,
   "hours": "7:00-23:00",
@@ -1361,9 +1361,9 @@
   "area": "東銀座",
   "station": "東銀座",
   "tags": [
-   "文化",
-   "建筑",
-   "体验"
+   "culture",
+   "architecture",
+   "experience"
   ],
   "cost_jpy": 0,
   "hours": "9:00-18:00",
@@ -1381,9 +1381,9 @@
   "area": "築地",
   "station": "築地",
   "tags": [
-   "寺庙",
-   "建筑",
-   "历史"
+   "temple",
+   "architecture",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-16:00",
@@ -1401,8 +1401,8 @@
   "area": "浅草",
   "station": "浅草",
   "tags": [
-   "展望",
-   "夜景"
+   "viewpoint",
+   "night_view"
   ],
   "cost_jpy": 0,
   "hours": "9:00-22:00",
@@ -1420,8 +1420,8 @@
   "area": "浅草",
   "station": "浅草",
   "tags": [
-   "散步",
-   "自然"
+   "stroll",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1439,9 +1439,9 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "公园",
-   "自然",
-   "散步"
+   "park",
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "5:00-23:00",
@@ -1459,9 +1459,9 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "购物",
-   "市场",
-   "美食"
+   "shopping",
+   "market",
+   "food"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1479,8 +1479,8 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "自然",
-   "散步"
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1498,9 +1498,9 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 0,
   "hours": "9:30-17:30",
@@ -1518,9 +1518,9 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 500,
   "hours": "9:30-17:30",
@@ -1538,8 +1538,8 @@
   "area": "上野",
   "station": "上野",
   "tags": [
-   "文化",
-   "散步"
+   "culture",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1557,8 +1557,8 @@
   "area": "根津",
   "station": "根津",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-17:00",
@@ -1576,8 +1576,8 @@
   "area": "千駄木",
   "station": "千駄木",
   "tags": [
-   "街区",
-   "散步"
+   "neighborhood",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1597,8 +1597,8 @@
   "area": "本郷三丁目",
   "station": "本郷三丁目",
   "tags": [
-   "地标",
-   "历史"
+   "landmark",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1616,8 +1616,8 @@
   "area": "茗荷谷",
   "station": "茗荷谷",
   "tags": [
-   "自然",
-   "公园"
+   "nature",
+   "park"
   ],
   "cost_jpy": 500,
   "hours": "9:00-16:30",
@@ -1635,8 +1635,8 @@
   "area": "後楽園",
   "station": "後楽園",
   "tags": [
-   "体验",
-   "室内"
+   "experience",
+   "indoor"
   ],
   "cost_jpy": 2900,
   "hours": "11:00-21:00",
@@ -1654,9 +1654,9 @@
   "area": "飯田橋",
   "station": "飯田橋",
   "tags": [
-   "街区",
-   "美食",
-   "散步"
+   "neighborhood",
+   "food",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "10:00-21:00",
@@ -1674,8 +1674,8 @@
   "area": "早稲田",
   "station": "早稲田",
   "tags": [
-   "文化",
-   "街区"
+   "culture",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1693,9 +1693,9 @@
   "area": "都庁前",
   "station": "都庁前",
   "tags": [
-   "展望",
-   "夜景",
-   "室内"
+   "viewpoint",
+   "night_view",
+   "indoor"
   ],
   "cost_jpy": 0,
   "hours": "9:30-23:00",
@@ -1713,8 +1713,8 @@
   "area": "新宿",
   "station": "新宿",
   "tags": [
-   "街区",
-   "夜景"
+   "neighborhood",
+   "night_view"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1732,8 +1732,8 @@
   "area": "新宿三丁目",
   "station": "新宿三丁目",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1751,8 +1751,8 @@
   "area": "新宿",
   "station": "新宿",
   "tags": [
-   "美食",
-   "街区"
+   "food",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "17:00-23:00",
@@ -1770,8 +1770,8 @@
   "area": "渋谷",
   "station": "渋谷",
   "tags": [
-   "地标",
-   "街区"
+   "landmark",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1789,8 +1789,8 @@
   "area": "渋谷",
   "station": "渋谷",
   "tags": [
-   "公园",
-   "购物"
+   "park",
+   "shopping"
   ],
   "cost_jpy": 0,
   "hours": "8:00-23:00",
@@ -1808,8 +1808,8 @@
   "area": "恵比寿",
   "station": "恵比寿",
   "tags": [
-   "购物",
-   "建筑"
+   "shopping",
+   "architecture"
   ],
   "cost_jpy": 0,
   "hours": "11:00-20:00",
@@ -1827,8 +1827,8 @@
   "area": "中目黒",
   "station": "中目黒",
   "tags": [
-   "散步",
-   "自然"
+   "stroll",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1846,9 +1846,9 @@
   "area": "自由が丘",
   "station": "自由が丘",
   "tags": [
-   "街区",
-   "购物",
-   "美食"
+   "neighborhood",
+   "shopping",
+   "food"
   ],
   "cost_jpy": 0,
   "hours": "10:00-20:00",
@@ -1866,8 +1866,8 @@
   "area": "二子玉川",
   "station": "二子玉川",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "10:00-21:00",
@@ -1885,8 +1885,8 @@
   "area": "三軒茶屋",
   "station": "三軒茶屋",
   "tags": [
-   "街区",
-   "美食"
+   "neighborhood",
+   "food"
   ],
   "cost_jpy": 0,
   "hours": "10:00-22:00",
@@ -1904,8 +1904,8 @@
   "area": "下高井戸",
   "station": "下高井戸",
   "tags": [
-   "街区",
-   "市场"
+   "neighborhood",
+   "market"
   ],
   "cost_jpy": 0,
   "hours": "10:00-19:00",
@@ -1923,8 +1923,8 @@
   "area": "荻窪",
   "station": "荻窪",
   "tags": [
-   "街区",
-   "散步"
+   "neighborhood",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -1942,8 +1942,8 @@
   "area": "西荻窪",
   "station": "西荻窪",
   "tags": [
-   "购物",
-   "街区"
+   "shopping",
+   "neighborhood"
   ],
   "cost_jpy": 0,
   "hours": "11:00-19:00",
@@ -1961,9 +1961,9 @@
   "area": "中村橋",
   "station": "中村橋",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 300,
   "hours": "10:00-18:00",
@@ -1981,8 +1981,8 @@
   "area": "豊島園",
   "station": "豊島園",
   "tags": [
-   "体验",
-   "室内"
+   "experience",
+   "indoor"
   ],
   "cost_jpy": 2520,
   "hours": "10:00-23:00",
@@ -2008,8 +2008,8 @@
   "area": "石神井公園",
   "station": "石神井公園",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2027,8 +2027,8 @@
   "area": "大泉学園",
   "station": "大泉学園",
   "tags": [
-   "街区",
-   "文化"
+   "neighborhood",
+   "culture"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2048,9 +2048,9 @@
   "area": "台場",
   "station": "台場",
   "tags": [
-   "博物馆",
-   "室内",
-   "体验"
+   "museum",
+   "indoor",
+   "experience"
   ],
   "cost_jpy": 700,
   "hours": "10:00-17:00",
@@ -2068,8 +2068,8 @@
   "area": "品川",
   "station": "品川",
   "tags": [
-   "水族馆",
-   "室内"
+   "aquarium",
+   "indoor"
   ],
   "cost_jpy": 2300,
   "hours": "10:00-20:00",
@@ -2087,9 +2087,9 @@
   "area": "目黒",
   "station": "目黒",
   "tags": [
-   "美术馆",
-   "室内",
-   "建筑"
+   "art_museum",
+   "indoor",
+   "architecture"
   ],
   "cost_jpy": 200,
   "hours": "10:00-18:00",
@@ -2107,9 +2107,9 @@
   "area": "四ツ谷",
   "station": "四ツ谷",
   "tags": [
-   "建筑",
-   "历史",
-   "庭园"
+   "architecture",
+   "history",
+   "garden"
   ],
   "cost_jpy": 1500,
   "hours": "10:00-17:00",
@@ -2127,8 +2127,8 @@
   "area": "九段下",
   "station": "九段下",
   "tags": [
-   "自然",
-   "散步"
+   "nature",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2146,8 +2146,8 @@
   "area": "九段下",
   "station": "九段下",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "6:00-18:00",
@@ -2165,9 +2165,9 @@
   "area": "京橋",
   "station": "京橋",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 1200,
   "hours": "10:00-18:00",
@@ -2185,9 +2185,9 @@
   "area": "両国",
   "station": "両国",
   "tags": [
-   "艺术",
-   "室内",
-   "博物馆"
+   "art",
+   "indoor",
+   "museum"
   ],
   "cost_jpy": 400,
   "hours": "9:30-17:30",
@@ -2205,9 +2205,9 @@
   "area": "日暮里",
   "station": "日暮里",
   "tags": [
-   "街区",
-   "美食",
-   "购物"
+   "neighborhood",
+   "food",
+   "shopping"
   ],
   "cost_jpy": 0,
   "hours": "10:00-19:00",
@@ -2225,8 +2225,8 @@
   "area": "王子",
   "station": "王子",
   "tags": [
-   "公园",
-   "自然"
+   "park",
+   "nature"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2244,9 +2244,9 @@
   "area": "武蔵小金井",
   "station": "武蔵小金井",
   "tags": [
-   "博物馆",
-   "历史",
-   "建筑"
+   "museum",
+   "history",
+   "architecture"
   ],
   "cost_jpy": 400,
   "hours": "9:30-17:30",
@@ -2264,8 +2264,8 @@
   "area": "有明",
   "station": "有明",
   "tags": [
-   "体验",
-   "室内"
+   "experience",
+   "indoor"
   ],
   "cost_jpy": 2700,
   "hours": "9:00-19:00",
@@ -2283,8 +2283,8 @@
   "area": "浜松町",
   "station": "浜松町",
   "tags": [
-   "庭园",
-   "自然"
+   "garden",
+   "nature"
   ],
   "cost_jpy": 150,
   "hours": "9:00-17:00",
@@ -2302,8 +2302,8 @@
   "area": "人形町",
   "station": "人形町",
   "tags": [
-   "神社",
-   "历史"
+   "shrine",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "7:00-18:00",
@@ -2321,8 +2321,8 @@
   "area": "千駄ヶ谷",
   "station": "千駄ヶ谷",
   "tags": [
-   "地标",
-   "建筑"
+   "landmark",
+   "architecture"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2340,8 +2340,8 @@
   "area": "四谷三丁目",
   "station": "四谷三丁目",
   "tags": [
-   "博物馆",
-   "室内"
+   "museum",
+   "indoor"
   ],
   "cost_jpy": 0,
   "hours": "9:30-17:00",
@@ -2359,8 +2359,8 @@
   "area": "御茶ノ水",
   "station": "御茶ノ水",
   "tags": [
-   "建筑",
-   "历史"
+   "architecture",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "10:00-16:00",
@@ -2378,9 +2378,9 @@
   "area": "巣鴨",
   "station": "巣鴨",
   "tags": [
-   "街区",
-   "购物",
-   "美食"
+   "neighborhood",
+   "shopping",
+   "food"
   ],
   "cost_jpy": 0,
   "hours": "10:00-18:00",
@@ -2398,8 +2398,8 @@
   "area": "鶯谷",
   "station": "鶯谷",
   "tags": [
-   "寺庙",
-   "历史"
+   "temple",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "9:00-17:00",
@@ -2417,8 +2417,8 @@
   "area": "国立",
   "station": "国立",
   "tags": [
-   "街区",
-   "散步"
+   "neighborhood",
+   "stroll"
   ],
   "cost_jpy": 0,
   "hours": "0:00-24:00",
@@ -2436,8 +2436,8 @@
   "area": "国分寺",
   "station": "国分寺",
   "tags": [
-   "历史",
-   "公园"
+   "history",
+   "park"
   ],
   "cost_jpy": 0,
   "hours": "9:00-17:00",
@@ -2455,8 +2455,8 @@
   "area": "泉岳寺",
   "station": "泉岳寺",
   "tags": [
-   "寺庙",
-   "历史"
+   "temple",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "7:00-18:00",
@@ -2474,8 +2474,8 @@
   "area": "汐留",
   "station": "汐留",
   "tags": [
-   "展望",
-   "夜景"
+   "viewpoint",
+   "night_view"
   ],
   "cost_jpy": 0,
   "hours": "11:00-23:00",
@@ -2493,8 +2493,8 @@
   "area": "東池袋",
   "station": "東池袋",
   "tags": [
-   "散步",
-   "历史"
+   "stroll",
+   "history"
   ],
   "cost_jpy": 0,
   "hours": "8:30-17:30",

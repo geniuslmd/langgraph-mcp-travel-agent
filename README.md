@@ -31,18 +31,21 @@ flowchart LR
 ## 使い方
 
 ```bash
-pip install -r requirements-dev.txt   # Render・CI と同じ固定バージョン（または pip install -e ".[dev]"）
+pip install -r requirements-dev.txt && pip install --no-deps -e .   # Render・CI と同じ固定バージョン
 
-python -m travel_agent.planner --start 上野 --tags 艺术,历史 --budget 1500     # プランナー（LLM 不要）
-python -m travel_agent.planner --start 新宿 --tags 自然,艺术 --assume-rain --lang en
-uvicorn travel_agent.web.app:app --port 8077                                       # Web UI
+python -m travel_agent.planner --start 上野 --tags art,history --budget 1500   # プランナー（LLM 不要）
+python -m travel_agent.planner --start 新宿 --tags nature,art --assume-rain --lang en
+uvicorn travel_agent.web.app:app --port 8077                                 # Web UI
 
-python -m travel_agent.agent --demo                                            # MCP ツールを LLM なしで実行
-python -m travel_agent.agent --ollama "新宿から浅草まで電車でどう行けばいい？"     # 要 ollama pull qwen2.5:3b-instruct
-python -m travel_agent.agent --hosted "東京の明日の天気は？"                      # 要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+python -m travel_agent.agent --demo          # MCP ツールを LLM なしで実行
+python -m travel_agent.agent --ollama "新宿から浅草まで電車でどう行けばいい？"   # 要 ollama pull qwen2.5:3b-instruct
+python -m travel_agent.agent --hosted "東京の明日の天気は？"   # 要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 
-pytest -q -m "not live"                                               # live は実サービスを叩くため CI では除外
+ruff check .
+pytest -q -m "not live"                      # live は実サービスを叩くため CI では除外
 ```
+
+興味タグは言語に依存しない ID（`museum`、`indoor` など、`src/travel_agent/tags.py`）で、日本語・中国語・英語の表示名でも指定できます（`博物館`、`Museum`）。
 
 ## プランナーが守ること
 

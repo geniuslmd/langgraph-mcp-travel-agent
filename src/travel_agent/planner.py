@@ -31,8 +31,8 @@ travel times and fares from the in-process router (rail_router.py).
 No LLM decides anything here.
 
 Usage:
-    python -m travel_agent.planner --start 新宿 --tags 自然 --budget 3000 --people 2
-    python -m travel_agent.planner --start 上野 --tags 艺术 --assume-rain --lang en
+    python -m travel_agent.planner --start 新宿 --tags nature --budget 3000 --people 2
+    python -m travel_agent.planner --start 上野 --tags art --assume-rain --lang en
 """
 from __future__ import annotations
 
@@ -46,6 +46,7 @@ from typing import TypedDict
 from langgraph.graph import END, START, StateGraph
 
 from travel_agent import spots as catalogue
+from travel_agent import tags as tag_ids
 from travel_agent.rail_router import get_router
 
 RAIN_PRECIP_THRESHOLD = 50
@@ -108,10 +109,14 @@ def normalize_request(request: dict) -> dict:
     if start is None:
         raise PlanRequestError(f"station not in network: {raw!r}", "station")
     req["start_station"] = start
-    tags = [t for t in (req.get("tags") or []) if isinstance(t, str) and t.strip()]
-    if not tags:
+    raw_tags = [t for t in (req.get("tags") or []) if isinstance(t, str) and t.strip()]
+    if not raw_tags:
         raise PlanRequestError("at least one interest tag is required", "tags")
-    req["tags"] = tags
+    tags = [tag_ids.normalize(t) for t in raw_tags]
+    unknown = [t for t, i in zip(raw_tags, tags) if i is None]
+    if unknown:
+        raise PlanRequestError(f"unknown interest tag(s): {unknown}", "tags")
+    req["tags"] = list(dict.fromkeys(tags))
     req["people"] = _clamp(req.get("people", 1), *PEOPLE_RANGE, default=1)
     req["max_spots"] = _clamp(req.get("max_spots", 3), *MAX_SPOTS_RANGE, default=3)
     req["budget_jpy"] = _clamp(req.get("budget_jpy", 3000), *BUDGET_RANGE, default=3000)
@@ -330,7 +335,7 @@ async def _select_candidates(state: PlanState) -> PlanState:
     candidates = [s for s in catalogue.candidates(state["tags"], state["start_station"])
                   if _cheapest(s) * people <= budget]
     if state["rainy"]:
-        indoor = [s for s in candidates if "室内" in s.get("tags", [])]
+        indoor = [s for s in candidates if "indoor" in s.get("tags", [])]
         if indoor:
             candidates = indoor
     return {"candidates": candidates, "excluded": [], "dropped": []}
@@ -369,7 +374,7 @@ TEXT = {
            "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
            "partial": "（一部未定価の区間あり）",
            "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
-    "en": {"title": "Day plan (from {start} at {time}, {people} people)",
+    "en": {"title": "Day plan (from {start} at {time}, {people} {persons})",
            "drop": "Dropped to meet the budget: {names}",
            "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{wait}), visit {visit}, admission {cost}",
            "wait": ", wait {n} min for opening", "free": "free",
@@ -384,7 +389,8 @@ async def _compose(state: PlanState) -> PlanState:
     lang = state.get("lang") if state.get("lang") in TEXT else "ja"
     t = TEXT[lang]
     name_key = "name_ja" if lang == "ja" else "name_en"
-    lines = [t["title"].format(start=state["start_station"], time=state["start_time"], people=state["people"]),
+    lines = [t["title"].format(start=state["start_station"], time=state["start_time"], people=state["people"],
+                             persons="person" if state["people"] == 1 else "people"),
              state["weather_note"]]
     if state.get("dropped"):
         lines.append(t["drop"].format(names=", ".join(d[name_key] for d in state["dropped"])))
@@ -488,7 +494,7 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
 async def _main() -> None:
     parser = argparse.ArgumentParser(description="Constraint-based Tokyo day-itinerary planner")
     parser.add_argument("--start", default="新宿")
-    parser.add_argument("--tags", default="自然", help="comma-separated spot tags")
+    parser.add_argument("--tags", default="nature", help="comma-separated tag ids or labels")
     parser.add_argument("--budget", type=int, default=3000)
     parser.add_argument("--people", type=int, default=1)
     parser.add_argument("--max-spots", type=int, default=3)

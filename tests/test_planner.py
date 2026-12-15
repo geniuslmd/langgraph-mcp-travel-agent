@@ -39,7 +39,7 @@ def tools():
     return {"get_weather": FnTool(live_server.get_weather)}
 
 
-BASE = {"start_station": "上野", "tags": ["艺术"], "budget_jpy": 3000, "people": 2,
+BASE = {"start_station": "上野", "tags": ["art"], "budget_jpy": 3000, "people": 2,
         "max_spots": 3, "start_time": "09:30"}
 
 
@@ -57,7 +57,7 @@ def test_auto_weather_uses_the_live_server_payload(tools, monkeypatch, precip, r
     assert out["base_plan"]["rainy"] is rainy
     assert f"precip {precip}%" in out["base_plan"]["weather_note"]
     if rainy:
-        assert all("室内" in s["tags"] for s in out["base_plan"]["selected"])
+        assert all("indoor" in s["tags"] for s in out["base_plan"]["selected"])
 
 
 def test_weather_failure_falls_back_to_no_rain(tools, monkeypatch):
@@ -81,7 +81,7 @@ def test_parse_hours_fails_safe(bad):
 
 
 def test_harajuku_nature_plan_does_not_crash():
-    final = plan(start_station="原宿", tags=["自然"])
+    final = plan(start_station="原宿", tags=["nature"])
     assert final["selected"], final["itinerary"]
 
 
@@ -111,7 +111,7 @@ def test_numbers_are_clamped():
 
 def test_budget_drop_removes_the_most_expensive_paid_spot():
     # 国立西洋美術館 ¥500 + 東京都美術館 ¥0 + 東京国立博物館 ¥1000 = ¥1500 > ¥1200.
-    final = plan(tags=["艺术", "历史"], budget_jpy=1200, people=1)
+    final = plan(tags=["art", "history"], budget_jpy=1200, people=1)
     assert final["total_cost_jpy"] <= 1200, final["itinerary"]
     assert [d["name"] for d in final["dropped"]] == ["东京国立博物馆"]
     assert final["dropped"][0]["reason"] == "budget"
@@ -121,20 +121,20 @@ def test_budget_drop_removes_the_most_expensive_paid_spot():
 def test_spot_over_budget_on_its_own_is_never_a_candidate():
     # 東京国立博物館 (¥1000) cannot fit ¥800, so it is not scheduled and then
     # dropped: it never enters the candidate list.
-    final = plan(tags=["艺术", "历史"], budget_jpy=800, people=1)
+    final = plan(tags=["art", "history"], budget_jpy=800, people=1)
     assert "东京国立博物馆" not in [c["name"] for c in final["candidates"]]
     assert not final["dropped"] and final["total_cost_jpy"] <= 800
 
 
 def test_group_budget_counts_every_person():
-    final = plan(tags=["展望", "艺术"], start_station="東京", budget_jpy=5000, people=2)
+    final = plan(tags=["viewpoint", "art"], start_station="東京", budget_jpy=5000, people=2)
     assert final["total_cost_jpy"] <= 5000
     per_person = sum(planner.visit_cost(s, leg["start"]) or 0 for s, leg in zip(final["selected"], final["legs"]))
     assert final["total_cost_jpy"] == 2 * per_person
 
 
 def test_zero_budget_keeps_only_free_or_unpriced_spots():
-    final = plan(start_station="浅草", tags=["历史", "观光"], budget_jpy=0, people=2)
+    final = plan(start_station="浅草", tags=["history", "sightseeing"], budget_jpy=0, people=2)
     assert final["total_cost_jpy"] == 0
     assert all(not s.get("cost_jpy") for s in final["selected"])
 
@@ -155,9 +155,9 @@ def test_only_free_outdoor_kinds_of_tier2_spot_are_plannable():
 
 
 @pytest.mark.parametrize("start,tags", [
-    ("舞浜", ["观光", "体验"]), ("多摩動物公園", ["观光", "自然", "公园"]),
-    ("上野", ["观光", "自然", "历史", "博物馆"]), ("京王よみうりランド", ["观光", "体验"]),
-    ("葛西臨海公園", ["水族馆", "观光", "自然"]),
+    ("舞浜", ["sightseeing", "experience"]), ("多摩動物公園", ["sightseeing", "nature", "park"]),
+    ("上野", ["sightseeing", "nature", "history", "museum"]), ("京王よみうりランド", ["sightseeing", "experience"]),
+    ("葛西臨海公園", ["aquarium", "sightseeing", "nature"]),
 ])
 def test_plans_never_include_venue_interiors(start, tags):
     # Regression: plans scheduled zoo enclosures (トラ, インドサイ), Disney
@@ -169,11 +169,11 @@ def test_plans_never_include_venue_interiors(start, tags):
 
 
 def test_tier2_spot_is_shown_as_unverified_not_free():
-    final = plan(start_station="京王片倉", tags=["神社", "寺庙", "公园"], budget_jpy=0, people=1)
+    final = plan(start_station="京王片倉", tags=["shrine", "temple", "park"], budget_jpy=0, people=1)
     tier2 = [s for s in final["selected"] if s["tier"] == 2]
     assert tier2, final["itinerary"]
     assert "未確認" in final["itinerary"]
-    out = asyncio.run(build_timed_plan({}, dict(BASE, start_station="京王片倉", tags=["神社"],
+    out = asyncio.run(build_timed_plan({}, dict(BASE, start_station="京王片倉", tags=["shrine"],
                                                  budget_jpy=0, assume_rain=False)))
     assert any(t["cost_jpy"] is None and not t["hours_verified"] for t in out["timeline"])
 
@@ -188,7 +188,7 @@ def test_budget_tool_does_not_count_unknown_prices_as_free():
 
 def test_every_visit_fits_the_opening_hours():
     for start in ("05:30", "09:00", "15:30"):
-        final = plan(tags=["博物馆", "历史", "艺术"], start_time=start, max_spots=6)
+        final = plan(tags=["museum", "history", "art"], start_time=start, max_spots=6)
         for leg, s in zip(final["legs"], final["selected"]):
             lo, hi = planner.spot_hours(s)
             assert lo <= leg["start"] and leg["end"] <= hi, (s["name"], leg)
@@ -197,13 +197,13 @@ def test_every_visit_fits_the_opening_hours():
 
 def test_rail_hops_wait_for_the_first_train():
     # Regression: a 04:00 start rode the train at 04:06.
-    final = plan(start_station="新宿", tags=["自然"], start_time="04:00", max_spots=1)
+    final = plan(start_station="新宿", tags=["nature"], start_time="04:00", max_spots=1)
     leg = final["legs"][0]
     assert leg["route"] is not None and leg["arrive"] >= planner.RAIL_FIRST_MIN + leg["minutes"]
 
 
 def test_travel_includes_the_walk_from_the_station():
-    final = plan(tags=["艺术"], max_spots=3)
+    final = plan(tags=["art"], max_spots=3)
     for leg in final["legs"]:
         ride = round(leg["route"]["total_minutes_approx"]) if leg["route"] else 0
         assert leg["minutes"] == ride + leg["walk_min"]
@@ -221,10 +221,10 @@ def test_plan_state_has_no_checkpointer_artifacts():
 
 
 def test_rain_mode_keeps_only_indoor_spots():
-    final = plan(start_station="新宿", tags=["自然", "艺术"], budget_jpy=100000, people=1,
+    final = plan(start_station="新宿", tags=["nature", "art"], budget_jpy=100000, people=1,
                  assume_rain=True)
     assert final["rainy"] is True and final["selected"]
-    assert all("室内" in s["tags"] for s in final["selected"]), final["itinerary"]
+    assert all("indoor" in s["tags"] for s in final["selected"]), final["itinerary"]
 
 
 # ---------- last entry and time-of-day prices ----------
@@ -235,7 +235,7 @@ def test_visit_never_starts_after_the_last_entry():
     sky = next(s for s in TIER1 if s["name"] == "涩谷SKY")
     lo, hi = planner.spot_hours(sky)
     assert planner.latest_start(sky, (lo, hi)) == 21 * 60 + 20
-    final = plan(start_station="渋谷", tags=["展望"], start_time="21:15", max_spots=1,
+    final = plan(start_station="渋谷", tags=["viewpoint"], start_time="21:15", max_spots=1,
                  budget_jpy=100000, people=1)
     for leg, s in zip(final["legs"], final["selected"]):
         if s["name"] == "涩谷SKY":
@@ -246,7 +246,11 @@ def test_time_of_day_price_is_charged_by_visit_start():
     sky = next(s for s in TIER1 if s["name"] == "涩谷SKY")
     assert planner.visit_cost(sky, 14 * 60 + 59) == 2700
     assert planner.visit_cost(sky, 15 * 60) == 3400
-    final = plan(start_station="渋谷", tags=["展望"], start_time="16:00", max_spots=1,
+    final = plan(start_station="渋谷", tags=["viewpoint"], start_time="16:00", max_spots=1,
                  budget_jpy=100000, people=2)
     assert final["selected"][0]["name"] == "涩谷SKY", final["itinerary"]
     assert final["total_cost_jpy"] == 2 * 3400
+
+
+def test_english_title_uses_the_singular_for_one_person():
+    assert plan(lang="en", people=1)["itinerary"].startswith("Day plan (from 上野 at 09:30, 1 person)")

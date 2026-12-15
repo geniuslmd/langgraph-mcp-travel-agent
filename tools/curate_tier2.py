@@ -63,11 +63,11 @@ SMALL_OR_PAID_PARK = re.compile(
     r"球場|競技場|スタジアム|テニス|BBQ|御苑|後楽園|六義園|百花園|植物公園|昭和記念")
 
 KIND_BY_TAGS = {
-    ("公园", "自然", "散步"): "park", ("神社", "历史"): "shrine", ("寺庙", "历史"): "temple",
-    ("历史",): "worship", ("展望", "散步"): "viewpoint", ("历史", "散步"): "historic",
-    ("观光",): "attraction", ("艺术", "散步"): "artwork", ("博物馆", "室内"): "museum",
-    ("美术馆", "室内"): "gallery", ("水族馆", "室内"): "aquarium", ("观光", "自然"): "zoo",
-    ("体验", "观光"): "theme_park",
+    ("park", "nature", "stroll"): "park", ("shrine", "history"): "shrine", ("temple", "history"): "temple",
+    ("history",): "worship", ("viewpoint", "stroll"): "viewpoint", ("history", "stroll"): "historic",
+    ("sightseeing",): "attraction", ("art", "stroll"): "artwork", ("museum", "indoor"): "museum",
+    ("art_museum", "indoor"): "gallery", ("aquarium", "indoor"): "aquarium", ("sightseeing", "nature"): "zoo",
+    ("experience", "sightseeing"): "theme_park",
 }
 
 VENUES_Q = """[out:json][timeout:300];

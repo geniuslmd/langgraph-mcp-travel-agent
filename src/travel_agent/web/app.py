@@ -40,9 +40,11 @@ from fastapi.staticfiles import StaticFiles
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from travel_agent import spots as catalogue
+from travel_agent import tags as tag_ids
 from travel_agent.live_server import CachedWeather
 from travel_agent.planner import BUDGET_RANGE, MAX_SPOTS_RANGE, PEOPLE_RANGE, PlanRequestError, build_timed_plan
 from travel_agent.rail_router import get_router
+from travel_agent.web.i18n import LANGS, STR
 
 HERE = Path(__file__).resolve().parent
 # Autoescaping on for every template: user input and data (OSM / Wikipedia
@@ -71,8 +73,10 @@ async def _lifespan(_app: FastAPI):
 
 
 def known_tags() -> list[str]:
-    """Interest tags offered in the form: those of the curated spots."""
-    return sorted({t for s in catalogue.all_spots() if s["tier"] == 1 for t in s["tags"]})
+    """Interest tag ids offered in the form: those of the curated spots, in
+    the order the form has always shown them (by Chinese label)."""
+    used = {t for s in catalogue.all_spots() if s["tier"] == 1 for t in s["tags"]}
+    return sorted(used, key=lambda t: tag_ids.label(t, "zh"))
 
 
 app = FastAPI(title="Tokyo Day Trip Planner", lifespan=_lifespan)
@@ -179,96 +183,6 @@ async def _security_headers(request: Request, call_next):
     # the headers itself in _render().
     return _secure(await call_next(request))
 
-LANGS = ("ja", "zh", "en")
-
-STR: dict[str, dict[str, str]] = {
-    "ja": {
-        "tagline": "条件つき一日行程プランナー", "plan_h": "一日行程をつくる",
-        "start": "出発駅", "tags": "興味", "budget": "予算（入場料合計の上限）",
-        "people": "人数", "time": "出発時刻", "maxspots": "スポット上限",
-        "weather": "天気", "w_auto": "自動", "w_rain": "雨", "w_sun": "晴れ",
-        "make": "行程をつくる", "route_h": "路線を調べる", "from": "出発", "to": "到着",
-        "search": "検索する", "depart": "出発", "persons": "名",
-        "visit": "滞在", "ticket": "入場料", "per_person": "/人", "free": "無料",
-        "wait": "開場待ち", "min": "分", "move": "移動",
-        "dropped": "予算の都合で除外", "unverified": "料金・時間未確認", "total_move": "移動合計", "total_ticket": "入場料合計",
-        "back": "もどる", "transfers": "乗換", "times": "回",
-        "approx": "所要時間は推定値です（乗換ごとに5分の余裕を含みます）。",
-        "note": "所要時間は路線ごとの検証に基づく推定値です。予算・開場時間・天気の条件のもとで、LLMを使わず決定的に計算します。",
-        "no_plan": "条件に合う行程が組めませんでした（予算または時間が不足しています）。",
-        "yen": "円",
-        "err_h": "入力を確認してください", "err_station": "路線網にない駅です",
-        "err_time": "出発時刻は HH:MM で入力してください", "err_number": "数値の入力が正しくありません",
-        "err_tags": "興味を 1 つ以上選んでください", "err_route": "経路が見つかりませんでした",
-        "err_server": "処理中にエラーが発生しました。時間をおいて再度お試しください。",
-        "err_size": "リクエストが大きすぎます。", "err_rate": "リクエストが多すぎます。1 分ほど待ってからお試しください。",
-    },
-    "zh": {
-        "tagline": "带约束的一日行程规划", "plan_h": "规划一日行程",
-        "start": "出发站", "tags": "兴趣", "budget": "预算（门票合计上限）",
-        "people": "人数", "time": "出发时间", "maxspots": "最多景点",
-        "weather": "天气", "w_auto": "自动", "w_rain": "下雨", "w_sun": "晴天",
-        "make": "生成行程", "route_h": "查路线", "from": "从", "to": "到",
-        "search": "查询", "depart": "出发", "persons": "人",
-        "visit": "游览", "ticket": "门票", "per_person": "/人", "free": "免费",
-        "wait": "等开门", "min": "分钟", "move": "移动",
-        "dropped": "超出预算，已剔除", "unverified": "票价和时间未核实", "total_move": "移动合计", "total_ticket": "门票合计",
-        "back": "返回", "transfers": "换乘", "times": "次",
-        "approx": "时间为估算值（含每次换乘 5 分钟余量）。",
-        "note": "路线时间为经审计标定的估算值；规划在预算、开放时间、天气约束下确定性计算，不经 LLM 生成。",
-        "no_plan": "没有排出行程（预算或时间太紧）。",
-        "yen": "日元",
-        "err_h": "请检查输入", "err_station": "路网中没有这个车站",
-        "err_time": "出发时间请按 HH:MM 填写", "err_number": "数字输入有误",
-        "err_tags": "请至少选择一个兴趣", "err_route": "没有找到路线",
-        "err_server": "处理时出错，请稍后再试。",
-        "err_size": "请求过大。", "err_rate": "请求过于频繁，请约一分钟后再试。",
-    },
-    "en": {
-        "tagline": "A constraint-based day trip planner", "plan_h": "Plan a day trip",
-        "start": "Start station", "tags": "Interests", "budget": "Budget (max total admission)",
-        "people": "People", "time": "Start time", "maxspots": "Max spots",
-        "weather": "Weather", "w_auto": "Auto", "w_rain": "Rain", "w_sun": "Sunny",
-        "make": "Create itinerary", "route_h": "Look up a route", "from": "From", "to": "To",
-        "search": "Search", "depart": "from", "persons": "people",
-        "visit": "Visit", "ticket": "Admission", "per_person": "/person", "free": "Free",
-        "wait": "Waits for opening", "min": "min", "move": "Travel",
-        "dropped": "Dropped to meet the budget", "unverified": "Price and hours unverified", "total_move": "Total travel",
-        "total_ticket": "Total admission",
-        "back": "Back", "transfers": "Transfers", "times": "",
-        "approx": "Times are estimates (includes a 5-minute allowance per transfer).",
-        "note": "Travel times are audited estimates. Plans are computed deterministically under budget, opening-hour and weather constraints — no LLM writes the numbers.",
-        "no_plan": "No itinerary fits (budget or time too tight).",
-        "yen": "JPY",
-        "err_h": "Please check your input", "err_station": "Station not in the rail network",
-        "err_time": "Start time must be HH:MM", "err_number": "Invalid number",
-        "err_tags": "Choose at least one interest", "err_route": "No route found",
-        "err_server": "Something went wrong. Please try again later.",
-        "err_size": "The request is too large.", "err_rate": "Too many requests. Please wait a minute and try again.",
-    },
-}
-
-TAG_I18N: dict[str, tuple[str, str]] = {  # zh -> (ja, en)
-    "博物馆": ("博物館", "Museum"), "历史": ("歴史", "History"), "室内": ("屋内", "Indoor"),
-    "艺术": ("アート", "Art"), "美术馆": ("美術館", "Art museum"), "自然": ("自然", "Nature"),
-    "散步": ("散歩", "Stroll"), "庭园": ("庭園", "Garden"), "展望": ("展望", "Viewpoint"),
-    "夜景": ("夜景", "Night view"), "地标": ("ランドマーク", "Landmark"), "体验": ("体験", "Experience"),
-    "美食": ("グルメ", "Food"), "市场": ("市場", "Market"), "购物": ("買い物", "Shopping"),
-    "街区": ("街歩き", "Neighborhood"), "寺庙": ("寺", "Temple"), "神社": ("神社", "Shrine"),
-    "文化": ("文化", "Culture"), "建筑": ("建築", "Architecture"), "公园": ("公園", "Park"),
-    "水族馆": ("水族館", "Aquarium"), "观光": ("観光", "Sightseeing"), "登山": ("登山", "Hiking"),
-    "动漫": ("アニメ", "Anime"), "电器": ("電気", "Electronics"), "伴手礼": ("お土産", "Souvenirs"),
-    "早餐": ("朝食", "Breakfast"), "野餐": ("ピクニック", "Picnic"),
-}
-
-
-def tag_label(tag: str, lang: str) -> str:
-    if lang == "zh":
-        return tag
-    ja, en = TAG_I18N.get(tag, (tag, tag))
-    return ja if lang == "ja" else en
-
-
 def pick_lang(request: Request, explicit: str | None) -> str:
     if explicit in LANGS:
         return explicit
@@ -351,7 +265,7 @@ def _int_field(value: str, lo: int, hi: int) -> int | None:
 @app.get("/", response_class=HTMLResponse)
 async def index(request: Request, lang: str | None = None) -> HTMLResponse:
     lang = pick_lang(request, lang)
-    tags = [(t, tag_label(t, lang)) for t in _state["tags"]]
+    tags = [(t, tag_ids.label(t, lang)) for t in _state["tags"]]
     return _render("index.html", lang, stations=_state["stations"], tags=tags)
 
 
@@ -375,7 +289,7 @@ async def plan(
     known = set(_state["tags"])
     if any(t not in known for t in tags):
         return _error_page(lang, s["err_tags"])
-    tags = sorted(set(tags)) or ["观光"]
+    tags = sorted(set(tags)) or ["sightseeing"]
     numbers = {"budget_jpy": _int_field(budget, *BUDGET_RANGE),
                "people": _int_field(people, *PEOPLE_RANGE),
                "max_spots": _int_field(max_spots, *MAX_SPOTS_RANGE)}

@@ -30,7 +30,8 @@ def search_spots(tag: str = "", area: str = "", near_station: str = "", limit: i
     ``cost_jpy`` and ``hours`` null -- unknown, not free.
 
     Args:
-        tag: e.g. "室内", "美食", "自然", "夜景", "购物".
+        tag: a tag id ("indoor", "food", "nature", "night_view", "shopping",
+            ...) or its Japanese / Chinese / English label (屋内, Indoor).
         area: area or station name, e.g. "浅草", "原宿", "新宿".
         near_station: sort by straight-line distance from this station.
         limit: number of spots to return, 1-50.

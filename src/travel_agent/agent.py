@@ -99,7 +99,7 @@ async def run_demo() -> None:
     print("\n-- [live] plan_walk(浅草寺 -> 东京晴空塔)")
     print(await tools["plan_walk"].ainvoke({"from_spot": "浅草寺", "to_spot": "东京晴空塔"}))
     print("\n-- [local] search_spots(tag=室内)")
-    print(await tools["search_spots"].ainvoke({"tag": "室内"}))
+    print(await tools["search_spots"].ainvoke({"tag": "indoor"}))
     print("\n-- [local] find_rail_route(新宿 -> 浅草)")
     print(await tools["find_rail_route"].ainvoke({"from_station": "新宿", "to_station": "浅草"}))
     print("\n-- [local] station_lines(新宿)")

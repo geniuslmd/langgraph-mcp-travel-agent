@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import math
 
+from travel_agent import tags as tag_ids
 from travel_agent.rail_router import _load, get_router
 
 LIMIT_DEFAULT = 10
@@ -80,8 +81,9 @@ def slim(s: dict, near_km: float | None = None) -> dict:
 
 def search(tag: str = "", area: str = "", near_station: str = "", limit: int = LIMIT_DEFAULT,
            detail: bool = False) -> dict:
-    """Matching spots, best first. ``near_station`` sorts by distance from
-    that station instead; ``detail`` returns full records."""
+    """Matching spots, best first. ``tag`` is a tag id or any label
+    (travel_agent.tags); ``near_station`` sorts by distance from that
+    station instead; ``detail`` returns full records."""
     try:
         limit = max(1, min(LIMIT_MAX, int(limit)))
     except (TypeError, ValueError):
@@ -89,6 +91,11 @@ def search(tag: str = "", area: str = "", near_station: str = "", limit: int = L
     near = get_router().canonical(near_station) if near_station else None
     if near_station and near is None:
         return {"error": f"station not in network: {near_station}"}
+    if tag:
+        tag_id = tag_ids.normalize(tag)
+        if tag_id is None:
+            return {"error": f"unknown tag: {tag}", "tags": sorted(tag_ids.TAGS)}
+        tag = tag_id
     hits = [s for s in _all()
             if (not tag or tag in s["tags"]) and (not area or area in (s["area"], s["station"]))]
     if near:

@@ -34,7 +34,7 @@ def client(monkeypatch):
 
 def test_default_form_plan_with_auto_weather_succeeds(client):
     # The form's defaults: rain=auto. This used to be a 500 on every plan.
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "auto",
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "auto",
                                    "start_time": "09:30", "budget": "3000", "people": "2",
                                    "max_spots": "3"})
     assert r.status_code == 200, r.text[:500]
@@ -42,13 +42,13 @@ def test_default_form_plan_with_auto_weather_succeeds(client):
 
 
 def test_harajuku_nature_plan_succeeds(client):
-    r = client.post("/plan", data={"start_station": "原宿", "tags": "自然", "rain": "sun"})
+    r = client.post("/plan", data={"start_station": "原宿", "tags": "nature", "rain": "sun"})
     assert r.status_code == 200, r.text[:500]
 
 
 @pytest.mark.parametrize("field", ["start_station", "start_time"])
 def test_plan_inputs_are_escaped(client, field):
-    data = {"start_station": "上野", "tags": "艺术", "rain": "sun", "start_time": "09:30"}
+    data = {"start_station": "上野", "tags": "art", "rain": "sun", "start_time": "09:30"}
     data[field] = XSS
     r = client.post("/plan", data=data)
     assert r.status_code == 400
@@ -66,10 +66,10 @@ def test_route_inputs_are_escaped(client, data):
 def test_data_derived_strings_are_escaped(client, monkeypatch):
     # OSM / Wikipedia text is data, not markup.
     spot = {"name": XSS, "name_ja": XSS, "name_en": XSS, "station": "上野", "area": "上野",
-            "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30, "tier": 1,
+            "tags": ["history"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30, "tier": 1,
             "lat": 35.714, "lon": 139.774, "desc_zh": XSS, "desc_ja": XSS, "desc_en": XSS}
     monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
-    r = client.post("/plan", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
+    r = client.post("/plan", data={"start_station": "上野", "tags": "history", "rain": "sun"})
     assert r.status_code == 200
     assert XSS not in r.text and r.text.count("&lt;script&gt;") >= 2
 
@@ -82,28 +82,28 @@ def test_station_datalist_is_escaped(client, monkeypatch):
 
 @pytest.mark.parametrize("start_time", ["9", "25:00", "9:60", "abc"])
 def test_bad_start_time_is_a_friendly_400(client, start_time):
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "sun",
                                    "start_time": start_time})
     assert r.status_code == 400 and "<html" in r.text
 
 
 def test_empty_start_time_falls_back_to_the_default(client):
     # FastAPI treats an empty form field as missing -> Form default 09:30.
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "sun",
                                    "start_time": ""})
     assert r.status_code == 200 and "09:30" in r.text
 
 
 def test_unknown_station_is_a_friendly_400(client):
-    r = client.post("/plan", data={"start_station": "XYZ", "tags": "艺术", "rain": "sun"})
+    r = client.post("/plan", data={"start_station": "XYZ", "tags": "art", "rain": "sun"})
     assert r.status_code == 400 and "XYZ" in r.text
 
 
 def test_numbers_are_validated_and_clamped(client):
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "sun",
                                    "people": "abc"})
     assert r.status_code == 400
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun",
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "sun",
                                    "people": "1000", "max_spots": "60", "budget": "-1"})
     assert r.status_code == 200 and "· 9 " in r.text
 
@@ -117,12 +117,12 @@ def test_same_station_route_and_security_headers(client):
 
 def test_wikipedia_descriptions_are_attributed(client, monkeypatch):
     spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
-            "area": "上野", "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
+            "area": "上野", "tags": ["history"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
             "tier": 1, "lat": 35.714, "lon": 139.774, "desc_zh": "", "desc_ja": "説明文", "desc_en": "",
             "desc_source": "Wikipedia",
             "desc_url": "https://ja.wikipedia.org/wiki/%E6%9F%90"}
     monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
-    r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "历史", "rain": "sun"})
+    r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "history", "rain": "sun"})
     assert "https://ja.wikipedia.org/wiki/%E6%9F%90" in r.text and "CC BY-SA 4.0" in r.text
     assert "OpenStreetMap" in r.text and "国土数値情報" in r.text
 
@@ -130,10 +130,10 @@ def test_wikipedia_descriptions_are_attributed(client, monkeypatch):
 def test_unpriced_spot_is_shown_as_unverified_not_free(client, monkeypatch):
     # Regression: cost_jpy None (OSM spot) rendered as the "Free" badge.
     spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
-            "area": "上野", "tags": ["神社"], "cost_jpy": None, "hours": None, "stay_min": 30,
+            "area": "上野", "tags": ["shrine"], "cost_jpy": None, "hours": None, "stay_min": 30,
             "tier": 2, "kind": "shrine", "plannable": True, "lat": 35.714, "lon": 139.774}
     monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
-    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": "神社", "rain": "sun"})
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": "shrine", "rain": "sun"})
     assert r.status_code == 200
     assert "Price and hours unverified" in r.text and ">Free<" not in r.text
 
@@ -141,7 +141,7 @@ def test_unpriced_spot_is_shown_as_unverified_not_free(client, monkeypatch):
 def test_budget_drops_are_listed_with_localised_names(client):
     # Regression: the page read out["dropped_for_time"] (gone) and called
     # budget drops "does not fit the schedule".
-    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["艺术", "历史"], "rain": "sun",
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["art", "history"], "rain": "sun",
                                            "budget": "1200", "people": "1"})
     assert r.status_code == 200
     assert "Dropped to meet the budget" in r.text and "Tokyo National Museum" in r.text
@@ -157,12 +157,12 @@ def test_web_app_runs_without_mcp_subprocesses():
 
 
 def test_unknown_tag_is_a_friendly_400(client):
-    r = client.post("/plan", data={"start_station": "上野", "tags": ["艺术", "x" * 50], "rain": "sun"})
+    r = client.post("/plan", data={"start_station": "上野", "tags": ["art", "x" * 50], "rain": "sun"})
     assert r.status_code == 400 and "<html" in r.text
 
 
 def test_oversized_body_is_refused(client):
-    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["艺术"] * 2000, "rain": "sun"})
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["art"] * 2000, "rain": "sun"})
     assert r.status_code == 413 and "too large" in r.text
 
 
@@ -233,7 +233,7 @@ def test_weather_timeout_is_cached_as_a_failure():
     assert calls == [0.025]  # each HTTP call gets half the budget; one attempt
 
 
-@pytest.mark.parametrize("path,data", [("/plan", {"tags": "艺术"}), ("/route", {"from_station": "新宿"})])
+@pytest.mark.parametrize("path,data", [("/plan", {"tags": "art"}), ("/route", {"from_station": "新宿"})])
 def test_missing_form_field_is_a_localised_400_page(client, path, data):
     # Regression: FastAPI answered a missing field with a JSON 422.
     r = client.post(path + "?lang=en", data=data)
@@ -241,7 +241,7 @@ def test_missing_form_field_is_a_localised_400_page(client, path, data):
 
 
 def test_price_note_is_shown_in_the_page_language(client):
-    r = client.post("/plan?lang=en", data={"start_station": "赤羽橋", "tags": "展望", "rain": "sun",
+    r = client.post("/plan?lang=en", data={"start_station": "赤羽橋", "tags": "viewpoint", "rain": "sun",
                                            "max_spots": "1", "budget": "100000", "people": "1"})
     assert r.status_code == 200 and "Main Deck only" in r.text and "メインデッキ" not in r.text
 
@@ -253,9 +253,15 @@ def test_error_pages_carry_the_security_headers(client, monkeypatch):
     async def boom(*a, **k):
         raise RuntimeError("internal detail")
     monkeypatch.setattr(web_app, "build_timed_plan", boom)
-    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun"})
+    r = client.post("/plan", data={"start_station": "上野", "tags": "art", "rain": "sun"})
     assert r.status_code == 500 and "internal detail" not in r.text
     assert "script-src 'none'" in r.headers["content-security-policy"]
     assert r.headers["x-content-type-options"] == "nosniff"
-    big = client.post("/plan", data={"start_station": "上野", "tags": ["艺术"] * 2000})
+    big = client.post("/plan", data={"start_station": "上野", "tags": ["art"] * 2000})
     assert big.status_code == 413 and big.headers["x-content-type-options"] == "nosniff"
+
+
+@pytest.mark.parametrize("lang,label", [("ja", "屋内"), ("zh", "室内"), ("en", "Indoor")])
+def test_form_sends_tag_ids_and_shows_localised_labels(client, lang, label):
+    r = client.get(f"/?lang={lang}")
+    assert 'value="indoor"' in r.text and f">{label}</span>" in r.text

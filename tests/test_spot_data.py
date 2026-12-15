@@ -67,13 +67,13 @@ def test_curation_drops_venue_interiors_and_marks_only_free_outdoor_spots_planna
                           {"tags": {"name": "有料公園", "fee": "yes"}, "bounds": big},
                           {"tags": {"name": "小公園"},
                            "bounds": {"minlat": 35.2, "maxlat": 35.2003, "minlon": 139.2, "maxlon": 139.2003}}]}
-    raw = [spot("トラ", ["观光"], 35.0, 139.0),                          # zoo enclosure
-           spot("園内稲荷", ["神社", "历史"], 35.0002, 139.0002),         # shrine behind the zoo gate
-           spot("大公園", ["公园", "自然", "散步"], 35.101, 139.101),
-           spot("有料公園", ["公园", "自然", "散步"], 35.101, 139.101),
-           spot("小公園", ["公园", "自然", "散步"], 35.2001, 139.2001),
-           spot("某展望台", ["展望", "散步"], 35.5, 139.5),
-           spot("某寺", ["寺庙", "历史"], 35.6, 139.6)]
+    raw = [spot("トラ", ["sightseeing"], 35.0, 139.0),                          # zoo enclosure
+           spot("園内稲荷", ["shrine", "history"], 35.0002, 139.0002),         # shrine behind the zoo gate
+           spot("大公園", ["park", "nature", "stroll"], 35.101, 139.101),
+           spot("有料公園", ["park", "nature", "stroll"], 35.101, 139.101),
+           spot("小公園", ["park", "nature", "stroll"], 35.2001, 139.2001),
+           spot("某展望台", ["viewpoint", "stroll"], 35.5, 139.5),
+           spot("某寺", ["temple", "history"], 35.6, 139.6)]
     out, stats = curate(raw, venues, parks)
     by = {s["name"]: s for s in out}
     assert "トラ" not in by and stats["dropped_inside_venue"] == 1

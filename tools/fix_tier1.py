@@ -41,7 +41,7 @@ CORRECTIONS: dict[str, dict] = {
     },
     "丰岛园庭之汤": {
         "set": {"cost_jpy": 2520, "hours": "10:00-23:00", "last_entry": "22:00",
-                "tags": ["体验", "室内"],
+                "tags": ["experience", "indoor"],
                 "price_note": {"ja": "平日の一般料金。土日祝・特定日は高くなります",
                                "en": "Weekday price; higher on weekends, holidays and special days",
                                "zh": "工作日价格；周末、节假日和特定日更贵"}},
