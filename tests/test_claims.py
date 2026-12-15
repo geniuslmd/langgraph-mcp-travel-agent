@@ -116,3 +116,8 @@ def test_tier1_verification_counts_are_quoted_from_the_data():
     check = json.loads((ROOT / "data" / "tier1_verification.json").read_text(encoding="utf-8"))["spots"]
     failed = sum(1 for s in spots if s["verified"] == "no" and s["name_ja"] in check)
     assert f"今回確認しなかった {n['no'] - failed} 件と、公式サイトが読めなかったか記載がなかった {failed} 件" in README
+
+
+def test_plannable_count_is_quoted_from_the_data():
+    ext = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
+    assert f"（{_n(sum(1 for s in ext if s.get('plannable')))} 件）" in README
