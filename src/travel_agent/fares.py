@@ -6,7 +6,7 @@ Operators without a verified table contribute no fare — the result says
 which legs were priced and which were not, instead of guessing.
 
 Distances are official 営業キロ where data/edge_km_official.json has the
-edge (1,099 of 1,248 edges) and calibrated geometry kilometres elsewhere,
+edge (1,101 of 1,250 edges) and calibrated geometry kilometres elsewhere,
 so a leg that falls back to geometry near a band boundary can land one
 band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
 the ticket fare is the IC fare rounded up to the next 10 yen, per the
@@ -29,6 +29,7 @@ Operator rules beyond the distance bands (sources in the file's _meta):
 
 from __future__ import annotations
 
+import functools
 import json
 import math
 from collections.abc import Callable
@@ -101,6 +102,27 @@ def band_fare(operator: str, km: float, line: str = "",
         if dist <= limit:
             return fare
     return entry["bands"][-1][1]
+
+
+RATE_FIT_KM = 40
+
+
+@functools.cache
+def fare_rate(operator: str, line: str) -> tuple[float, float]:
+    """(yen to board, yen per km) approximating the operator's fares: the
+    least-squares line through its table up to RATE_FIT_KM. Only for the
+    route search, which needs a cost per hop; fares shown come from the
+    table. An unpriced line costs nothing, as in generalised_cost."""
+    if _fare_rule(operator, line) == "none":
+        return 0.0, 0.0
+    if _fare_rule(operator, line) == "flat":
+        return float(band_fare(operator, 1, line) or 0), 0.0
+    top = min(RATE_FIT_KM, max(int(_load_tables()[operator]["bands"][-1][0]), 2))
+    xs = range(1, top + 1)
+    ys = [band_fare(operator, x, line, x) or 0 for x in xs]
+    mx, my = sum(xs) / top, sum(ys) / top
+    rate = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+    return my - rate * mx, rate
 
 
 def _fare_rule(operator: str, line: str) -> str:

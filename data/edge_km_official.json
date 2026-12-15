@@ -228,7 +228,9 @@
   "南柏|柏": 2.4,
   "新松戸|馬橋": 1.6,
   "日暮里|上野": 2.2,
-  "松戸|金町": 3.9
+  "松戸|金町": 3.9,
+  "東京|新橋": 1.9,
+  "新橋|品川": 4.9
  },
  "JR東海道線": {
   "品川|川崎": 11.4,
@@ -374,8 +376,8 @@
   "武蔵白石|浜川崎": 1.6
  },
  "_meta": {
-  "edges_official": 1099,
-  "edges_total": 1248,
+  "edges_official": 1101,
+  "edges_total": 1250,
   "note": "Official 営業キロ per network edge, from the cumulative-distance column of the station tables in the listed Japanese Wikipedia line articles (transcriptions of operator-published figures). Built by tools/build_official_km.py; edges not listed keep geometry kilometres.",
   "pass_through_km": {
    "JR宇都宮・高崎線": {

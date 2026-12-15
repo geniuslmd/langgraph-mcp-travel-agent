@@ -39,7 +39,7 @@ router took a change between them for "the same train":
   "JR埼京線" 大宮–武蔵浦和–赤羽–池袋–新宿–渋谷–恵比寿–大崎 (replacing JR赤羽線);
   "JR湘南新宿ライン" 大宮–浦和–赤羽–池袋–…–大崎, on to JR横須賀線 (it passes
   さいたま新都心, where its track has no platform); "JR宇都宮線" 大宮–土呂–東大宮;
-  and "JR常磐線" gets its own 日暮里–上野–東京. Edges that skip a stop
+  and "JR常磐線" gets its own 日暮里–上野–東京–新橋–品川. Edges that skip a stop
   every train makes (与野–大宮, 大宮–東大宮, 浜松町–高輪ゲートウェイ) go.
   Stops: ja.wikipedia.org articles of each line, checked 2026-12-15.
 
@@ -92,7 +92,7 @@ FREIGHT_STOPS = ("池袋", "新宿", "渋谷", "恵比寿", "大崎")  # 山手�
 SHONAN_STOPS = ("大宮", "浦和", "赤羽", *FREIGHT_STOPS)
 TOKAIDO_STOPS = ("東京", "新橋", "品川", "川崎", "横浜")
 UTSUNOMIYA_STOPS = ("大宮", "土呂", "東大宮")
-JOBAN_ADDED = ("日暮里", "上野", "東京")  # about half go on to 品川: a change at 東京 is assumed
+JOBAN_ADDED = ("日暮里", "上野", "東京", "新橋", "品川")  # 上野東京ライン; about half of the trains go past 上野
 # 湘南新宿ライン runs 赤羽–池袋 past 田端 (11.3 km of track), not on the 赤羽線.
 VIA = {frozenset(("赤羽", "池袋")): "田端"}
 
@@ -223,13 +223,23 @@ def _split_by_service(network: dict, official: dict, coords: dict) -> None:
     lines = {KEIHIN: hops(KEIHIN_STOPS), SAIKYO: hops(SAIKYO_STOPS) + hops(FREIGHT_STOPS),
              SHONAN: hops(SHONAN_STOPS[:2], known=False) + hops(SHONAN_STOPS[1:]),
              UTSUNOMIYA: hops(UTSUNOMIYA_STOPS), TOKAIDO: hops(TOKAIDO_STOPS),
-             JOBAN: joban["edges"] + hops(JOBAN_ADDED)}
+             JOBAN: joban["edges"] + hops(JOBAN_ADDED[:3])}  # the rest: _extend_joban
     for line in (TOHOKU, AKABANE):
         network.pop(line)
         official.pop(line, None)
     for line, edges in lines.items():
         network[line] = _new_line(joban if line == JOBAN else template, edges, note)
         official[line] = {f"{a}|{b}": km[frozenset((a, b))] for a, b, *_ in edges if frozenset((a, b)) in km}
+
+
+def _extend_joban(network: dict, official: dict) -> None:
+    """常磐線 trains run on past 東京 to 品川 (柏→品川 is one seat), on the
+    東海道線's tracks: its hops are copied, as in _split_by_service."""
+    for a, b in (("東京", "新橋"), ("新橋", "品川")):
+        edge = next(e for e in network[TOKAIDO]["edges"] if set(e[:2]) == {a, b})
+        network[JOBAN]["edges"].append(list(edge))
+        official[JOBAN][f"{a}|{b}"] = official[TOKAIDO][_key(a, b, official[TOKAIDO])]
+    network[JOBAN]["stations"] = sorted({s for e in network[JOBAN]["edges"] for s in e[:2]})
 
 
 def _mark_timetable_edges(network: dict) -> None:
@@ -260,6 +270,8 @@ def split(network: dict, official: dict, coords: dict) -> None:
         _add_utsunomiya_rapid(network, official, coords)
     if SAIKYO not in network:
         _split_by_service(network, official, coords)
+    if "品川" not in network[JOBAN]["stations"]:
+        _extend_joban(network, official)
     _mark_timetable_edges(network)
     meta = official.get("_meta")
     if meta:

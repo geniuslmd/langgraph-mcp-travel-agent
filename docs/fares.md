@@ -26,8 +26,8 @@ Their legs are listed in `unpriced_legs`, never guessed.
 
 ## Distances
 
-`data/edge_km_official.json` holds official 営業キロ for 1,099 of the
-network's 1,248 edges, taken by `tools/build_official_km.py` from the
+`data/edge_km_official.json` holds official 営業キロ for 1,101 of the
+network's 1,250 edges, taken by `tools/build_official_km.py` from the
 cumulative-distance columns of the station tables in Japanese Wikipedia line
 articles (transcriptions of operator figures). The other edges use MLIT N02
 track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways
@@ -80,6 +80,7 @@ blind score are scored with `score --current` and reported as post-hoc
 | 2026-12-15 | After the blind score: shortest-distance charging for JR East (大都市近郊区間) and Toei; Tokyo Metro transfers through a walk (赤坂見附–永田町, the guide's out-of-gate list) are one fare. Blind set post-hoc 19/19 (dev number). | 69/70 (JR-only 21/22) |
 | 2026-12-15 | Router: the fare counts when choosing the route (an extra fare-aware search); JR services split (横須賀線, 中央・総武線各駅停車). 中野→西船橋 now takes the cheaper 東西線 through train, which the reference does not. | 68/70 (JR-only 20/22) |
 | 2026-12-15 | JR lines split by the train that runs (京浜東北線, 埼京線, 湘南新宿ライン, 宇都宮線); a second fare-aware search. 渋谷→横浜 now takes the 湘南新宿ライン as the reference does. | 69/70 (JR-only 21/22) |
+| 2026-12-15 | Router: candidates on other operators (a search with each operator's fitted boarding charge and rate per km, and one avoiding each operator of the best route), so the fare can decide. 渋谷→横浜 takes the 東横線 (¥309, the reference JR ¥440), 秋葉原→北千住 the 日比谷線 (¥209, the reference TX ¥320). On 300 random pairs a much wider search found a better route for 6; with the time searches alone, for 33 (`eval/route_candidates.md`). | 67/70 (JR-only 20/22) |
 
 Earlier corrections, kept here because the README used to carry them:
 

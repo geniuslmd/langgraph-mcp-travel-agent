@@ -34,15 +34,17 @@ SEARCH_TRANSFER_COST = (10.0, 4.0, 20.0)  # one search per value -> candidates
 TRANSFER_DISCOMFORT_MIN = SEARCH_TRANSFER_COST[0]
 WALK_WEIGHT = 1.5
 # Fares count in the ranking of candidate routes: yen per minute of travel
-# time (a value-of-time of 2,400 yen/hour). Fares are not additive per hop,
-# so the search approximates them: two more searches charge every change to
-# another operator (a new fare, roughly the base fare) at FARE_UNIT_JPY and
-# at twice that (the extra operator may cost more than its base fare). They
-# find the cheaper route (品川 + 京急 to 羽田 rather than りんかい線 + モノレール)
-# for the exact fare comparison in generalised_cost.
+# time (a value-of-time of 2,400 yen/hour). Ranking needs candidates to rank:
+# searches on time alone all returned the same route where a cheaper one was
+# 0.2 min behind (渋谷→横浜, JR ¥440 and 東横線 ¥309). So
+# - one more search adds each operator's fare as a boarding charge plus a
+#   rate per km (fares.fare_rate, a line fitted through its table);
+# - for each operator on the best route so far, one search makes riding it
+#   AVOID_FACTOR times as long, which finds the best route on other lines
+#   (at the highest transfer cost: the alternative worth having is simple).
+# The exact fares of the routes found then decide, in generalised_cost.
 YEN_PER_MINUTE = 40.0
-FARE_UNIT_JPY = 180  # a typical base IC fare (JR 146-157, Metro 180, Toei 180, private 140-160)
-FARE_SEARCH_UNITS = (1, 2)
+AVOID_FACTOR = 1.5
 # Express trains: the hop minutes are all-stop estimates, but on JR and
 # private railways most riders of a long ride are on a rapid/express that
 # skips about half the stops, each skip saving ~1 min of braking, dwell and
@@ -65,6 +67,11 @@ NO_EXPRESS_LINES = frozenset({
 # Continuing on the same line (or a through service) at an angle sharper
 # than this is a reversal at a branch junction: a change of train.
 REVERSAL_COS = -0.5
+# 常磐線 trains run past 東京 to 品川 on the 東海道線's tracks, in the same
+# minutes. A rider within that stretch is told the 東海道線, the more frequent
+# one: a tie-break far below the resolution of the times.
+TIE_BREAK_MIN = 0.01
+SHARED_TRACK = frozenset({("JR常磐線", frozenset(("東京", "新橋"))), ("JR常磐線", frozenset(("新橋", "品川")))})
 WALK_LINK_LINE = "徒歩連絡"
 ROUTE_CACHE_SIZE = 20_000
 REACH_CACHE_SIZE = 64  # one-to-all tables (~1,000 floats each)
@@ -171,7 +178,7 @@ class RailRouter:
         # the operator lists its official walking transfers (Tokyo Metro):
         # leaving its train to walk to a station only it serves is allowed
         # only along a listed pair (霞ヶ関 -> 桜田門 is not one: two fares).
-        from travel_agent.fares import through_walks
+        from travel_agent.fares import fare_rate, through_walks
 
         station_ops: dict[str, set[str]] = {}
         for spec in network.values():
@@ -193,6 +200,10 @@ class RailRouter:
         # ride through that station (宇都宮線 trains via 尾久, see
         # tools/build_official_km.py).
         self._pass_through = _load("edge_km_official.json")["_meta"].get("pass_through_km", {})
+        self._rates = {}  # line -> (minutes' worth of fare to board, and per km)
+        for name, op in self._line_operator.items():
+            board, per_km = fare_rate(op, name)
+            self._rates[name] = (board / YEN_PER_MINUTE, per_km / YEN_PER_MINUTE)
         self._coords = _load("station_coords.json")
         # (station, line) where the line branches: the only places a
         # same-line reversal is possible (a curving line such as Yurikamome's
@@ -306,17 +317,21 @@ class RailRouter:
                     "note": "Same station — no travel needed."}
         candidates = []
         seen = set()
-        searches = [(tc, 0.0) for tc in SEARCH_TRANSFER_COST]
-        searches += [(SEARCH_TRANSFER_COST[0], n * FARE_UNIT_JPY / YEN_PER_MINUTE) for n in FARE_SEARCH_UNITS]
-        for transfer_cost, fare_unit_cost in searches:
-            edges = self._search(from_station, to_station, transfer_cost, fare_unit_cost)
-            if edges is None:
-                continue
-            key = tuple((e[0], e[1], e[2]) for e in edges)
-            if key in seen:
-                continue
-            seen.add(key)
-            candidates.append(self._result(from_station, to_station, edges))
+
+        def try_search(transfer_cost: float, with_fare: bool = False, avoid: str = "") -> None:
+            edges = self._search(from_station, to_station, transfer_cost, with_fare, avoid)
+            key = tuple((e[0], e[1], e[2]) for e in edges or ())
+            if edges is not None and key not in seen:
+                seen.add(key)
+                candidates.append(self._result(from_station, to_station, edges))
+
+        for transfer_cost in SEARCH_TRANSFER_COST:
+            try_search(transfer_cost)
+        try_search(SEARCH_TRANSFER_COST[0], with_fare=True)
+        if candidates:
+            best = min(candidates, key=generalised_cost)
+            for op in dict.fromkeys(leg["operator"] for leg in best["legs"] if leg["operator"] != "徒歩"):
+                try_search(max(SEARCH_TRANSFER_COST), avoid=op)
         c = self._coords
         if from_station in c and to_station in c:
             # Nearby stations (新宿 -> 西武新宿): walking may beat any train.
@@ -339,11 +354,12 @@ class RailRouter:
         return na > 0 and nb > 0 and (ax * bx + ay * by) / (na * nb) < REVERSAL_COS
 
     def _dijkstra(self, from_station: str, to_station: str | None, transfer_cost: float,
-                  ride: dict | None = None, fare_unit_cost: float = 0.0):
+                  ride: dict | None = None, with_fare: bool = False, avoid: str = ""):
         """Core search (see _search). With ``to_station`` None it runs to
         exhaustion; ``ride`` then collects, per state, the reported minutes
         (ride minutes + TRANSFER_PENALTY_MIN per change of train)."""
         operator = self._line_operator
+        rates = self._rates if with_fare else {}
         graph = self._graph
         start = (from_station, "", "")
         dist: dict[tuple[str, str, str], float] = {start: 0}
@@ -386,21 +402,28 @@ class RailRouter:
                             and (line, frozenset((station, nxt))) not in self._timetable):
                         mins_eff = max(mins - EXPRESS_SAVING_MIN, 0.5)
                     cost = mins_eff
+                    if (line, frozenset((station, nxt))) in SHARED_TRACK:
+                        cost += TIE_BREAK_MIN
+                    if avoid and operator.get(line) == avoid:
+                        cost += mins_eff * (AVOID_FACTOR - 1)
                     # Boarding after a walking link is a transfer. In the
-                    # fare-aware search, boarding after a walk from the
+                    # searches for other routes, boarding after a walk from the
                     # origin costs only the reported allowance: it finds
                     # "walk to a nearer station on one line" routes, which
                     # then compete on time and fare in generalised_cost.
-                    first_walk = (fare_unit_cost > 0 and line_in == WALK_LINK_LINE
+                    first_walk = ((with_fare or avoid) and line_in == WALK_LINK_LINE
                                   and came_from == from_station)
                     if new_train and line_in:
                         cost += TRANSFER_PENALTY_MIN if first_walk else transfer_cost
-                    # A new fare: another operator's line, through trains
-                    # included (they are priced separately); after a walk
-                    # the operator ridden before is unknown, so assume one.
-                    if fare_unit_cost and line_in and not first_walk and (
-                            line_in == WALK_LINK_LINE or operator.get(line) != operator.get(line_in)):
-                        cost += fare_unit_cost
+                    # A new fare: the first line, or another operator's
+                    # (through trains included; they are priced separately).
+                    # After a walk the operator ridden before is unknown, so
+                    # assume another one.
+                    if with_fare:
+                        board, per_km = rates[line]
+                        cost += per_km * km
+                        if not line_in or line_in == WALK_LINK_LINE or operator.get(line) != operator.get(line_in):
+                            cost += board
                 ns = (nxt, line, station)
                 if d + cost < dist.get(ns, float("inf")):
                     dist[ns] = d + cost
@@ -435,7 +458,8 @@ class RailRouter:
                 self._reach_cache.popitem(last=False)
         return out
 
-    def _search(self, from_station: str, to_station: str, transfer_cost: float, fare_unit_cost: float = 0.0):
+    def _search(self, from_station: str, to_station: str, transfer_cost: float,
+                with_fare: bool = False, avoid: str = ""):
         """Dijkstra with a generalised cost over (station, line arrived on,
         previous station):
 
@@ -446,12 +470,13 @@ class RailRouter:
           reverses direction at a branch junction (曳舟, 北千住 ...);
         - walking minutes weighted by WALK_WEIGHT, and never two walking
           links in a row (a walk is capped at one link, <= 1 km);
-        - with ``fare_unit_cost``, that much more per change to another
-          operator's line (approximately one more fare).
+        - ``with_fare``: the approximate fare too, in minutes (see
+          YEN_PER_MINUTE); ``avoid``: riding that operator costs
+          AVOID_FACTOR times its minutes.
         Returns the edges as (from, to, line, minutes, km, official, new_train).
         """
         dist, prev, goal = self._dijkstra(from_station, to_station, transfer_cost,
-                                          fare_unit_cost=fare_unit_cost)
+                                          with_fare=with_fare, avoid=avoid)
         if goal is None:
             return None
         edges = []

@@ -35,5 +35,22 @@
   "ryogoku-museum",
   "shibamata-temple",
   "takahata-temple"
+ ],
+ "dev_added": [
+  "shinjuku-garden-nature",
+  "shinjukugyoemmae-park-garden",
+  "chofu-temple-nature",
+  "shibuya-shrine",
+  "shinagawa-temple",
+  "tokyo-museum",
+  "akihabara-shrine",
+  "ikebukuro-garden",
+  "shimbashi-garden",
+  "tachikawa-park",
+  "iidabashi-shrine",
+  "ueno-temple",
+  "kamata-temple",
+  "kitasenju-temple",
+  "shimokitazawa-temple"
  ]
 }

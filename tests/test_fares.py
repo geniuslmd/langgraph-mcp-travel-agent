@@ -132,9 +132,14 @@ def test_small_operator_anchors():
     r = get_router()
     for a, b, expected in [("新橋", "台場", 325), ("新木場", "大崎", 398),
                            ("浜松町", "羽田空港第2ターミナル", 519),
-                           ("浜松町", "流通センター", 388), ("秋葉原", "北千住", 320)]:
+                           ("浜松町", "流通センター", 388)]:
         out = r.route(a, b)
         assert out["fare"]["fare_ic_jpy"] == expected, (a, b, out["fare"], out["distance_km"])
+
+
+def test_tsukuba_express_anchor():
+    # 秋葉原–北千住 7.5 km; the router itself prefers the ¥209 日比谷線.
+    assert band_fare("首都圏新都市鉄道", 7.5, official_km=7.5) == 320
 
 
 def test_yokohama_subway_anchor():

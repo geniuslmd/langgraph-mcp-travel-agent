@@ -6,7 +6,8 @@ weekday 10:00 departure (eval/reference/journeys.json, searched
 羽田→浅草 is one train over 京急空港線, 京急本線 and 都営浅草線 (through
 service, no transfer); 湘南新宿ライン 新宿→横浜 runs on to the 横須賀線
 (品鶴線) track at 大崎 (no transfer). The entries marked "stops" were not looked
-up there: they follow from each line's stops and through services.
+up there: they follow from each line's stops and through services. Those marked
+"cheaper" differ from the fastest result on purpose: the fare counts too.
 """
 
 import pytest
@@ -24,7 +25,7 @@ JOURNEYS = [
     ("新宿", "東京", ["JR中央線"], 0),
     ("東京", "横浜", ["JR東海道線"], 0),
     ("新宿", "横浜", ["JR湘南新宿ライン", "JR横須賀線"], 0),
-    ("渋谷", "横浜", ["JR湘南新宿ライン", "JR横須賀線"], 0),
+    ("渋谷", "横浜", ["東急電鉄東横線"], 0),  # cheaper: ¥309, not the fastest's ¥440, for 0.2 min more
     ("武蔵浦和", "新宿", ["JR埼京線"], 0),  # stops
     ("浦和", "大崎", ["JR湘南新宿ライン"], 0),  # stops; rode a 北赤羽–川口 edge no train runs on
     ("川越", "武蔵浦和", ["JR川越線", "JR埼京線"], 0),  # stops: 埼京線 trains run through to 川越
@@ -43,7 +44,9 @@ JOURNEYS = [
     ("池袋", "所沢", ["西武鉄道池袋線"], 0),
     ("池袋", "川越", ["東武鉄道東上本線"], 0),
     ("大崎", "新木場", ["りんかい線"], 0),
-    ("秋葉原", "北千住", ["つくばエクスプレス常磐新線"], 0),
+    ("秋葉原", "北千住", ["東京メトロ日比谷線"], 0),  # cheaper: ¥209, not the fastest's ¥320
+    ("柏", "品川", ["JR常磐線"], 0),  # stops: 上野東京ライン
+    ("上野", "品川", ["JR宇都宮・高崎線", "JR東海道線"], 0),  # stops; the same tracks, the more frequent trains
     ("新宿", "西武新宿", [WALK_LINK_LINE], 0),  # ~600 m: walk, don't ride
 ]
 
@@ -127,6 +130,47 @@ def test_fares_count_when_choosing_the_route(a, b, avoid, want):
     out = get_router().route(a, b)
     lines = [leg["line"] for leg in out["legs"]]
     assert avoid not in lines and want in lines, (lines, out["fare"]["fare_ic_jpy"])
+
+
+# One-seat rides across JR line names, from each service's stops (not from
+# the router): a change of line data must not lose one. 柏→品川 was lost when
+# JR東北線 was split by service.
+@pytest.mark.parametrize("a,b", [
+    ("柏", "品川"), ("品川", "柏"), ("新橋", "松戸"), ("宮原", "新宿"), ("土呂", "横浜"), ("武蔵小杉", "大宮"),
+    ("羽沢横浜国大", "新宿"), ("町田", "桜木町"), ("青梅", "東京"), ("川越", "武蔵浦和"), ("渋谷", "国際展示場"),
+    ("大井町", "桜木町"), ("武蔵五日市", "昭島"),
+])
+def test_jr_through_trains_are_one_seat(a, b):
+    out = get_router().route(a, b)
+    assert out["transfers"] == 0, [(leg["line"], leg["to"]) for leg in out["legs"]]
+
+
+def test_joban_trains_do_not_run_past_shinagawa():
+    out = get_router().route("柏", "川崎")
+    assert out["transfers"] >= 1
+
+
+def test_candidates_include_routes_on_other_operators():
+    # Regression: the searches on time alone agreed on JR for 渋谷→横浜, so
+    # the fare never got to decide. A search that avoids the best route's
+    # operators, and one with the fare in its cost, must find the others.
+    r = get_router()
+    on_time = r._search("渋谷", "横浜", 10.0)
+    assert {r._line_operator[e[2]] for e in on_time} == {"東日本旅客鉄道"}
+    for kw in ({"with_fare": True}, {"avoid": "東日本旅客鉄道"}):
+        assert {r._line_operator[e[2]] for e in r._search("渋谷", "横浜", 10.0, **kw)} == {"東急電鉄"}
+
+
+def test_fare_rates_approximate_the_tables():
+    from travel_agent.fares import band_fare, fare_rate
+
+    for op, line in (("東日本旅客鉄道", "JR中央線"),
+                     ("東京地下鉄", "東京メトロ銀座線"), ("東急電鉄", "東急電鉄東横線")):
+        board, per_km = fare_rate(op, line)
+        for km in (5, 15, 25, 35):
+            assert abs(board + per_km * km - band_fare(op, km, line, km)) <= 80, (op, km)
+    assert fare_rate("東急電鉄", "東急電鉄世田谷線") == (160.0, 0.0)  # flat
+    assert fare_rate("北総鉄道", "北総鉄道北総線") == (0.0, 0.0)  # no table: nothing assumed
 
 
 def test_toei_hops_use_the_timetable():
