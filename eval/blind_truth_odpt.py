@@ -9,12 +9,18 @@ eval/blind/truth.json with its source and the date it was fetched. Pairs
 that already have a truth are left alone. One request per origin station,
 two seconds apart.
 
+With ``--dev`` it instead checks the regression (dev) set,
+eval/reference/journeys.json: each Toei-only journey gets an
+``official_check`` with the ODPT fare and whether it agrees.
+
 Usage:
     python eval/blind_truth_odpt.py                    # Toei (public)
     ODPT_API_KEY=... python eval/blind_truth_odpt.py   # + keyed operators
+    python eval/blind_truth_odpt.py --dev
 """
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import os
@@ -59,7 +65,30 @@ def station_ids(operator: str, public: bool) -> dict[str, list[str]]:
     return out
 
 
+def check_dev_set() -> int:
+    path = ROOT / "eval" / "reference" / "journeys.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    ids = station_ids("Toei", True)
+    today = dt.date.today().isoformat()
+    for j in data["journeys"]:
+        if not all(any(s.startswith(line) for line in TOEI_SUBWAY_LINES) for s in j["services"]):
+            continue
+        time.sleep(2)
+        rows = _get("odpt:RailwayFare", {"odpt:fromStation": ids[_norm(j["from"])][0]}, True)
+        fares = {r["odpt:toStation"]: r["odpt:icCardFare"] for r in rows}
+        fare = next(fares[x] for x in ids[_norm(j["to"])] if x in fares)
+        j["official_check"] = {"fare_ic_jpy": fare, "agrees": fare == j["ic_fare_jpy"],
+                               "source": f"ODPT odpt:RailwayFare (Toei, operator-provided), fetched {today}"}
+        print(j["from"], j["to"], j["ic_fare_jpy"], fare)
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+    return 0
+
+
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--dev", action="store_true", help="check the regression (dev) set instead")
+    if ap.parse_args().dev:
+        return check_dev_set()
     pairs = json.loads(PAIRS.read_text(encoding="utf-8"))["pairs"]
     truth = json.loads(TRUTH.read_text(encoding="utf-8")) if TRUTH.exists() else {"_meta": {}, "pairs": {}}
     today = dt.date.today().isoformat()

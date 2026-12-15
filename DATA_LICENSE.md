@@ -74,7 +74,15 @@ N02-22); the processing is this project's, not the Ministry's.
   station tables in Japanese Wikipedia line articles (the article used for
   each line is listed in `_meta.sources`). Only the numbers are taken; no
   article text is copied.
-- `eval/reference/journeys.json` — 70 reference journeys (IC fare, route,
-  minutes) looked up in Yahoo!乗換案内 on 2026-12-14, used only to measure
-  accuracy.
+- `eval/reference/journeys.json` — the regression (dev) set: for 70
+  station pairs, the IC fare, the services ridden and the transfers of the
+  first result of Yahoo!乗換案内, looked up on 2026-12-14. Only these facts
+  are kept (the travel times and distances it showed were removed). They
+  are not offered under this repository's MIT licence; Yahoo!乗換案内's
+  terms govern that service. Four Toei-only rows were re-verified against
+  operator data from ODPT (`official_check`); the rest are not yet
+  re-verified against official sources.
+- `eval/blind/truth.json` — official IC fares for the blind set, one source
+  and date per pair (so far Toei fares from ODPT, provided by 東京都交通局,
+  used under the ODPT terms of use). Only the fares are stored.
   Fares and distances are facts; the compilation is part of this project.

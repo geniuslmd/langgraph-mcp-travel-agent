@@ -44,12 +44,37 @@ track geometry, which runs short of 営業キロ (JR 0.86–0.92×, subways
 - JR East 特定区間 and Keikyu specific fares apply when the operator's part
   of the journey starts and ends at the listed pair.
 
+## Blind estimate
+
+`eval/blind_fares.py` drew 140 station pairs at random (seed 20261215), 10
+in each of 14 strata of operator mix and transfers, excluding the dev set
+and every pair named in a test, and froze the router's predictions at
+commit da7399d before any truth was collected. Truth is the operator's own
+IC fare between the first and last stations ridden on the frozen route,
+one source per pair in `eval/blind/truth.json`.
+
+So far only Toei publishes station-to-station fares that can be fetched
+without a key (ODPT). On those 19 pairs the frozen predictions score
+**18/19**. The miss, 牛込柳町 → 浜町 (272 vs 220), rides the 大江戸線 the
+long way round. Toei publishes one fare per station pair, whichever way
+is ridden, and it is the shortest route's (220); the model charged the
+distance actually ridden.
+
+The other 121 pairs still need truth. JR East's and Tokyo Metro's sites
+refuse automated clients, Tokyo Metro's ODPT data needs a developer key
+(`ODPT_API_KEY=... python eval/blind_truth_odpt.py` would fill the Metro
+pairs), and the private railways publish distance tables or interactive
+searches rather than station-pair data. Because the predictions are frozen,
+truth added later still scores them blind. Fare rules added after the
+blind score are scored with `score --current` and reported as post-hoc
+(dev) numbers.
+
 ## History
 
-| Date | Change | Held-out IC fare exact |
+| Date | Change | Dev-set IC fare exact |
 |---|---|---|
 | 2026-12-09 | First version: distance bands on geometry kilometres × calibration factor. | — |
-| 2026-12-14 | Held-out set built: 70 journeys from Yahoo!乗換案内 (`eval/reference/journeys.json`). | 50/70 |
+| 2026-12-14 | Reference set built: 70 journeys from Yahoo!乗換案内 (`eval/reference/journeys.json`). Called held-out at first; every later change was scored on it, so it is a dev set. | 50/70 |
 | 2026-12-14 | Official 営業キロ per edge instead of re-calibrated kilometres; removed a double calibration (東京→三鷹 now 440, not 528). | 64/70 (JR-only 18/22) |
 | 2026-12-15 | JR East 特定区間 pair fares; Tokyo Metro shortest-distance rule. | 68/70 (JR-only 21/22) |
 

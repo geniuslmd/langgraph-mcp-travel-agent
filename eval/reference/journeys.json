@@ -1,9 +1,9 @@
 {
  "_meta": {
-  "what": "Reference journeys for fare accuracy and route plausibility. Each row is the first (fastest) result of a public journey planner for a weekday 10:00 departure, with the IC-card fare it reports.",
+  "what": "Regression (dev) set for fares and routes: 70 origin-destination pairs with the IC fare and the services of the first (fastest) result of a journey planner, weekday 10:00 departure.",
+  "status": "Dev set, not held out: fare-model changes on 2026-12-14 and 2026-12-15 were scored against it, and some pairs also appear in tests. The blind estimate is eval/blind/ (eval/blind_fares.py).",
   "source": "Yahoo!乗換案内 (transit.yahoo.co.jp/search/result, ticket=ic, expkind=1), searched 2026-12-14 for 2026-12-15 10:00. Fares there follow the operators' current tables (JR East post-2026-03-14).",
-  "cross_check": "For every single-operator row with official 営業キロ in data/edge_km_official.json, eval/fare_accuracy.py also checks the reference fare against the operator band in data/fare_tables.json, so the planner and the official tables confirm each other.",
-  "held_out": "Not used to fit anything: no calibration factor, fare band, pair fare or distance in the repository was derived from these rows (distances come from data/edge_km_official.json, fares from data/fare_tables.json).",
+  "licence": "Only facts are stored: the fare, the services ridden and the number of transfers per pair. They were read from Yahoo!乗換案内, whose terms govern that service; they are not offered under this repository's MIT licence. Rows with official_check were re-verified against operator data.",
   "count": 70
  },
  "journeys": [
@@ -11,8 +11,6 @@
    "from": "渋谷",
    "to": "浅草",
    "ic_fare_jpy": 252,
-   "km": 14.3,
-   "minutes": 34,
    "transfers": 0,
    "services": [
     "東京メトロ銀座線"
@@ -22,8 +20,6 @@
    "from": "羽田空港第1・第2ターミナル",
    "to": "浅草",
    "ic_fare_jpy": 635,
-   "km": 25.6,
-   "minutes": 46,
    "transfers": 0,
    "services": [
     "京急空港線特急"
@@ -33,8 +29,6 @@
    "from": "泉岳寺",
    "to": "横浜",
    "ic_fare_jpy": 347,
-   "km": 23.4,
-   "minutes": 21,
    "transfers": 0,
    "services": [
     "京急本線快特"
@@ -44,8 +38,6 @@
    "from": "新宿",
    "to": "東京",
    "ic_fare_jpy": 253,
-   "km": 10.3,
-   "minutes": 14,
    "transfers": 0,
    "services": [
     "ＪＲ中央線中央特快"
@@ -55,8 +47,6 @@
    "from": "池袋",
    "to": "東京",
    "ic_fare_jpy": 209,
-   "km": 8.7,
-   "minutes": 17,
    "transfers": 0,
    "services": [
     "東京メトロ丸ノ内線"
@@ -66,8 +56,6 @@
    "from": "東京",
    "to": "三鷹",
    "ic_fare_jpy": 440,
-   "km": 24.1,
-   "minutes": 33,
    "transfers": 0,
    "services": [
     "ＪＲ中央線快速"
@@ -77,8 +65,6 @@
    "from": "東京",
    "to": "中野",
    "ic_fare_jpy": 253,
-   "km": 14.7,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "ＪＲ中央線快速"
@@ -88,8 +74,6 @@
    "from": "東京",
    "to": "大宮",
    "ic_fare_jpy": 616,
-   "km": 30.3,
-   "minutes": 31,
    "transfers": 0,
    "services": [
     "ＪＲ上野東京ライン"
@@ -99,8 +83,6 @@
    "from": "大宮",
    "to": "横浜",
    "ic_fare_jpy": 1034,
-   "km": 59.1,
-   "minutes": 60,
    "transfers": 0,
    "services": [
     "ＪＲ高崎線(上野東京ライン)"
@@ -110,8 +92,6 @@
    "from": "東京",
    "to": "横浜",
    "ic_fare_jpy": 528,
-   "km": 28.8,
-   "minutes": 30,
    "transfers": 0,
    "services": [
     "ＪＲ東海道本線"
@@ -121,8 +101,6 @@
    "from": "新宿",
    "to": "立川",
    "ic_fare_jpy": 528,
-   "km": 27.2,
-   "minutes": 38,
    "transfers": 0,
    "services": [
     "ＪＲ中央線快速"
@@ -132,8 +110,6 @@
    "from": "上野",
    "to": "赤羽",
    "ic_fare_jpy": 209,
-   "km": 9.6,
-   "minutes": 10,
    "transfers": 0,
    "services": [
     "ＪＲ宇都宮線"
@@ -143,8 +119,6 @@
    "from": "東京",
    "to": "品川",
    "ic_fare_jpy": 209,
-   "km": 6.8,
-   "minutes": 8,
    "transfers": 0,
    "services": [
     "ＪＲ横須賀線"
@@ -154,8 +128,6 @@
    "from": "新宿",
    "to": "八王子",
    "ic_fare_jpy": 616,
-   "km": 37.1,
-   "minutes": 50,
    "transfers": 0,
    "services": [
     "ＪＲ中央線快速"
@@ -165,8 +137,6 @@
    "from": "東京",
    "to": "舞浜",
    "ic_fare_jpy": 253,
-   "km": 12.7,
-   "minutes": 13,
    "transfers": 0,
    "services": [
     "ＪＲ京葉線快速"
@@ -176,8 +146,6 @@
    "from": "池袋",
    "to": "大宮",
    "ic_fare_jpy": 440,
-   "km": 22.6,
-   "minutes": 27,
    "transfers": 0,
    "services": [
     "ＪＲ湘南新宿ライン"
@@ -187,8 +155,6 @@
    "from": "新宿",
    "to": "横浜",
    "ic_fare_jpy": 616,
-   "km": 35.5,
-   "minutes": 32,
    "transfers": 0,
    "services": [
     "ＪＲ湘南新宿ライン快速"
@@ -198,8 +164,6 @@
    "from": "東京",
    "to": "西船橋",
    "ic_fare_jpy": 341,
-   "km": 24.1,
-   "minutes": 28,
    "transfers": 0,
    "services": [
     "ＪＲ武蔵野線"
@@ -209,8 +173,6 @@
    "from": "上野",
    "to": "北千住",
    "ic_fare_jpy": 178,
-   "km": 5.3,
-   "minutes": 9,
    "transfers": 0,
    "services": [
     "東京メトロ日比谷線"
@@ -220,8 +182,6 @@
    "from": "銀座",
    "to": "上野",
    "ic_fare_jpy": 178,
-   "km": 4.9,
-   "minutes": 11,
    "transfers": 0,
    "services": [
     "東京メトロ銀座線"
@@ -231,8 +191,6 @@
    "from": "新宿",
    "to": "銀座",
    "ic_fare_jpy": 209,
-   "km": 6.8,
-   "minutes": 20,
    "transfers": 0,
    "services": [
     "徒歩",
@@ -243,8 +201,6 @@
    "from": "表参道",
    "to": "大手町",
    "ic_fare_jpy": 178,
-   "km": 6.6,
-   "minutes": 13,
    "transfers": 0,
    "services": [
     "東京メトロ千代田線"
@@ -254,8 +210,6 @@
    "from": "中目黒",
    "to": "上野",
    "ic_fare_jpy": 252,
-   "km": 15.0,
-   "minutes": 36,
    "transfers": 0,
    "services": [
     "東京メトロ日比谷線"
@@ -265,8 +219,6 @@
    "from": "池袋",
    "to": "新木場",
    "ic_fare_jpy": 252,
-   "km": 16.8,
-   "minutes": 32,
    "transfers": 0,
    "services": [
     "東京メトロ有楽町線"
@@ -276,8 +228,6 @@
    "from": "渋谷",
    "to": "池袋",
    "ic_fare_jpy": 209,
-   "km": 8.2,
-   "minutes": 10,
    "transfers": 0,
    "services": [
     "ＪＲ埼京線"
@@ -287,8 +237,6 @@
    "from": "代々木上原",
    "to": "北千住",
    "ic_fare_jpy": 252,
-   "km": 19.6,
-   "minutes": 35,
    "transfers": 0,
    "services": [
     "東京メトロ千代田線"
@@ -298,8 +246,6 @@
    "from": "中野",
    "to": "日本橋",
    "ic_fare_jpy": 252,
-   "km": 11.5,
-   "minutes": 23,
    "transfers": 0,
    "services": [
     "東京メトロ東西線"
@@ -309,41 +255,48 @@
    "from": "新宿",
    "to": "六本木",
    "ic_fare_jpy": 220,
-   "km": 4.6,
-   "minutes": 9,
    "transfers": 0,
    "services": [
     "都営大江戸線"
-   ]
+   ],
+   "official_check": {
+    "fare_ic_jpy": 220,
+    "agrees": true,
+    "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+   }
   },
   {
    "from": "押上",
    "to": "五反田",
    "ic_fare_jpy": 272,
-   "km": 13.5,
-   "minutes": 31,
    "transfers": 0,
    "services": [
     "都営浅草線"
-   ]
+   ],
+   "official_check": {
+    "fare_ic_jpy": 272,
+    "agrees": true,
+    "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+   }
   },
   {
    "from": "大門",
    "to": "光が丘",
    "ic_fare_jpy": 325,
-   "km": 20.7,
-   "minutes": 41,
    "transfers": 0,
    "services": [
     "都営大江戸線"
-   ]
+   ],
+   "official_check": {
+    "fare_ic_jpy": 325,
+    "agrees": true,
+    "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+   }
   },
   {
    "from": "新宿",
    "to": "調布",
    "ic_fare_jpy": 273,
-   "km": 15.5,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "京王線特急"
@@ -353,8 +306,6 @@
    "from": "渋谷",
    "to": "吉祥寺",
    "ic_fare_jpy": 230,
-   "km": 12.7,
-   "minutes": 22,
    "transfers": 0,
    "services": [
     "京王井の頭線急行"
@@ -364,8 +315,6 @@
    "from": "新宿",
    "to": "京王八王子",
    "ic_fare_jpy": 409,
-   "km": 37.9,
-   "minutes": 44,
    "transfers": 0,
    "services": [
     "京王線特急"
@@ -375,8 +324,6 @@
    "from": "新宿",
    "to": "町田",
    "ic_fare_jpy": 387,
-   "km": 30.8,
-   "minutes": 31,
    "transfers": 0,
    "services": [
     "小田急小田原線快速急行"
@@ -386,8 +333,6 @@
    "from": "新宿",
    "to": "新百合ヶ丘",
    "ic_fare_jpy": 324,
-   "km": 21.5,
-   "minutes": 23,
    "transfers": 0,
    "services": [
     "小田急小田原線快速急行"
@@ -397,8 +342,6 @@
    "from": "渋谷",
    "to": "横浜",
    "ic_fare_jpy": 440,
-   "km": 32.1,
-   "minutes": 26,
    "transfers": 0,
    "services": [
     "ＪＲ湘南新宿ライン快速"
@@ -408,8 +351,6 @@
    "from": "渋谷",
    "to": "二子玉川",
    "ic_fare_jpy": 227,
-   "km": 9.4,
-   "minutes": 12,
    "transfers": 0,
    "services": [
     "東急田園都市線急行"
@@ -419,8 +360,6 @@
    "from": "渋谷",
    "to": "中央林間",
    "ic_fare_jpy": 381,
-   "km": 31.5,
-   "minutes": 43,
    "transfers": 0,
    "services": [
     "東急田園都市線急行"
@@ -430,8 +369,6 @@
    "from": "目黒",
    "to": "日吉",
    "ic_fare_jpy": 250,
-   "km": 11.9,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "東急目黒線急行"
@@ -441,8 +378,6 @@
    "from": "西武新宿",
    "to": "拝島",
    "ic_fare_jpy": 521,
-   "km": 36.9,
-   "minutes": 48,
    "transfers": 0,
    "services": [
     "西武新宿線急行"
@@ -452,8 +387,6 @@
    "from": "池袋",
    "to": "川越",
    "ic_fare_jpy": 481,
-   "km": 30.5,
-   "minutes": 25,
    "transfers": 0,
    "services": [
     "東武東上線川越特急"
@@ -463,8 +396,6 @@
    "from": "北千住",
    "to": "西新井",
    "ic_fare_jpy": 178,
-   "km": 4.2,
-   "minutes": 7,
    "transfers": 0,
    "services": [
     "東武スカイツリーライン"
@@ -474,8 +405,6 @@
    "from": "浅草",
    "to": "とうきょうスカイツリー",
    "ic_fare_jpy": 157,
-   "km": 1.1,
-   "minutes": 3,
    "transfers": 0,
    "services": [
     "東武スカイツリーライン"
@@ -485,8 +414,6 @@
    "from": "品川",
    "to": "京急蒲田",
    "ic_fare_jpy": 228,
-   "km": 8.0,
-   "minutes": 9,
    "transfers": 0,
    "services": [
     "京急本線特急"
@@ -496,8 +423,6 @@
    "from": "品川",
    "to": "羽田空港第1・第2ターミナル",
    "ic_fare_jpy": 327,
-   "km": 14.5,
-   "minutes": 23,
    "transfers": 0,
    "services": [
     "京急本線急行"
@@ -507,8 +432,6 @@
    "from": "品川",
    "to": "横浜",
    "ic_fare_jpy": 341,
-   "km": 22.0,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "ＪＲ東海道本線"
@@ -518,8 +441,6 @@
    "from": "日暮里",
    "to": "京成高砂",
    "ic_fare_jpy": 272,
-   "km": 10.6,
-   "minutes": 20,
    "transfers": 0,
    "services": [
     "京成本線"
@@ -529,8 +450,6 @@
    "from": "京成上野",
    "to": "青砥",
    "ic_fare_jpy": 272,
-   "km": 11.5,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "京成本線"
@@ -540,8 +459,6 @@
    "from": "新橋",
    "to": "台場",
    "ic_fare_jpy": 325,
-   "km": 7.8,
-   "minutes": 15,
    "transfers": 0,
    "services": [
     "ゆりかもめ"
@@ -551,8 +468,6 @@
    "from": "大崎",
    "to": "新木場",
    "ic_fare_jpy": 398,
-   "km": 12.2,
-   "minutes": 19,
    "transfers": 0,
    "services": [
     "東京臨海高速鉄道りんかい線"
@@ -562,8 +477,6 @@
    "from": "浜松町",
    "to": "羽田空港第2ターミナル",
    "ic_fare_jpy": 519,
-   "km": 17.8,
-   "minutes": 18,
    "transfers": 0,
    "services": [
     "東京モノレール空港快速"
@@ -573,8 +486,6 @@
    "from": "秋葉原",
    "to": "北千住",
    "ic_fare_jpy": 320,
-   "km": 7.5,
-   "minutes": 10,
    "transfers": 0,
    "services": [
     "つくばエクスプレス快速"
@@ -584,8 +495,6 @@
    "from": "新横浜",
    "to": "センター北",
    "ic_fare_jpy": 272,
-   "km": 7.8,
-   "minutes": 11,
    "transfers": 0,
    "services": [
     "横浜市営地下鉄ブルーライン"
@@ -595,8 +504,6 @@
    "from": "渋谷",
    "to": "押上",
    "ic_fare_jpy": 252,
-   "km": 16.7,
-   "minutes": 34,
    "transfers": 0,
    "services": [
     "東京メトロ半蔵門線"
@@ -606,19 +513,20 @@
    "from": "六本木",
    "to": "新宿",
    "ic_fare_jpy": 220,
-   "km": 4.6,
-   "minutes": 9,
    "transfers": 0,
    "services": [
     "都営大江戸線"
-   ]
+   ],
+   "official_check": {
+    "fare_ic_jpy": 220,
+    "agrees": true,
+    "source": "ODPT odpt:RailwayFare (Toei, operator-provided), fetched 2026-12-15"
+   }
   },
   {
    "from": "上野",
    "to": "押上",
    "ic_fare_jpy": 286,
-   "km": 3.7,
-   "minutes": 17,
    "transfers": 1,
    "services": [
     "東京メトロ銀座線",
@@ -629,8 +537,6 @@
    "from": "三田",
    "to": "永田町",
    "ic_fare_jpy": 286,
-   "km": 6.0,
-   "minutes": 15,
    "transfers": 1,
    "services": [
     "都営三田線",
@@ -641,8 +547,6 @@
    "from": "松戸",
    "to": "常盤平",
    "ic_fare_jpy": 188,
-   "km": 5.6,
-   "minutes": 9,
    "transfers": 0,
    "services": [
     "京成松戸線"
@@ -652,8 +556,6 @@
    "from": "新宿",
    "to": "吉祥寺",
    "ic_fare_jpy": 253,
-   "km": 12.2,
-   "minutes": 15,
    "transfers": 0,
    "services": [
     "ＪＲ中央線快速"
@@ -663,8 +565,6 @@
    "from": "東京",
    "to": "立川",
    "ic_fare_jpy": 715,
-   "km": 37.5,
-   "minutes": 41,
    "transfers": 0,
    "services": [
     "ＪＲ中央線中央特快"
@@ -674,8 +574,6 @@
    "from": "立川",
    "to": "新宿",
    "ic_fare_jpy": 528,
-   "km": 27.2,
-   "minutes": 30,
    "transfers": 0,
    "services": [
     "ＪＲ中央・青梅線青梅特快"
@@ -685,8 +583,6 @@
    "from": "秋葉原",
    "to": "南流山",
    "ic_fare_jpy": 626,
-   "km": 22.1,
-   "minutes": 21,
    "transfers": 0,
    "services": [
     "つくばエクスプレス快速"
@@ -696,8 +592,6 @@
    "from": "横浜",
    "to": "海老名",
    "ic_fare_jpy": 324,
-   "km": 24.6,
-   "minutes": 26,
    "transfers": 0,
    "services": [
     "相鉄本線特急"
@@ -707,8 +601,6 @@
    "from": "新宿",
    "to": "下北沢",
    "ic_fare_jpy": 167,
-   "km": 4.9,
-   "minutes": 7,
    "transfers": 0,
    "services": [
     "小田急小田原線快速急行"
@@ -718,8 +610,6 @@
    "from": "目黒",
    "to": "王子",
    "ic_fare_jpy": 252,
-   "km": 17.4,
-   "minutes": 34,
    "transfers": 1,
    "services": [
     "都営三田線",
@@ -730,8 +620,6 @@
    "from": "新宿",
    "to": "本八幡",
    "ic_fare_jpy": 440,
-   "km": 24.6,
-   "minutes": 36,
    "transfers": 1,
    "services": [
     "ＪＲ中央線中央特快",
@@ -742,8 +630,6 @@
    "from": "新宿",
    "to": "高尾山口",
    "ic_fare_jpy": 430,
-   "km": 44.7,
-   "minutes": 54,
    "transfers": 1,
    "services": [
     "京王線特急",
@@ -754,8 +640,6 @@
    "from": "池袋",
    "to": "所沢",
    "ic_fare_jpy": 402,
-   "km": 24.8,
-   "minutes": 25,
    "transfers": 1,
    "services": [
     "西武池袋線準急",
@@ -766,8 +650,6 @@
    "from": "池袋",
    "to": "飯能",
    "ic_fare_jpy": 557,
-   "km": 43.7,
-   "minutes": 49,
    "transfers": 2,
    "services": [
     "西武池袋線準急",
@@ -779,8 +661,6 @@
    "from": "中野",
    "to": "西船橋",
    "ic_fare_jpy": 616,
-   "km": 32.2,
-   "minutes": 47,
    "transfers": 1,
    "services": [
     "ＪＲ中央線快速",
