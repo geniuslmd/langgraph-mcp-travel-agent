@@ -5,3 +5,4 @@ __pycache__/
 web/ui-build/node_modules/
 .cache-osm/
 .cache-wiki/
+*.egg-info/
