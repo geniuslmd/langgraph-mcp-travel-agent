@@ -155,3 +155,12 @@ def test_tool_count_is_quoted_from_the_servers():
     n = sum(len(re.findall(r"^@mcp\.tool\(\)", (ROOT / "src" / "travel_agent" / f).read_text(encoding="utf-8"),
                            re.M)) for f in ("local_server.py", "live_server.py"))
     assert f"2 つの MCP サーバーの {n} ツール" in README
+
+
+def test_golden_set_scores_are_quoted_from_the_reports():
+    for which, label in (("dev", "開発用"), ("heldout", "ホールドアウト")):
+        report = (ROOT / "eval" / f"plan_golden_{which}.md").read_text(encoding="utf-8")
+        score = re.search(r"\*\*(\d+/\d+) cases pass\*\*", report).group(1)
+        assert f"| {label} | **{score}**" in README
+    commit = re.search(r"at commit (\w+)\.", report).group(1)
+    assert f"`{commit}` で 1 回だけ採点" in README
