@@ -83,14 +83,15 @@ MAX_WAIT_MIN = 60
 # of being padded; the first stop is always the best one reachable. Values
 # steer the choice only; the times shown stay real.
 # Popularity (minutes): CURATED_VALUE for a tier-1 spot (checked hours and
-# price), or OSM_VALUE for an OSM one, plus WIKI_VALUE with a Wikipedia
-# article; plus up to FAME_VALUE by the number of language editions with an
-# article about the sight (tools/add_fame.py), log scale: 東京スカイツリー
-# 70, 新宿御苑 21, 深大寺 4, a neighbourhood park 0. Until 2026-12-15 every
-# tier-1 spot was worth the same 70 and a good OSM park 68, so a flagship
-# was one of many equals and the shortest trip decided (see
-# docs/ranking.md). Plus up to PARK_AREA_VALUE for a park, by log10
-# of its outline area (1 ha -> 0, 100 ha -> full).
+# price) or OSM_VALUE for an OSM one, plus up to
+#   FAME_VALUE  by the number of other Wikipedia editions with an article
+#               about the sight (東京スカイツリー 70, 新宿御苑 21, 深大寺 4),
+#   WIKI_VALUE  by the length of its Japanese article, which tells 調神社 from
+#               a neighbourhood shrine when neither is known abroad,
+#   PARK_AREA_VALUE  for a park, by its outline area (1 ha -> 0, 100 ha -> full),
+# all on log scales (both counts: tools/add_fame.py). Until 2026-12-15 every
+# tier-1 spot was worth the same 70 and a good OSM park 68, so a flagship was
+# one of many equals and the shortest trip decided (see docs/ranking.md).
 # The weights were chosen by a small grid search on the dev cases of
 # eval/plan_golden.json (python eval/plan_golden.py tune).
 CURATED_VALUE = 40.0
@@ -98,6 +99,7 @@ OSM_VALUE = 15.0
 WIKI_VALUE = 15.0
 FAME_VALUE = 45.0
 FAME_FULL_LANGS = 40
+WIKI_STUB_CHARS, WIKI_FULL_CHARS = 200, 10_000
 PARK_AREA_VALUE = 22.5
 # Relevance: the value is cut by TAG_POSITION_DISCOUNT for each place the
 # requested tag sits down the spot's tag list (サンシャイン水族館 is an
@@ -400,13 +402,17 @@ def fame(spot: dict) -> float:
     return min(math.log1p(langs) / math.log1p(FAME_FULL_LANGS), 1.0)
 
 
+def written_up(spot: dict) -> float:
+    """0-1: how much there is to say about the spot, by the length of its
+    Japanese Wikipedia article (log scale; a stub -> 0, WIKI_FULL_CHARS -> 1)."""
+    chars = max(spot.get("wiki_chars") or 0, WIKI_STUB_CHARS)
+    return min(math.log(chars / WIKI_STUB_CHARS) / math.log(WIKI_FULL_CHARS / WIKI_STUB_CHARS), 1.0)
+
+
 def popularity(spot: dict) -> float:
-    """How many minutes of travel a visit is worth (see OSM_VALUE)."""
-    if spot.get("tier", 1) == 1:
-        out = CURATED_VALUE
-    else:
-        out = OSM_VALUE + (WIKI_VALUE if quality(spot) == "wikipedia" else 0.0)
-    out += FAME_VALUE * fame(spot)
+    """How many minutes of travel a visit is worth (see CURATED_VALUE)."""
+    out = CURATED_VALUE if spot.get("tier", 1) == 1 else OSM_VALUE
+    out += FAME_VALUE * fame(spot) + WIKI_VALUE * written_up(spot)
     if spot.get("park_m2"):
         out += PARK_AREA_VALUE * min(max(math.log10(spot["park_m2"] / 10_000) / 2, 0.0), 1.0)
     return out

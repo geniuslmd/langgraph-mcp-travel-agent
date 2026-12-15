@@ -31,9 +31,8 @@ The web UI shows the OSM attribution on every page.
 
 ## Wikipedia — `desc_*` fields with `"desc_source": "Wikipedia"` (CC BY-SA 4.0)
 
-2,279 entries of `data/spots_extended.json` carry a description taken from
-the opening of a Wikipedia article (via the REST summary API,
-`tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
+2,479 entries of `data/spots_extended.json` carry a description taken from
+the opening of a Wikipedia article (the article page, `tools/enrich_wiki.py`). That text is © its Wikipedia authors and licensed
 under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/
 
 - Attribution is per entry: `desc_url` is the article URL (its history
@@ -46,6 +45,11 @@ under **CC BY-SA 4.0**: https://creativecommons.org/licenses/by-sa/4.0/
 
 The web UI links "Wikipedia (CC BY-SA 4.0)" to the article next to any
 such description it shows.
+
+`wiki_langs` and `wiki_chars` (both spot files, `tools/add_fame.py`) are
+counts taken from the article pages on 2026-12-15: the number of other
+language editions with an article, and the length of the prose. Seven tier-1
+positions are also the articles' coordinates (`data/tier1_wiki.json`).
 
 ## 国土数値情報（鉄道データ） — `data/rail_network_full.json`, `data/station_coords.json`
 

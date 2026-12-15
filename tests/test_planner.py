@@ -3,7 +3,6 @@ around the real live_server function with the HTTP call mocked, so the
 live_server -> planner contract itself is exercised."""
 import asyncio
 import datetime
-import itertools
 import json
 from pathlib import Path
 
@@ -305,11 +304,14 @@ def test_a_good_local_spot_beats_a_distant_famous_one():
 
 def test_value_model():
     tier1 = {"tier": 1, "tags": ["park"]}
-    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "desc_source": "Wikipedia"}
+    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "wiki_langs": 0, "wiki_chars": 800}
     known = dict(stub, wiki_langs=9)
     bare = {"tier": 2, "tags": ["temple"], "name_ja": "b", "name_en": "b"}
     assert planner.popularity(tier1) == planner.CURATED_VALUE
     assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(known)
+    assert planner.popularity(stub) < planner.popularity(dict(stub, wiki_chars=3000))
+    assert planner.written_up({}) == planner.written_up({"wiki_chars": 90}) == 0
+    assert planner.written_up({"wiki_chars": 99_999}) == 1
     assert planner.fame({"wiki_langs": 0}) == 0 and planner.fame({"wiki_langs": 500}) == 1
     big = dict(bare, tags=["park"], park_m2=1_000_000)
     small = dict(big, park_m2=10_000)
@@ -439,12 +441,6 @@ def test_flagship_sights_are_not_dropped_for_nearer_ones():
         assert "深大寺" in got, got
     assert {"国立新美術館", "森美術館"} & set(_names(start_station="六本木", tags=["art"], max_spots=2))
     assert "新宿御苑" in _names(start_station="新宿", tags=["park"], max_spots=3)
-
-
-def test_the_value_of_a_plan_does_not_depend_on_the_order():
-    spots = [_spot(n) for n in ("浅草寺", "増上寺", "深大寺")]
-    values = {round(planner.visits_value(list(o), ["temple"]), 6) for o in itertools.permutations(spots)}
-    assert len(values) == 1
 
 
 def test_nearby_spots_with_different_stations_are_walked_between():

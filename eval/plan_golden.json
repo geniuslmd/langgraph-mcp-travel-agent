@@ -1,6 +1,6 @@
 {
  "_meta": {
-  "about": "Plan-quality golden set. Expectations were written from knowledge of the area and the catalogue, before running the planner on any case. Every case is planned with start 09:30, date 2026-12-16 (Wednesday), no rain, 1 person, budget 5000 JPY. Cases with \"added\" came later (2026-12-15) and are dev cases only: round6-review are failures a reviewer reported, round6-own were written with them, before running the planner on them, so that more cases start away from the sight they expect.",
+  "about": "Plan-quality golden set. Expectations were written from knowledge of the area and the catalogue, before running the planner on any case. Every case is planned with start 09:30, date 2026-12-16 (Wednesday), no rain, 1 person, budget 5000 JPY. Cases with \"added\" came later (2026-12-15) and are dev cases only: round6-review are failures a reviewer reported, round6-own were written with them, before running the planner on them, so that more cases start away from the sight they expect; round6-local expect the best-known sight of a suburb or neighbourhood, famous in Japan but with few or no articles in other languages (urawa-shrine was written after seeing it fail, the others before any run).",
   "checks": {
    "any_of": "a list of groups; the plan must contain at least one spot from each group. An entry is a name_ja, or name_ja@station where the name is ambiguous.",
    "must_not_include": "spots (name_ja or name_ja@station) that must not appear.",
@@ -125,6 +125,30 @@
    "max_travel_share": 0.4, "added": "round6-own"},
   {"id": "shimokitazawa-temple", "start": "下北沢", "tags": ["temple"], "max_spots": 3,
    "any_of": [["豪徳寺"]], "min_stops": 2, "max_hop_min": 25,
-   "max_travel_share": 0.4, "added": "round6-own"}
+   "max_travel_share": 0.4, "added": "round6-own"},
+  {"id": "urawa-shrine", "start": "浦和", "tags": ["shrine"], "max_spots": 3,
+   "any_of": [["調神社"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "chofu-shrine", "start": "調布", "tags": ["shrine"], "max_spots": 3,
+   "any_of": [["布多天神社"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "motoyawata-shrine", "start": "本八幡", "tags": ["shrine"], "max_spots": 3,
+   "any_of": [["葛飾八幡宮"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "machida-park", "start": "町田", "tags": ["park"], "max_spots": 2,
+   "any_of": [["芹ヶ谷公園"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "nerima-park", "start": "練馬", "tags": ["park"], "max_spots": 3,
+   "any_of": [["光が丘公園", "石神井公園"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "ogikubo-shrine", "start": "荻窪", "tags": ["shrine"], "max_spots": 3,
+   "any_of": [["井草八幡宮"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "shinkoenji-temple", "start": "新高円寺", "tags": ["temple"], "max_spots": 2,
+   "any_of": [["堀之内妙法寺"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"},
+  {"id": "morishita-shrine", "start": "森下", "tags": ["shrine"], "max_spots": 3,
+   "any_of": [["富岡八幡宮", "深川神明宮"]], "max_hop_min": 30,
+   "max_travel_share": 0.5, "added": "round6-local"}
  ]
 }

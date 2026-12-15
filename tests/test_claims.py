@@ -171,3 +171,8 @@ def test_golden_set_scores_are_quoted_from_the_reports():
     held = (ROOT / "eval" / "plan_golden_heldout.md").read_text(encoding="utf-8")
     assert "at commit a74671c." in held and "**10/10 cases pass**" in held
     assert "| 7/10 | **10/10** | 採点しない |" in README
+
+
+def test_the_licence_file_counts_the_wikipedia_descriptions():
+    n = sum(s.get("desc_source") == "Wikipedia" for s in EXT)
+    assert f"{n:,} entries of `data/spots_extended.json`" in (ROOT / "DATA_LICENSE.md").read_text(encoding="utf-8")

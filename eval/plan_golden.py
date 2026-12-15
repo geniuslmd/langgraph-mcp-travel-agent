@@ -85,10 +85,10 @@ def run_case(case: dict) -> tuple[dict, list[dict], list[dict]]:
 
 # The grid searched on the dev cases (planner weights, see planner.py).
 GRID = {
-    "CURATED_VALUE": [40.0, 50.0],
-    "FAME_VALUE": [30.0, 45.0, 60.0],
-    "OSM_VALUE": [10.0, 15.0],
-    "WIKI_VALUE": [10.0, 15.0],
+    "CURATED_VALUE": [30.0, 40.0],
+    "FAME_VALUE": [30.0, 45.0],
+    "OSM_VALUE": [15.0, 20.0],
+    "WIKI_VALUE": [15.0, 30.0, 45.0],
     "PARK_AREA_VALUE": [15.0, 22.5],
     "REPEAT_DISCOUNT": [0.75, 0.85],
 }

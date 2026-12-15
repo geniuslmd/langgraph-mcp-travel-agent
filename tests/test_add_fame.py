@@ -17,6 +17,11 @@ def test_parse_counts_each_language_once():
     assert page["langs"] == 2 and page["title"] == "深大寺" and page["coords"] == (35.667525, 139.550472)
 
 
+def test_prose_length_counts_paragraphs_only():
+    html = "<p>本文<sup>[1]</sup>です。</p><li>一覧</li><pre>x</pre><p class='a'>二 <a href='x'>段落</a>&amp;</p>"
+    assert add_fame.prose_chars(html) == len("本文です。二段落&")
+
+
 def test_the_article_must_be_about_the_spot():
     page = add_fame.parse(PAGE)
     assert add_fame.about(SPOT, page, given=False)
