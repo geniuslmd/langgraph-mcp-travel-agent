@@ -36,6 +36,8 @@
         {%- elif t.cost_jpy is none -%}
         {#- OSM spot: price and hours unknown, not free -#}
         <span class='badge badge-outline text-neutral-500 font-medium'>{{ s.unverified }}</span>
+        {%- elif t.cost_jpy and t.cost_jpy_max -%}
+        <span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{{ s.ticket }} ¥{{ t.cost_jpy }}–{{ t.cost_jpy_max }}{{ s.per_person }}</span>
         {%- elif t.cost_jpy -%}
         <span class='badge badge-outline border-persimmon/50 text-persimmon font-medium'>{{ s.ticket }} ¥{{ t.cost_jpy }}{{ s.per_person }}</span>
         {%- else -%}
@@ -57,7 +59,8 @@
   <div class="sticky bottom-3 mt-2 bg-ink text-white rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
     <span class="text-xs tracking-[0.14em] text-white/70">{{ s.total_move }} {{ total_travel_min }} {{ s.min }}
       · {{ s.fare_total }} ¥{{ fare_total_jpy }}{% if not fare_complete %} ({{ s.fare_partial }}){% endif %}</span>
-    <span class="text-sm">{{ s.total_ticket }} <span class="text-lg font-semibold">¥{{ total_cost_jpy }}</span></span>
+    <span class="text-sm">{{ s.total_ticket }} <span class="text-lg font-semibold">¥{{ total_cost_jpy }}</span>
+      {%- if unpriced %} <span class="text-xs text-white/70">+ {{ s.unpriced_n.format(n=unpriced | length) }}</span>{% endif %}</span>
   </div>
   {{ back(lang, s) }}
 </main>

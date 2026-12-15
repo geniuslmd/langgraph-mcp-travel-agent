@@ -6,7 +6,9 @@ confirmed on the check date:
 - "price+hours": admission and opening hours both read on the official page;
 - "hours": hours confirmed, but the page states no fee (shrine and temple
   grounds, shopping complexes); the spot keeps cost 0 as before;
-- "price": the price only (hours vary by date and are not modelled);
+- "price": the price only (hours vary by date and are not modelled, or
+  the page states the price but its hours could not be read: status
+  "price_only" in the record);
 - "no": not checked, or the site refused automated access.
 
 Verified values replace ours: price, hours, last entry, weekly closing
@@ -40,6 +42,12 @@ NOTES = {
                      "en": "Price varies by date and how you buy"},
     "reservation": {"ja": "日時指定の予約制", "zh": "需预约入场时段",
                     "en": "Timed advance reservation required"},
+    "walk_up": {"ja": "当日窓口の料金（オンライン事前購入は {extra} 円安く、日付で変動）",
+                "zh": "现场购票价格（网上提前购票便宜 {extra} 日元，随日期变动）",
+                "en": "Price at the venue on the day (¥{extra} less online in advance; varies by date)"},
+    "range": {"ja": "日付により {low:,}–{high:,} 円（予算は高い方で計算）",
+              "zh": "随日期 {low:,}–{high:,} 日元（预算按较高者计算）",
+              "en": "¥{low:,}–{high:,} depending on the date (the budget counts the higher)"},
     "overnight": {"ja": "翌朝 9:00 まで営業（深夜は追加料金）", "zh": "营业至次日 9:00（深夜另收费）",
                   "en": "Open overnight until 9:00 (late-night surcharge)"},
 }
@@ -50,7 +58,8 @@ SPOT_NOTES = {
     "国立新美術館": ["building_free"], "東京都美術館": ["building_free"],
     "練馬区立美術館": ["per_exhibition"], "東京都庭園美術館": ["teien"],
     "森美術館": ["per_exhibition", "reservation"], "アーティゾン美術館": ["per_exhibition", "reservation"],
-    "三鷹の森ジブリ美術館": ["reservation"], "東京スカイツリー": ["price_varies"],
+    "三鷹の森ジブリ美術館": ["reservation"], "東京スカイツリー": ["walk_up"],
+    "サンシャイン水族館": ["range"],
     "六本木ヒルズ展望台": ["price_varies"], "すみだ北斎美術館": ["per_exhibition"],
     "東京ドーム天然温泉 Spa LaQua": ["price_varies", "overnight"],
 }
@@ -73,11 +82,30 @@ def _hours(value: str | None) -> str | None:
     return f"{start}-24:00" if to_min < from_min else value
 
 
+def _notes(s: dict, rec: dict) -> None:
+    codes = SPOT_NOTES.get(s["name_ja"], [])
+    if not codes:
+        return
+    values = {"extra": rec.get("walk_up_extra_jpy", 0), "low": rec["cost_jpy"] or 0,
+              "high": rec.get("cost_jpy_max") or 0}
+    s["price_note"] = {lang: ("。" if lang != "en" else ". ").join(NOTES[c][lang].format(**values) for c in codes)
+                       for lang in ("ja", "zh", "en")}
+
+
 def apply(spots: list[dict], check: dict) -> dict[str, int]:
     stats = {"price+hours": 0, "hours": 0, "price": 0, "no": 0}
     for s in spots:
         name = s["name_ja"]
         rec = check.get(name)
+        if rec is not None and rec["status"] == "price_only":
+            s["cost_jpy"] = rec["cost_jpy"]
+            if rec.get("cost_jpy_max"):
+                s["cost_jpy_max"] = rec["cost_jpy_max"]
+            _notes(s, rec)
+            s["verified"], s["verified_at"], s["source"] = "price", rec["checked"], rec["url"]
+            s["verified_note"] = rec["reason"]
+            stats["price"] += 1
+            continue
         if rec is None or rec["status"] != "verified":
             if str(s.get("source", "")).startswith("http"):  # checked by tools/fix_tier1.py
                 s["verified"] = "price+hours"
@@ -93,7 +121,7 @@ def apply(spots: list[dict], check: dict) -> dict[str, int]:
             s["cost_jpy"] = None
             price_ok = True
         elif price_ok:
-            s["cost_jpy"] = rec["cost_jpy"]
+            s["cost_jpy"] = rec["cost_jpy"] + rec.get("walk_up_extra_jpy", 0)
         if rec["hours"]:
             s["hours"] = _hours(rec["hours"])
         elif rec["hours_by_month"]:
@@ -112,10 +140,7 @@ def apply(spots: list[dict], check: dict) -> dict[str, int]:
             s["closed_periods"] = CLOSED_PERIODS[name]
         if name in TAGS:
             s["tags"] = TAGS[name]
-        codes = SPOT_NOTES.get(name, [])
-        if codes:
-            s["price_note"] = {lang: "。".join(NOTES[c][lang] for c in codes) if lang != "en"
-                               else ". ".join(NOTES[c][lang] for c in codes) for lang in ("ja", "zh", "en")}
+        _notes(s, rec)
         s["verified"] = "price+hours" if price_ok and hours_ok else ("hours" if hours_ok else "price")
         s["verified_at"] = rec["checked"]
         s["source"] = rec["url"]

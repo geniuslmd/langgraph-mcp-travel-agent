@@ -2,7 +2,8 @@
  "_meta": {
   "what": "Official-site check of tier-1 spots (data/spots.json): what each official page said on the check date, with the URL and a short quote. tools/apply_tier1_verification.py applies it.",
   "how": "Each spot's own or operator's site only (no aggregators). A site that refused automated access was left unverified, not worked around. Values not stated on the page are null.",
-  "checked": "2026-12-15"
+  "checked": "2026-12-15",
+  "fields": "status: verified | price_only (price read, hours not) | unverified. cost_jpy is the lowest adult price the page states; cost_jpy_max the highest where it states a range; walk_up_extra_jpy what buying on the day at the venue adds to the online price."
  },
  "spots": {
   "浅草寺": {
@@ -160,11 +161,12 @@
    },
    "hours_by_month": [],
    "reservation_required": false,
-   "quote": "天望デッキ 1,800円～ / 4Fチケットカウンター・券売機での購入は、窓口発券料として１枚あたり500円が加算されます。 / ２０２５年４月から 月～金 １０：００～２２：００（最終入場２１：００） 土・日・祝日 ９：００～２２：００（最終入場２１：００） / 最終入場はクローズ時間の１時間前です。"
+   "quote": "天望デッキ 1,800円～ / 4Fチケットカウンター・券売機での購入は、窓口発券料として１枚あたり500円が加算されます。 / ２０２５年４月から 月～金 １０：００～２２：００（最終入場２１：００） 土・日・祝日 ９：００～２２：００（最終入場２１：００） / 最終入場はクローズ時間の１時間前です。",
+   "walk_up_extra_jpy": 500
   },
   "チームラボプラネッツ": {
    "status": "unverified",
-   "reason": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket).",
+   "reason": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified.",
    "url": "https://teamlabplanets.dmm.com/ticket",
    "checked": "2026-12-15",
    "cost_jpy": 3800,
@@ -444,7 +446,7 @@
   },
   "根津美術館": {
    "status": "unverified",
-   "reason": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief",
+   "reason": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
    "url": "https://www.nezu-muse.or.jp/jp/guide/",
    "checked": "2026-12-15",
    "cost_jpy": null,
@@ -655,8 +657,8 @@
    "quote": "ショッピング 10:00～20:00; レストラン 11:00～22:00（一部店舗を除く）; 専門店街アルパでは、設備定期点検のため2月と9月に休館日があります。"
   },
   "サンシャイン水族館": {
-   "status": "unverified",
-   "reason": "Official ticket page shows hours only in a calendar/PDF that WebFetch could not read; price range and last-entry rule were read",
+   "status": "price_only",
+   "reason": "Price range read on the ticket page; opening hours are shown only in a calendar/PDF and in a dynamic 'today' box that could not be read (rechecked 2026-12-15)",
    "url": "https://sunshinecity.jp/aquarium/ticket/",
    "checked": "2026-12-15",
    "cost_jpy": 2600,
@@ -668,7 +670,8 @@
    "hours_by_day": {},
    "hours_by_month": [],
    "reservation_required": false,
-   "quote": "高校生以上 2,600～3,200円 / 入場日によりチケット料金が異なります。/ 最終入場は終了30分前です。"
+   "quote": "高校生以上 2,600～3,200円 / 入場日によりチケット料金が異なります。/ 最終入場は終了30分前です。",
+   "cost_jpy_max": 3200
   },
   "国立天文台三鷹": {
    "status": "verified",
@@ -989,7 +992,7 @@
   },
   "アクアパーク品川": {
    "status": "unverified",
-   "reason": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/)",
+   "reason": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
    "url": "https://www.aqua-park.jp/aqua/",
    "checked": "2026-12-15",
    "cost_jpy": null,

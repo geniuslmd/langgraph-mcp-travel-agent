@@ -180,6 +180,7 @@ class PlanState(TypedDict, total=False):
     selected: list[dict]
     legs: list[dict]
     total_cost_jpy: int
+    unpriced: list[dict]
     dropped: list[dict]
     itinerary: str
 
@@ -383,8 +384,26 @@ def _cheapest(spot: dict) -> int:
     return min(prices)
 
 
+def budget_cost(spot: dict, start: int) -> int | None:
+    """What a visit counts against the budget: the highest price where the
+    price is a range (cost_jpy_max), else visit_cost; None if unknown."""
+    cost = visit_cost(spot, start)
+    if cost is None:
+        return None
+    return max(cost, spot.get("cost_jpy_max") or 0)
+
+
 def _admissions(selected: list[dict], legs: list[dict], people: int) -> int:
-    return sum(visit_cost(s, leg["start"]) or 0 for s, leg in zip(selected, legs)) * people
+    """Known admissions only; unknown prices are listed by _unpriced."""
+    return sum(budget_cost(s, leg["start"]) or 0 for s, leg in zip(selected, legs)) * people
+
+
+def _unpriced(selected: list[dict], legs: list[dict]) -> list[dict]:
+    """Curated spots whose admission is not one known price (it depends on
+    the exhibition): not free, so not counted as ¥0 but listed as unknown.
+    OSM spots are labelled unverified on their own (shrine and park
+    grounds, normally free)."""
+    return [s for s, leg in zip(selected, legs) if s.get("tier", 1) == 1 and budget_cost(s, leg["start"]) is None]
 
 
 async def _fetch_weather(state: PlanState, config) -> PlanState:
@@ -422,6 +441,9 @@ async def _select_candidates(state: PlanState) -> PlanState:
     budget, people = state["budget_jpy"], state["people"]
     candidates = [s for s in catalogue.candidates(state["tags"], state["start_station"])
                   if _cheapest(s) * people <= budget]
+    if budget == 0:
+        # Free only: a curated spot priced per exhibition is not free.
+        candidates = [s for s in candidates if s.get("tier", 1) == 2 or s.get("cost_jpy") is not None]
     if state["rainy"]:
         indoor = [s for s in candidates if "indoor" in s.get("tags", [])]
         if indoor:
@@ -436,8 +458,9 @@ async def _order_route(state: PlanState) -> PlanState:
 
 async def _budget_check(state: PlanState) -> PlanState:
     total = _admissions(state["selected"], state["legs"], state["people"])
-    result: PlanState = {"total_cost_jpy": total}
-    paid = [(visit_cost(s, leg["start"]) or 0, _key(s), s)
+    result: PlanState = {"total_cost_jpy": total,
+                         "unpriced": [_spot_ref(s, "price") for s in _unpriced(state["selected"], state["legs"])]}
+    paid = [(budget_cost(s, leg["start"]) or 0, _key(s), s)
             for s, leg in zip(state["selected"], state["legs"])]
     paid = [p for p in paid if p[0] > 0]
     if total > state["budget_jpy"] and paid:
@@ -449,7 +472,7 @@ async def _budget_check(state: PlanState) -> PlanState:
 
 def _after_budget(state: PlanState) -> str:
     over = state["total_cost_jpy"] > state["budget_jpy"]
-    if over and any(visit_cost(s, leg["start"]) for s, leg in zip(state["selected"], state["legs"])):
+    if over and any(budget_cost(s, leg["start"]) for s, leg in zip(state["selected"], state["legs"])):
         return "order_route"
     return "compose"
 
@@ -460,7 +483,9 @@ TEXT = {
            "wait": "、開場待ち {n} 分", "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
            "by_show": "展覧会ごとに異なる",
            "per": "¥{n}/人",
-           "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
+           "total": "合計: 移動 {move} 分、入場料 ¥{cost}{unpriced}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
+           "unpriced": " ＋ 料金未定 {n} 件（{names}）",
+           "range": "¥{low}–{high}/人",
            "partial": "（一部未定価の区間あり）",
            "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
     "en": {"title": "Day plan (from {start} at {time}, {people} {persons})",
@@ -469,7 +494,9 @@ TEXT = {
            "wait": ", wait {n} min for opening", "free": "free",
            "unknown": "unverified (outdoor; 9:00-17:00 assumed)", "by_show": "depends on the exhibition",
            "per": "¥{n} pp",
-           "total": "Total: {move} min travel, admissions ¥{cost} (budget ¥{budget}), fares about ¥{fare}{partial}",
+           "total": ("Total: {move} min travel, admissions ¥{cost}{unpriced} (budget ¥{budget}), "
+                     "fares about ¥{fare}{partial}"),
+           "unpriced": " + {n} not priced ({names})", "range": "¥{low}-{high} pp",
            "partial": " (some legs unpriced)",
            "empty": "No matching spot is open within the opening hours from the start time."},
 }
@@ -494,6 +521,8 @@ async def _compose(state: PlanState) -> PlanState:
         price = visit_cost(spot, leg["start"])
         if price is None:
             cost = t["unknown"] if spot.get("tier") == 2 else t["by_show"]
+        elif spot.get("cost_jpy_max"):
+            cost = t["range"].format(low=price, high=spot["cost_jpy_max"])
         else:
             cost = t["free"] if price == 0 else t["per"].format(n=price)
         lines.append(t["leg"].format(
@@ -503,8 +532,12 @@ async def _compose(state: PlanState) -> PlanState:
             visit=f"{_fmt(leg['start'])}-{_fmt(leg['end'])}", cost=cost))
     if not state["legs"]:
         lines.append(t["empty"])
-    lines.append(t["total"].format(move=move, cost=state["total_cost_jpy"], budget=state["budget_jpy"],
-                                   fare=fare * state["people"], partial="" if fare_complete else t["partial"]))
+    unpriced = state.get("unpriced") or []
+    lines.append(t["total"].format(
+        move=move, cost=state["total_cost_jpy"], budget=state["budget_jpy"],
+        unpriced=t["unpriced"].format(n=len(unpriced), names=", ".join(d[name_key] for d in unpriced))
+        if unpriced else "",
+        fare=fare * state["people"], partial="" if fare_complete else t["partial"]))
     return {"itinerary": "\n".join(lines)}
 
 
@@ -591,6 +624,7 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "arrive": _fmt(leg["arrive"]), "wait_min": leg["wait"],
             "visit": f"{_fmt(leg['start'])}-{_fmt(leg['end'])}",
             "cost_jpy": visit_cost(spot, leg["start"]),
+            "cost_jpy_max": spot.get("cost_jpy_max"),
             "price_note": spot.get("price_note") or {},
             "hours_verified": spot.get("tier", 1) == 1,
             "reservation_required": bool(spot.get("reservation_required")),
@@ -601,6 +635,8 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
     return {"timeline": timeline, "dropped": final.get("dropped", []),
             "total_travel_min": sum(t["travel_min"] for t in timeline),
             "total_cost_jpy": final["total_cost_jpy"],
+            # Curated spots priced per exhibition: not in the total, not free.
+            "unpriced": final.get("unpriced", []),
             "fare_total_jpy": fare_total * people, "fare_complete": fare_complete,
             "weather": {"rainy": final.get("rainy", False), "source": final.get("weather_source", "unavailable"),
                         "precip_pct": final.get("precip_pct")},

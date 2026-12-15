@@ -174,7 +174,7 @@
  },
  {
   "area": "押上",
-  "cost_jpy": 1800,
+  "cost_jpy": 2300,
   "hours": "10:00-22:00",
   "name": "东京晴空塔",
   "note": "350 米展望台，黄昏时段能同时看日落和夜景。",
@@ -198,9 +198,9 @@
   },
   "last_entry": "21:00",
   "price_note": {
-   "ja": "料金は日付・購入方法で変わります",
-   "zh": "票价随日期和购票方式变化",
-   "en": "Price varies by date and how you buy"
+   "ja": "当日窓口の料金（オンライン事前購入は 500 円安く、日付で変動）",
+   "zh": "现场购票价格（网上提前购票便宜 500 日元，随日期变动）",
+   "en": "Price at the venue on the day (¥500 less online in advance; varies by date)"
   },
   "verified": "price+hours",
   "verified_at": "2026-12-15",
@@ -227,7 +227,7 @@
   "desc_ja": "裸足で水に入る没入型デジタルアート。",
   "desc_en": "Barefoot, walk-through-water immersive digital art.",
   "verified": "no",
-  "verified_note": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket)."
+  "verified_note": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified."
  },
  {
   "area": "筑地",
@@ -797,7 +797,7 @@
   "desc_ja": "東洋美術の収蔵と、都心とは思えない庭園。",
   "desc_en": "Asian art plus a mountain-forest garden in the city.",
   "verified": "no",
-  "verified_note": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief"
+  "verified_note": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed."
  },
  {
   "name": "东京巨蛋城",
@@ -1448,8 +1448,16 @@
   "desc_zh": "天空中的企鹅是招牌卖点。",
   "desc_ja": "「天空のペンギン」が看板。",
   "desc_en": "Famed for its 'penguins in the sky' tank.",
-  "verified": "no",
-  "verified_note": "Official ticket page shows hours only in a calendar/PDF that WebFetch could not read; price range and last-entry rule were read"
+  "verified": "price",
+  "verified_note": "Price range read on the ticket page; opening hours are shown only in a calendar/PDF and in a dynamic 'today' box that could not be read (rechecked 2026-12-15)",
+  "cost_jpy_max": 3200,
+  "price_note": {
+   "ja": "日付により 2,600–3,200 円（予算は高い方で計算）",
+   "zh": "随日期 2,600–3,200 日元（预算按较高者计算）",
+   "en": "¥2,600–3,200 depending on the date (the budget counts the higher)"
+  },
+  "verified_at": "2026-12-15",
+  "source": "https://sunshinecity.jp/aquarium/ticket/"
  },
  {
   "name": "中野百老汇",
@@ -2607,7 +2615,7 @@
   "desc_ja": "光の演出が美しい水族館。イルカショーが看板。",
   "desc_en": "A light-show aquarium; the dolphin show is the draw.",
   "verified": "no",
-  "verified_note": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/)"
+  "verified_note": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed."
  },
  {
   "name": "东京都庭园美术馆",

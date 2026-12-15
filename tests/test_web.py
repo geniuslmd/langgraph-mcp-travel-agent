@@ -320,3 +320,11 @@ def test_first_hop_shows_its_lines_and_fare(client):
     moves = re.findall(r"Travel (\d+) min\s*· ([^<]*)", r.text)
     assert len(moves) == 1, moves
     assert re.fullmatch(r"JR中央線 → 京王電鉄高尾線 · Fare ¥\d+/person\s*", moves[0][1]), moves
+
+
+def test_unpriced_admissions_are_shown_next_to_the_total(client, monkeypatch):
+    nact = next(s for s in catalogue.all_spots() if s["name_ja"] == "国立新美術館")
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [nact])
+    r = client.post("/plan?lang=ja", data={"start_station": "乃木坂", "tags": "art", "rain": "sun",
+                                           "budget": "3000", "people": "1"})
+    assert "料金は展覧会ごと" in r.text and "+ 料金未定 1 件" in r.text

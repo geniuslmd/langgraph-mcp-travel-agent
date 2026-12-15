@@ -310,3 +310,27 @@ def test_rank_cost_is_relative_to_travel():
     assert planner.rank_cost(27, tier1) < planner.rank_cost(8, other)     # 高尾山 over a park nearby
     assert planner.rank_cost(10, wiki) < planner.rank_cost(30, tier1)     # local 氷川神社 over 飛鳥山
     assert planner.below_plan(other, [tier1]) and not planner.below_plan(wiki, [tier1])
+
+
+def test_per_exhibition_price_is_unknown_not_free(monkeypatch):
+    # Regression: 国立新美術館 (cost None: free building, ticketed shows)
+    # counted ¥0 toward the budget and was offered in a free-only plan.
+    nact = _spot("国立新美術館")
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [nact])
+    final = plan(start_station="乃木坂", tags=["art"], budget_jpy=3000, people=1)
+    assert [s["name_ja"] for s in final["selected"]] == ["国立新美術館"]
+    assert final["total_cost_jpy"] == 0 and [u["name_ja"] for u in final["unpriced"]] == ["国立新美術館"]
+    assert "料金未定 1 件（国立新美術館）" in final["itinerary"]
+    assert plan(start_station="乃木坂", tags=["art"], budget_jpy=0, people=1)["selected"] == []
+
+
+def test_budget_counts_the_top_of_a_price_range_and_walk_up_prices(monkeypatch):
+    sunshine, sky = _spot("サンシャイン水族館"), _spot("東京スカイツリー")
+    assert planner.budget_cost(sunshine, 600) == 3200 and planner.visit_cost(sunshine, 600) == 2600
+    assert planner.visit_cost(sky, 600) == 2300  # at the counter; online in advance from ¥1,800
+    assert "500" in sky["price_note"]["en"]
+    monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [sunshine])
+    final = plan(start_station="池袋", tags=["aquarium"], budget_jpy=10000, people=2)
+    assert final["total_cost_jpy"] == 6400
+    assert "¥2600-3200 pp" in plan(start_station="池袋", tags=["aquarium"], budget_jpy=10000, people=2,
+                                   lang="en")["itinerary"]
