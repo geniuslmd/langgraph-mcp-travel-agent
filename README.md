@@ -10,7 +10,7 @@ A Tokyo day-trip planner: a deterministic LangGraph planner (weather, budget and
 flowchart LR
     subgraph MCP servers
         L[live_server.py<br/>get_weather / plan_walk]
-        D[local_server.py<br/>search_spots / station_lines<br/>find_rail_route / estimate_budget]
+        D[local_server.py<br/>search_spots / station_lines<br/>find_rail_route / estimate_budget<br/>plan_day]
     end
     A[agent.py<br/>LangGraph create_agent] -->|MultiServerMCPClient| L
     A --> D
@@ -25,8 +25,8 @@ flowchart LR
 
 コードは `src/travel_agent/` パッケージにあります。
 
-- **チャットエージェント**（`agent.py`）: 2 つの MCP サーバーの 6 ツールを stdio 経由で使います（Ollama ローカル / OpenAI 互換 API）。MCP はこのエージェントとツールの境界です。
-- **プランナー**（`planner.py`）: LangGraph の StateGraph。LLM は使わず、同じ入力には同じ行程を返します。
+- **チャットエージェント**（`agent.py`）: 2 つの MCP サーバーの 7 ツールを stdio 経由で使います（Ollama ローカル / OpenAI 互換 API）。MCP はこのエージェントとツールの境界です。
+- **プランナー**（`planner.py`）: LangGraph の StateGraph。LLM は使わず、同じ入力には同じ行程を返します。MCP ツール `plan_day` としても公開しており、エージェントは Web UI と同じプランを受け取ります。
 - **Web UI**（`web/app.py`、テンプレートは `web/templates/`）: プランナー・ルーター・スポットカタログをプロセス内で呼びます（MCP サブプロセスは起動しない）。天気だけは `live_server` の Open-Meteo 取得を 1 時間キャッシュ・3 秒タイムアウト付きで呼びます。
 - **ルーター**（`rail_router.py`）と**運賃**（`fares.py`）は MCP ツール `find_rail_route` と Web UI・プランナーで共有。
 

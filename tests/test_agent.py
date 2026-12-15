@@ -69,7 +69,21 @@ def test_tools_loaded_from_mcp_server():
         "station_lines",
         "find_rail_route",
         "estimate_budget",
+        "plan_day",
     }
+
+
+def test_plan_day_tool_returns_the_planners_plan():
+    tools = {t.name: t for t in run(load_tools())}
+    out = run(tools["plan_day"].ainvoke({"start_station": "八王子", "tags": ["nature"], "budget_jpy": 0,
+                                          "date": "2026-12-16", "weather": "sun"}))
+    out = json.loads(out) if isinstance(out, str) else out
+    if isinstance(out, list):  # MCP content blocks
+        out = json.loads(out[0]["text"] if isinstance(out[0], dict) else out[0].text)
+    assert out["timeline"][0]["name_ja"] == "高尾山"
+    assert out["request"]["date"] == "2026-12-16" and "高尾山" in out["text"]
+    bad = run(tools["plan_day"].ainvoke({"start_station": "ノー駅", "tags": ["nature"], "weather": "sun"}))
+    assert "error" in (bad if isinstance(bad, str) else json.dumps(bad, ensure_ascii=False))
 
 
 def test_find_rail_route_shinjuku_to_asakusa():

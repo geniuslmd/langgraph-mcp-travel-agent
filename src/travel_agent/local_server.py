@@ -7,6 +7,9 @@ Offline tools backed by curated local datasets:
 - find_rail_route: route and IC fare over data/rail_network_full.json
   (rail_router.py, fares.py).
 - estimate_budget: pure-function budget calculator.
+- plan_day: the deterministic day planner (planner.py), the same plan the
+  web UI shows. With weather="auto" it fetches the Open-Meteo forecast
+  (falls back to "no rain" when offline); "rain"/"sun" stay offline.
 
 Run:  python -m travel_agent.local_server
 """
@@ -94,6 +97,49 @@ def estimate_budget(items: list[dict], people: int = 1) -> dict:
         "total_group_jpy": total_per_person * people,
         "unknown_items": [i.get("name", "") for i in items if i.get("cost_jpy") is None],
     }
+
+
+@mcp.tool()
+async def plan_day(start_station: str, tags: list[str], budget_jpy: int = 3000, people: int = 1,
+                   max_spots: int = 3, start_time: str = "09:30", date: str = "",
+                   weather: str = "auto", lang: str = "ja") -> dict:
+    """Plan a day trip in Tokyo: spots that match the tags, in an order that
+    fits opening hours (closing days and seasonal hours on ``date``), the
+    admission budget and the weather, with the rail route and fare of each
+    move. Deterministic: the same input gives the same plan.
+
+    Args:
+        start_station: Station to start from, e.g. "上野".
+        tags: Interests, e.g. ["art", "history"] or ["美術館"] (ids or labels in ja/zh/en).
+        budget_jpy: Admission budget per group in yen (fares are shown, not budgeted).
+        people: Number of travellers.
+        max_spots: Most spots to visit (1-6).
+        start_time: "HH:MM".
+        date: "YYYY-MM-DD"; empty for today in Tokyo.
+        weather: "auto" (forecast), "rain" (indoor only) or "sun".
+        lang: Language of the itinerary text: "ja", "zh" or "en".
+    """
+    from travel_agent.planner import PlanRequestError, build_timed_plan
+
+    request = {"start_station": start_station, "tags": tags, "budget_jpy": budget_jpy, "people": people,
+               "max_spots": max_spots, "start_time": start_time, "lang": lang,
+               "assume_rain": {"rain": True, "sun": False}.get(weather)}
+    if date:
+        request["date"] = date
+    tools = {}
+    if request["assume_rain"] is None:
+        from travel_agent.live_server import CachedWeather
+
+        tools["get_weather"] = _weather.setdefault("tool", CachedWeather())
+    try:
+        out = await build_timed_plan(tools, request)
+    except PlanRequestError as exc:
+        return {"error": str(exc), "field": exc.code}
+    out.pop("base_plan")  # the planner's full internal state; the rest is the plan
+    return out
+
+
+_weather: dict = {}
 
 
 if __name__ == "__main__":

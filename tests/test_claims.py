@@ -123,3 +123,11 @@ def test_tier1_verification_counts_are_quoted_from_the_data():
 def test_plannable_count_is_quoted_from_the_data():
     ext = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
     assert f"（{_n(sum(1 for s in ext if s.get('plannable')))} 件）" in README
+
+
+def test_tool_count_is_quoted_from_the_servers():
+    import re
+
+    n = sum(len(re.findall(r"^@mcp\.tool\(\)", (ROOT / "src" / "travel_agent" / f).read_text(encoding="utf-8"),
+                           re.M)) for f in ("local_server.py", "live_server.py"))
+    assert f"2 つの MCP サーバーの {n} ツール" in README
