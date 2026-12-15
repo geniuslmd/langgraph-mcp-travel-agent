@@ -120,3 +120,20 @@ def test_every_tier1_spot_says_whether_it_was_verified():
     for name in ("国立新美術館", "東京都美術館"):  # free building, ticketed exhibitions
         assert by_name[name]["cost_jpy"] is None and by_name[name]["price_note"]["en"]
     assert "garden" in by_name["東京都庭園美術館"]["tags"] and by_name["東京都庭園美術館"]["cost_jpy"] is None
+
+
+def test_a_curated_spot_mapped_again_is_not_planned():
+    # Regression: 宮下公園 (OSM) is ミヤシタパーク (tier 1); a plan went
+    # ミヤシタパーク -> 宮下公園 (1 min) as two stops.
+    from tools.curate_tier2 import duplicate_of
+
+    tier1 = [{"name_ja": "ミヤシタパーク", "tags": ["park", "shopping"], "lat": 35.6618, "lon": 139.7018},
+             {"name_ja": "井の頭恩賜公園", "tags": ["nature", "stroll", "park"], "lat": 35.6997, "lon": 139.5730},
+             {"name_ja": "浅草寺", "tags": ["temple"], "lat": 35.7148, "lon": 139.7967}]
+    assert duplicate_of({"name_ja": "宮下公園", "kind": "park", "lat": 35.6619, "lon": 139.7019}, tier1)
+    assert duplicate_of({"name_ja": "井の頭恩賜公園（西園）", "kind": "park", "lat": 35.700, "lon": 139.566}, tier1)
+    # Same spot, different kind: 浅草神社 is not 浅草寺.
+    assert duplicate_of({"name_ja": "浅草神社", "kind": "shrine", "lat": 35.7150, "lon": 139.7970}, tier1) is None
+    ext = {(s["name_ja"], s["station"]): s for s in json.loads((ROOT / "data" / "spots_extended.json")
+                                                               .read_text(encoding="utf-8"))}
+    assert not ext[("宮下公園", "渋谷")]["plannable"]

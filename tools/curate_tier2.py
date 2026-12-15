@@ -24,6 +24,8 @@ This pass, run after the build, makes each entry say only what is known:
   buildings (Sunshine 60, Roppongi Hills), and OSM does not say which.
   Everything else stays searchable but never enters a timed plan.
 - ``park_m2`` records the outline's bounding-box area when known.
+- A spot that is a curated spot mapped again (SAME_PLACE_M, PART_OF_M) is
+  not plannable and records ``duplicate_of``.
 
 Usage:
     python -m tools.curate_tier2            # fetch OSM outlines if not cached
@@ -72,6 +74,15 @@ NOT_A_SIGHT = re.compile(
     # Several shrines listed in one name ("諏訪神社 稲荷神社", "山王社・水神社"):
     # one OSM point for a group of small shrines, not one place to visit.
     r"(神社|社)[\s　・、,]+\S*(神社|社)(?=[\s　・、,]|$)")
+
+# A tier-2 spot that is a curated (tier 1) spot mapped again: of the same
+# kind, and within SAME_PLACE_M of it (宮下公園 is ミヤシタパーク, 本殿 is
+# 湯島天満宮), or named after it and within PART_OF_M (井の頭恩賜公園（西園）,
+# 府中市郷土の森公園). It stays
+# searchable but is not planned, so a plan never visits one place twice.
+SAME_PLACE_M = 100
+PART_OF_M = 1500
+SAME_KIND_TAGS = {"park": {"park", "garden", "nature"}, "shrine": {"shrine"}, "temple": {"temple"}}
 
 KIND_BY_TAGS = {
     ("park", "nature", "stroll"): "park", ("shrine", "history"): "shrine", ("temple", "history"): "temple",
@@ -165,7 +176,26 @@ def _bbox_m2(b: dict) -> float:
     return abs(h * w)
 
 
-def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[list[dict], dict]:
+def _metres(a: dict, b: dict) -> float:
+    dlat = (a["lat"] - b["lat"]) * 111_320
+    dlon = (a["lon"] - b["lon"]) * 111_320 * math.cos(math.radians(a["lat"]))
+    return math.hypot(dlat, dlon)
+
+
+def duplicate_of(spot: dict, tier1: list[dict]) -> str | None:
+    """Name of the tier-1 spot this tier-2 spot is another mapping of."""
+    kinds = SAME_KIND_TAGS.get(spot.get("kind"), set())
+    for t in tier1:
+        d = _metres(spot, t)
+        if not kinds & set(t["tags"]):
+            continue
+        if d <= SAME_PLACE_M or (d <= PART_OF_M and spot["name_ja"].startswith(t["name_ja"])):
+            return t["name_ja"]
+    return None
+
+
+def curate(spots: list[dict], venues: dict | None, parks: dict | None,
+           tier1: list[dict] | None = None) -> tuple[list[dict], dict]:
     venue_rings = []
     for el in (venues or {}).get("elements", []):
         for ring in _rings(el):
@@ -184,7 +214,7 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[
             paid_parks.add(name)
 
     out, stats = [], {"in": len(spots), "dropped_inside_venue": 0, "plannable": 0, "not_a_sight": 0,
-                      "parks_sized": 0, "parks_small": 0}
+                      "parks_sized": 0, "parks_small": 0, "duplicate_of_tier1": 0}
     for s in spots:
         s = dict(s)
         kind = s.get("kind") or KIND_BY_TAGS.get(tuple(s["tags"]), "other")
@@ -218,6 +248,10 @@ def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[
             not_a_sight = bool(NOT_A_SIGHT.search(s["name_ja"]))
             stats["not_a_sight"] += kind in PLANNABLE_KINDS and not_a_sight
             s["plannable"] = kind in PLANNABLE_KINDS and not inside_venue and not not_a_sight
+        dup = duplicate_of(s, tier1 or []) if s["plannable"] else None
+        if dup:
+            s["plannable"], s["duplicate_of"] = False, dup
+            stats["duplicate_of_tier1"] += 1
         stats["plannable"] += s["plannable"]
         out.append(s)
     stats["out"] = len(out)
@@ -231,7 +265,8 @@ def main() -> int:
     spots = json.loads(SPOTS.read_text(encoding="utf-8"))
     venues = overpass("osm_paid_venues.json", VENUES_Q, args.offline)
     parks = overpass("osm_park_bounds.json", PARKS_Q, args.offline)
-    curated, stats = curate(spots, venues, parks)
+    tier1 = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
+    curated, stats = curate(spots, venues, parks, tier1)
     SPOTS.write_text(json.dumps(curated, ensure_ascii=False, separators=(",", ":")),
                      encoding="utf-8")
     print(json.dumps(stats, ensure_ascii=False))
