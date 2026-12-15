@@ -192,3 +192,15 @@ def test_same_station_route_is_zero():
         return json.loads(out[0]["text"])
     payload = asyncio.run(run())
     assert payload["total_minutes_approx"] == 0 and payload["transfers"] == 0
+
+
+def test_importing_the_agent_leaves_no_proxy_alone():
+    # Regression: agent.py replaced NO_PROXY at import, for every importer.
+    import os
+    import subprocess
+    import sys
+
+    env = dict(os.environ, NO_PROXY="example.internal", no_proxy="example.internal")
+    out = subprocess.run([sys.executable, "-c", "import os, travel_agent.agent; print(os.environ['NO_PROXY'])"],
+                         env=env, capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "example.internal"

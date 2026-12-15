@@ -201,9 +201,10 @@ async def main() -> None:
                   f"Not run on {today} (--skip-llm). No Part B score is claimed for this run.", ""]
     else:
         lines.append("## Part B — chat agent (Ollama qwen2.5:3b-instruct, live)")
-        from langchain_ollama import ChatOllama
+        from travel_agent.agent import build_agent, local_ollama_no_proxy
 
-        from travel_agent.agent import build_agent
+        local_ollama_no_proxy()
+        from langchain_ollama import ChatOllama
 
         agent = await build_agent(ChatOllama(model="qwen2.5:3b-instruct", temperature=0))
         for item in LLM_QUESTIONS:

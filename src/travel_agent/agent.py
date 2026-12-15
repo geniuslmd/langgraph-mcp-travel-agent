@@ -36,12 +36,19 @@ from langchain_mcp_adapters.client import MultiServerMCPClient
 if TYPE_CHECKING:
     from langchain_core.language_models.chat_models import BaseChatModel
 
-# httpx (used by the Ollama client) parses NO_PROXY at client creation and
-# crashes on entries like "[::1]"; worse, the narrowed value must include
-# 127.0.0.1 explicitly or the egress proxy (ALL_PROXY) eats Ollama calls.
-# Narrow at import time so every importer (eval harness, tests) is safe.
-os.environ["NO_PROXY"] = "localhost,127.0.0.1"
-os.environ["no_proxy"] = "localhost,127.0.0.1"
+
+def local_ollama_no_proxy() -> None:
+    """Make the local Ollama server reachable past a proxy.
+
+    httpx (used by the Ollama client) parses NO_PROXY when the client is
+    created and crashes on entries like "[::1]" found in some sandboxes
+    (InvalidURL: Invalid port: ':1]'); the value must also name 127.0.0.1
+    or an egress proxy (ALL_PROXY) takes the Ollama calls. Call this right
+    before creating a ChatOllama, not at import: it replaces the process's
+    NO_PROXY.
+    """
+    os.environ["NO_PROXY"] = "localhost,127.0.0.1"
+    os.environ["no_proxy"] = "localhost,127.0.0.1"
 
 SYSTEM_PROMPT = (
     "You are a travel-planning assistant for trips in Tokyo. "
@@ -129,12 +136,7 @@ def _print_run(result) -> None:
 
 
 async def run_ollama(question: str) -> None:
-    # httpx (used by the Ollama client) parses NO_PROXY at client creation
-    # and crashes on entries like "[::1]" found in some sandboxes
-    # (InvalidURL: Invalid port: ':1]'). The Ollama server is local, so
-    # narrow NO_PROXY to plain localhost entries before importing it.
-    os.environ["NO_PROXY"] = "localhost,127.0.0.1"
-    os.environ["no_proxy"] = "localhost,127.0.0.1"
+    local_ollama_no_proxy()
     from langchain_ollama import ChatOllama
 
     model = ChatOllama(model="qwen2.5:3b-instruct", temperature=0)
