@@ -15,3 +15,7 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12"
+      # Rate-limit on the client address Render's proxy appends to
+      # X-Forwarded-For (web/app.py, _client_ip).
+      - key: TRUST_PROXY
+        value: "1"

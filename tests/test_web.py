@@ -1,6 +1,7 @@
 """Web UI: escaping, validation and error pages (no MCP subprocesses:
 the tools are in-process wrappers around the real server functions)."""
-import json
+import asyncio
+import subprocess
 import sys
 from pathlib import Path
 
@@ -12,20 +13,11 @@ sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
 import live_server  # noqa: E402
-import local_server  # noqa: E402
 import spots as catalogue  # noqa: E402
 from rail_router import get_router  # noqa: E402
 from web import app as web_app  # noqa: E402
 
 XSS = "<script>alert(1)</script>"
-
-
-class FnTool:
-    def __init__(self, fn):
-        self.fn = fn
-
-    async def ainvoke(self, args):
-        return [{"type": "text", "text": json.dumps(self.fn(**args), ensure_ascii=False)}]
 
 
 @pytest.fixture
@@ -36,13 +28,11 @@ def client(monkeypatch):
         return {"daily": {"time": ["2026-12-14"], "temperature_2m_max": [12.0],
                           "temperature_2m_min": [3.0], "precipitation_probability_max": [20]}}
     monkeypatch.setattr(live_server, "_get_json", fake_get_json)
-    tools = {name: FnTool(getattr(mod, name)) for mod, name in [
-        (live_server, "get_weather"), (local_server, "search_spots"),
-        (local_server, "estimate_budget"), (local_server, "find_rail_route")]}
-    monkeypatch.setitem(web_app._state, "tools", tools)
+    monkeypatch.setitem(web_app._state, "tools", {"get_weather": live_server.CachedWeather()})
     monkeypatch.setitem(web_app._state, "stations", get_router().stations)
-    monkeypatch.setitem(web_app._state, "tags", ["历史", "自然", "艺术"])
-    # No `with`: the startup hook (which spawns the MCP servers) does not run.
+    monkeypatch.setitem(web_app._state, "tags", web_app.known_tags())
+    monkeypatch.setattr(web_app, "_limiter", web_app._RateLimiter(1000, 60, 100))
+    # No `with`: the lifespan hook does not run; the fixture sets the state.
     return TestClient(web_app.app, raise_server_exceptions=False)
 
 
@@ -158,3 +148,89 @@ def test_budget_drops_are_listed_with_localised_names(client):
                                            "budget": "1200", "people": "1"})
     assert r.status_code == 200
     assert "Dropped to meet the budget" in r.text and "Tokyo National Museum" in r.text
+
+
+def test_web_app_runs_without_mcp_subprocesses():
+    # The web app calls the planner, router and catalogue in-process; MCP is
+    # the chat agent's boundary. Importing it must not pull in the MCP client.
+    code = ("import sys; sys.path[:0] = ['src', '.']; import web.app; "
+            "print('langchain_mcp_adapters' in sys.modules, 'agent' in sys.modules)")
+    out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True)
+    assert out.stdout.split() == ["False", "False"]
+
+
+def test_unknown_tag_is_a_friendly_400(client):
+    r = client.post("/plan", data={"start_station": "上野", "tags": ["艺术", "x" * 50], "rain": "sun"})
+    assert r.status_code == 400 and "<html" in r.text
+
+
+def test_oversized_body_is_refused(client):
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["艺术"] * 2000, "rain": "sun"})
+    assert r.status_code == 413 and "too large" in r.text
+
+
+def test_oversized_chunked_body_is_refused(client):
+    def chunks():
+        for _ in range(100):
+            yield b"tags=%E8%89%BA%E6%9C%AF&" * 10
+    r = client.post("/plan", content=chunks(), headers={"content-type": "application/x-www-form-urlencoded"})
+    assert r.status_code == 413
+
+
+def test_posts_are_rate_limited_per_client(client, monkeypatch):
+    monkeypatch.setattr(web_app, "_limiter", web_app._RateLimiter(3, 60, 100))
+    codes = [client.post("/route", data={"from_station": "新宿", "to_station": "東京"}).status_code
+             for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+
+
+def test_rate_limiter_window_and_key_table_are_bounded():
+    now = [0.0]
+    lim = web_app._RateLimiter(2, 60, 2, clock=lambda: now[0])
+    assert lim.allow("a") and lim.allow("a") and not lim.allow("a")
+    now[0] = 61
+    assert lim.allow("a")
+    lim.allow("b"), lim.allow("c")
+    assert len(lim._hits) == 2
+
+
+def test_client_ip_uses_the_proxy_appended_address_only_when_trusted(monkeypatch):
+    from starlette.requests import Request
+    scope = {"type": "http", "headers": [(b"x-forwarded-for", b"6.6.6.6, 1.2.3.4")], "client": ("10.0.0.1", 1)}
+    monkeypatch.delenv("TRUST_PROXY", raising=False)
+    assert web_app._client_ip(Request(scope)) == "10.0.0.1"
+    monkeypatch.setenv("TRUST_PROXY", "1")
+    assert web_app._client_ip(Request(scope)) == "1.2.3.4"
+
+
+def test_weather_is_cached_and_bounded_in_time():
+    calls = []
+    now = [0.0]
+
+    def fetch(city, days):
+        calls.append(city)
+        return {"forecast": [{"date": "2026-12-15", "precip_prob_max_pct": 10}]}
+
+    w = live_server.CachedWeather(ttl=3600, fetch=fetch, clock=lambda: now[0])
+    asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
+    asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
+    assert len(calls) == 1
+    now[0] = 3601
+    asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
+    assert len(calls) == 2
+
+
+def test_weather_timeout_is_cached_as_a_failure():
+    import time as _time
+    calls = []
+
+    def hang(city, days):
+        calls.append(city)
+        _time.sleep(1)
+        return {}
+
+    w = live_server.CachedWeather(timeout=0.05, fetch=hang)
+    for _ in range(2):
+        with pytest.raises(TimeoutError):
+            asyncio.run(w.ainvoke({"city": "Tokyo", "days": 1}))
+    assert len(calls) == 1

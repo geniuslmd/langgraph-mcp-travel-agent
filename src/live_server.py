@@ -9,7 +9,9 @@ Run:  python src/live_server.py
 """
 from __future__ import annotations
 
+import asyncio
 import json
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -70,6 +72,47 @@ def get_weather(city: str, days: int = 3) -> dict:
         for i in range(len(fc["time"]))
     ]
     return {"city": place["name"], "country": place.get("country"), "forecast": forecast}
+
+
+class CachedWeather:
+    """In-process stand-in for the get_weather MCP tool, for the web app.
+
+    Same ``ainvoke`` contract as the MCP tool (it returns the payload dict),
+    so the planner cannot tell them apart. Forecasts are cached for
+    ``ttl`` seconds (a daily forecast does not change by the minute, and
+    Open-Meteo rate-limits shared IPs); a fetch that takes longer than
+    ``timeout`` seconds raises TimeoutError, which the planner turns into
+    "weather unavailable; assuming no rain". Failures are cached for
+    ``fail_ttl`` seconds so an outage does not cost every request the
+    full timeout.
+    """
+
+    def __init__(self, ttl: float = 3600, timeout: float = 3.0, fail_ttl: float = 300,
+                 fetch=None, clock=time.monotonic) -> None:
+        self.ttl, self.timeout, self.fail_ttl = ttl, timeout, fail_ttl
+        self._fetch = fetch or get_weather
+        self._clock = clock
+        self._cache: dict[tuple, tuple[float, dict | Exception]] = {}
+        self._lock = asyncio.Lock()
+
+    async def ainvoke(self, args: dict) -> dict:
+        key = (str(args.get("city", "Tokyo")), int(args.get("days", 1)))
+        async with self._lock:  # one fetch at a time; the rest wait for the cache
+            hit = self._cache.get(key)
+            if hit is not None:
+                at, value = hit
+                fresh = self._clock() - at < (self.fail_ttl if isinstance(value, Exception) else self.ttl)
+                if fresh:
+                    if isinstance(value, Exception):
+                        raise value
+                    return value
+            try:
+                value = await asyncio.wait_for(asyncio.to_thread(self._fetch, *key), self.timeout)
+            except Exception as exc:  # noqa: BLE001 — cached, then re-raised to the planner
+                self._cache[key] = (self._clock(), exc)
+                raise
+            self._cache[key] = (self._clock(), value)
+            return value
 
 
 @mcp.tool()

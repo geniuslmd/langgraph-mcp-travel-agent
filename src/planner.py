@@ -405,6 +405,9 @@ _GRAPH = _compile()  # compiled once per process; state lives only in each call
 
 
 def _payload(out) -> dict:
+    """A tool result as a dict: in-process tools return one, MCP tools text."""
+    if isinstance(out, dict):
+        return out
     text = out[0]["text"] if isinstance(out, list) else str(out)
     return json.loads(text[text.index("{"):])
 
@@ -467,9 +470,9 @@ async def _main() -> None:
     parser.add_argument("--lang", choices=sorted(TEXT), default="ja")
     args = parser.parse_args()
 
-    from agent import load_tools
+    from live_server import CachedWeather
 
-    tools = {t.name: t for t in await load_tools()}
+    tools = {"get_weather": CachedWeather()}
     request = {"start_station": args.start, "tags": args.tags.split(","),
                "budget_jpy": args.budget, "people": args.people, "max_spots": args.max_spots,
                "start_time": args.start_time, "lang": args.lang,

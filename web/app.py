@@ -8,20 +8,30 @@ custom palette — warm cream paper, ink text, one persimmon accent.
 Trilingual UI (日本語 default / 中文 / English) via ?lang= or cookie; spot
 names and descriptions are localised in the data itself.
 
+Everything runs in-process: the planner, the rail router and the spot
+catalogue are plain function calls, and the weather comes from
+live_server.get_weather through a 1-hour cache with a 3-second timeout.
+MCP is the boundary for the chat agent (src/agent.py), not for this app,
+which would otherwise spawn two server subprocesses per worker.
+
 Security: every value interpolated into HTML goes through esc() — user
 input and data alike (station names, OSM/Wikipedia-derived spot names and
 descriptions, tool error text). A Content-Security-Policy that allows no
 scripts at all backs that up. The endpoints have no side effects beyond
-the language cookie, so there is no CSRF token.
+the language cookie, so there is no CSRF token. Request bodies are capped
+at MAX_BODY_BYTES, interest tags must be known tags, and POSTs are
+rate-limited per client IP (RATE_LIMIT per RATE_WINDOW_S seconds).
 """
 from __future__ import annotations
 
 import asyncio
 import html
-import json
 import logging
 import os
 import sys
+import time
+from collections import OrderedDict, deque
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,16 +43,119 @@ from fastapi import FastAPI, Form, Request  # noqa: E402
 from fastapi.responses import HTMLResponse  # noqa: E402
 from fastapi.staticfiles import StaticFiles  # noqa: E402
 
-from agent import load_tools  # noqa: E402
+import spots as catalogue  # noqa: E402
+from live_server import CachedWeather  # noqa: E402
 from planner import (BUDGET_RANGE, MAX_SPOTS_RANGE, PEOPLE_RANGE,  # noqa: E402
                      PlanRequestError, build_timed_plan)
 from rail_router import get_router  # noqa: E402
 
 log = logging.getLogger("web")
 
-app = FastAPI(title="Tokyo Day Trip Planner")
+MAX_BODY_BYTES = 8 * 1024  # the plan form is well under 1 KB
+RATE_LIMIT = 20            # POSTs per client IP ...
+RATE_WINDOW_S = 60         # ... per this many seconds
+RATE_MAX_CLIENTS = 10_000  # bound on the per-IP table
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    _state["tools"] = {"get_weather": CachedWeather()}
+    # Build the router (graph + walking links, ~1 s of CPU) and parse the
+    # spot catalogue off the event loop, before the first request needs them.
+    router = await asyncio.to_thread(get_router)
+    await asyncio.to_thread(catalogue.all_spots)
+    _state["stations"] = router.stations
+    _state["tags"] = known_tags()
+    yield
+
+
+def known_tags() -> list[str]:
+    """Interest tags offered in the form: those of the curated spots."""
+    return sorted({t for s in catalogue.all_spots() if s["tier"] == 1 for t in s["tags"]})
+
+
+app = FastAPI(title="Tokyo Day Trip Planner", lifespan=_lifespan)
 app.mount("/static", StaticFiles(directory=str(ROOT / "web" / "static")), name="static")
 _state: dict = {"tools": None, "stations": [], "tags": []}
+
+
+class _RateLimiter:
+    """Sliding-window count of requests per key, with a bounded key table."""
+
+    def __init__(self, limit: int, window: float, max_keys: int, clock=time.monotonic) -> None:
+        self.limit, self.window, self.max_keys, self.clock = limit, window, max_keys, clock
+        self._hits: OrderedDict[str, deque] = OrderedDict()
+
+    def allow(self, key: str) -> bool:
+        now = self.clock()
+        hits = self._hits.pop(key, None) or deque()
+        while hits and now - hits[0] >= self.window:
+            hits.popleft()
+        allowed = len(hits) < self.limit
+        if allowed:
+            hits.append(now)
+        self._hits[key] = hits  # most recent last
+        while len(self._hits) > self.max_keys:
+            self._hits.popitem(last=False)
+        return allowed
+
+
+_limiter = _RateLimiter(RATE_LIMIT, RATE_WINDOW_S, RATE_MAX_CLIENTS)
+
+
+class _BodyLimit:
+    """ASGI middleware: refuse request bodies over MAX_BODY_BYTES (413),
+    by Content-Length up front and by counting for chunked bodies.
+
+    Past the limit the app is told the client disconnected and whatever it
+    answers is replaced by the 413 page (FastAPI turns any body-parsing
+    error into its own 400, so raising through it would not work).
+    """
+
+    def __init__(self, app) -> None:
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+        length = dict(scope.get("headers") or []).get(b"content-length")
+        if length is not None and (not length.isdigit() or int(length) > MAX_BODY_BYTES):
+            return await _too_large(scope, receive, send)
+        seen = 0
+        over = False
+
+        async def limited():
+            nonlocal seen, over
+            if over:
+                return {"type": "http.disconnect"}
+            message = await receive()
+            seen += len(message.get("body", b""))
+            if seen > MAX_BODY_BYTES:
+                over = True
+                return {"type": "http.disconnect"}
+            return message
+
+        async def guarded_send(message):
+            if not over:
+                await send(message)
+
+        try:
+            await self.app(scope, limited, guarded_send)
+        except Exception:
+            if not over:
+                raise
+        if over:
+            await _too_large(scope, receive, send)
+
+
+async def _too_large(scope, receive, send):
+    request = Request(scope)
+    lang = pick_lang(request, request.query_params.get("lang"))
+    resp = _error_page(lang, STR[lang]["err_size"], status_code=413)
+    await resp(scope, receive, send)
+
+
+app.add_middleware(_BodyLimit)
 
 CSP = ("default-src 'self'; script-src 'none'; style-src 'self' 'unsafe-inline'; "
        "img-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
@@ -99,6 +212,7 @@ STR: dict[str, dict[str, str]] = {
         "err_time": "出発時刻は HH:MM で入力してください", "err_number": "数値の入力が正しくありません",
         "err_tags": "興味を 1 つ以上選んでください", "err_route": "経路が見つかりませんでした",
         "err_server": "処理中にエラーが発生しました。時間をおいて再度お試しください。",
+        "err_size": "リクエストが大きすぎます。", "err_rate": "リクエストが多すぎます。1 分ほど待ってからお試しください。",
     },
     "zh": {
         "tagline": "带约束的一日行程规划", "plan_h": "规划一日行程",
@@ -119,6 +233,7 @@ STR: dict[str, dict[str, str]] = {
         "err_time": "出发时间请按 HH:MM 填写", "err_number": "数字输入有误",
         "err_tags": "请至少选择一个兴趣", "err_route": "没有找到路线",
         "err_server": "处理时出错，请稍后再试。",
+        "err_size": "请求过大。", "err_rate": "请求过于频繁，请约一分钟后再试。",
     },
     "en": {
         "tagline": "A constraint-based day trip planner", "plan_h": "Plan a day trip",
@@ -140,6 +255,7 @@ STR: dict[str, dict[str, str]] = {
         "err_time": "Start time must be HH:MM", "err_number": "Invalid number",
         "err_tags": "Choose at least one interest", "err_route": "No route found",
         "err_server": "Something went wrong. Please try again later.",
+        "err_size": "The request is too large.", "err_rate": "Too many requests. Please wait a minute and try again.",
     },
 }
 
@@ -173,16 +289,28 @@ def pick_lang(request: Request, explicit: str | None) -> str:
     return "ja"
 
 
-@app.on_event("startup")
-async def _startup() -> None:
-    tools = {t.name: t for t in await load_tools()}
-    _state["tools"] = tools
-    # Build the in-process router (graph + walking links, ~1 s of CPU) off
-    # the event loop, before the first request needs it.
-    router = await asyncio.to_thread(get_router)
-    _state["stations"] = router.stations
-    spots = json.loads((ROOT / "data" / "spots.json").read_text(encoding="utf-8"))
-    _state["tags"] = sorted({t for s in spots for t in s["tags"]})
+def _client_ip(request: Request) -> str:
+    """The client address to rate-limit on.
+
+    Behind Render's load balancer every connection comes from the proxy, which
+    appends the real client address to X-Forwarded-For. With TRUST_PROXY=1
+    (set in render.yaml) the last entry is used: the one the proxy wrote, not
+    the ones a client can forge in front of it.
+    """
+    if os.environ.get("TRUST_PROXY") == "1":
+        forwarded = request.headers.get("x-forwarded-for", "")
+        last = forwarded.rsplit(",", 1)[-1].strip()
+        if last:
+            return last
+    return request.client.host if request.client else "unknown"
+
+
+def _rate_limited(request: Request, lang: str) -> HTMLResponse | None:
+    if _limiter.allow(_client_ip(request)):
+        return None
+    resp = _error_page(lang, STR[lang]["err_rate"], status_code=429)
+    resp.headers["Retry-After"] = str(RATE_WINDOW_S)
+    return resp
 
 
 HEAD = """
@@ -348,8 +476,13 @@ async def plan(
 ) -> HTMLResponse:
     lang = pick_lang(request, lang)
     s = STR[lang]
-    if not tags:
-        tags = ["观光"]
+    if (limited := _rate_limited(request, lang)) is not None:
+        return limited
+    # Only tags the form offers (this also caps how many there can be).
+    known = set(_state["tags"])
+    if any(t not in known for t in tags):
+        return _error_page(lang, s["err_tags"])
+    tags = sorted(set(tags)) or ["观光"]
     numbers = {"budget_jpy": _int_field(budget, *BUDGET_RANGE),
                "people": _int_field(people, *PEOPLE_RANGE),
                "max_spots": _int_field(max_spots, *MAX_SPOTS_RANGE)}
@@ -436,16 +569,16 @@ async def route(
 ) -> HTMLResponse:
     lang = pick_lang(request, lang)
     s = STR[lang]
+    if (limited := _rate_limited(request, lang)) is not None:
+        return limited
     from_station, to_station = from_station.strip(), to_station.strip()
     router = get_router()
     for name in (from_station, to_station):
         if not router.has_station(name):
             return _error_page(lang, s["err_station"], name)
     from_station, to_station = router.canonical(from_station), router.canonical(to_station)
-    out = await _state["tools"]["find_rail_route"].ainvoke(
-        {"from_station": from_station, "to_station": to_station}
-    )
-    payload = json.loads(out[0]["text"])
+    # Dijkstra is CPU-bound: keep it off the event loop.
+    payload = await asyncio.to_thread(router.route, from_station, to_station)
     if "error" in payload:
         return _error_page(lang, s["err_route"], payload["error"], status_code=404)
     legs = "".join(
