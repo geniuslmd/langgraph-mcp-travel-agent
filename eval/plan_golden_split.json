@@ -1,0 +1,39 @@
+{
+ "seed": 20261215,
+ "dev": [
+  "asakusa-temple",
+  "chofu-temple",
+  "fuchu-shrine",
+  "harajuku-shrine",
+  "ikebukuro-aquarium",
+  "kashiwa-park",
+  "kawagoe-temple",
+  "kichijoji-park",
+  "kiyosumi-garden",
+  "koganei-history",
+  "kokukoen-park",
+  "monzen-shrine",
+  "omiya-park",
+  "omiya-shrine",
+  "roppongi-art",
+  "sendagi-neighborhood",
+  "shakujii-park",
+  "shinjuku-park",
+  "tokyo-garden",
+  "tsurumi-temple",
+  "ueno-museum",
+  "yokohama-park"
+ ],
+ "heldout": [
+  "hachioji-hiking",
+  "kawasakidaishi-temple",
+  "kichijoji-temple",
+  "nakaurawa-park",
+  "nakayama-temple",
+  "nishitachikawa-park",
+  "oshiage-viewpoint",
+  "ryogoku-museum",
+  "shibamata-temple",
+  "takahata-temple"
+ ]
+}
