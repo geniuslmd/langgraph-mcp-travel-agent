@@ -6,7 +6,7 @@ import pytest
 from travel_agent import rail_router
 from travel_agent.rail_router import RailRouter, get_router
 
-ROUTE_KEYS = {"from", "to", "legs", "transfers", "ride_minutes", "distance_km",
+ROUTE_KEYS = {"from", "to", "legs", "transfers", "ride_minutes", "distance_km", "distance_estimated",
               "fare", "total_minutes_approx", "note"}
 
 

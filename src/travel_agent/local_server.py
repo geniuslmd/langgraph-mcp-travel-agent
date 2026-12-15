@@ -61,7 +61,7 @@ def station_lines(station: str) -> dict:
 def find_rail_route(from_station: str, to_station: str) -> dict:
     """Find a rail route between two stations, with its IC fare.
 
-    Dijkstra over the greater-Tokyo rail network (97 lines, 1,008 stations,
+    Dijkstra over the greater-Tokyo rail network (99 lines, 1,008 stations,
     built from MLIT N02 open data); through services count as no transfer,
     and candidate routes are ranked by minutes, transfers and fare. Times
     are estimates (timetable-checked on audited lines, modelled elsewhere)

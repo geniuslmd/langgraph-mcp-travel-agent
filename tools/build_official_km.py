@@ -76,6 +76,16 @@ PAGES: dict[str, str] = {
     "北総鉄道北総線": "北総鉄道", "埼玉高速鉄道線": "埼玉高速鉄道",
 }
 
+# 営業キロ set by a fare rule, not by the track ridden (旅客営業規則; the notes
+# of the Wikipedia articles 湘南新宿ライン and 宇都宮線, read 2026-12-15).
+# 湘南新宿ライン runs 赤羽–池袋 past 田端 (11.3 km) but is charged as by the
+# 埼京線, via 十条.
+RULE_KM = {("JR湘南新宿ライン", "赤羽", "池袋"): 5.5}
+# A ride through (not from or to) the station on the line is charged this
+# much more: 宇都宮線 trains take the 尾久 branch, charged as via 田端, 0.2 km
+# shorter (大宮–東京 30.3 km, not 30.5).
+PASS_THROUGH_KM = {"JR宇都宮・高崎線": {"尾久": -0.2}}
+
 _NUM = re.compile(r"(?<![\d.])(\d{1,3}\.\d)(?![\d.])")
 _LINK = re.compile(r"\[\[([^\]|#]+?)駅(?:\s*\([^)\]]*\))?(?:\|[^\]]*)?\]\]")
 _SPLIT = re.compile(r"^(.+)（[^）]+）$")
@@ -132,6 +142,7 @@ def cumulative_km(table: str) -> list[tuple[str, float]]:
     if "キロ" not in table[:4000] and "累計" not in table[:4000]:
         return []
     rows = []
+    cells: list[list[float]] = []
     for row in re.split(r"\n\|-[^\n]*", table):
         row = re.sub(r"<ref[^>]*/>|<ref[^>]*>.*?</ref>", "", row, flags=re.S)
         m = _LINK.search(row)
@@ -149,11 +160,34 @@ def cumulative_km(table: str) -> list[tuple[str, float]]:
             # Station-to-station + cumulative columns: the cumulative is
             # the second; a single number is the cumulative itself.
             rows.append((norm(m.group(1)), nums[1] if len(nums) >= 2 else nums[0]))
+            cells.append(nums)
+    if len(rows) >= 2 and len(cells[0]) >= 2 and len(cells[1]) >= 2:
+        # The first station has no station-to-station figure, so its numbers
+        # may be two cumulative columns (大崎: 2.0 from 品川, 0.0 from 大崎).
+        # Take the one the second row's own interval starts from.
+        step, total = cells[1][:2]
+        start = [n for n in cells[0] if abs(total - n - step) < 0.05]
+        if start:
+            rows[0] = (rows[0][0], start[0])
     if len(rows) >= 2 and rows[0][1] > rows[1][1] and rows[1][1] < 5:
         # Branch tables often print the junction's main-line distance in
         # the first row; the branch itself starts at 0.0 there.
         rows[0] = (rows[0][0], 0.0)
-    return rows if len(rows) >= 3 else []
+    return _rebase(rows) if len(rows) >= 3 else []
+
+
+def _rebase(rows: list[tuple[str, float]]) -> list[tuple[str, float]]:
+    """One running distance for a table whose cumulative column restarts at
+    a section boundary (埼京線: … 池袋 15.4, 板橋 1.8, 十条 3.5, 赤羽 5.5, 北赤羽
+    1.5 …), so the hop across the boundary has a distance too. A restart is a
+    drop to a positive value the column then climbs from; a column that
+    counts down to 0.0 (常磐快速線 north to 日暮里) is left alone."""
+    out, offset = [], 0.0
+    for i, (name, km) in enumerate(rows):
+        if 0 < i < len(rows) - 1 and 0 < km < rows[i - 1][1] and km < rows[i + 1][1]:
+            offset += rows[i - 1][1]
+        out.append((name, round(offset + km, 1)))
+    return out
 
 
 def plausible(official_km: float, geometry_km: float) -> bool:
@@ -187,6 +221,10 @@ def main() -> int:
         op = spec.get("operator", "")
         for a, b, _mins, geo_km in spec["edges"]:
             total += 1
+            if (line, a, b) in RULE_KM:
+                matched += 1
+                out.setdefault(line, {})[f"{a}|{b}"] = RULE_KM[(line, a, b)]
+                continue
             na = norm(_SPLIT.sub(r"\1", a))
             nb = norm(_SPLIT.sub(r"\1", b))
             # Every (table, occurrence of a, occurrence of b): a station can
@@ -217,6 +255,7 @@ def main() -> int:
                  "of the station tables in the listed Japanese Wikipedia line articles "
                  "(transcriptions of operator-published figures). Built by "
                  "tools/build_official_km.py; edges not listed keep geometry kilometres."),
+        "pass_through_km": PASS_THROUGH_KM,
         "edges_total": total, "edges_official": matched, "rejected_implausible": rejected,
         "sources": {k: sorted(v) for k, v in sorted(sources.items())},
     }

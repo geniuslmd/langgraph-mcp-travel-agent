@@ -6,7 +6,7 @@ Operators without a verified table contribute no fare — the result says
 which legs were priced and which were not, instead of guessing.
 
 Distances are official 営業キロ where data/edge_km_official.json has the
-edge (1,083 of 1,238 edges) and calibrated geometry kilometres elsewhere,
+edge (1,099 of 1,248 edges) and calibrated geometry kilometres elsewhere,
 so a leg that falls back to geometry near a band boundary can land one
 band off. JR East figures use the post-2026-03-14 幹線 table (IC fares);
 the ticket fare is the IC fare rounded up to the next 10 yen, per the

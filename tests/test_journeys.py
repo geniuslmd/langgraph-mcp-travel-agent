@@ -4,8 +4,9 @@ Expected lines follow the first (fastest) result of Yahoo!乗換案内 for a
 weekday 10:00 departure (eval/reference/journeys.json, searched
 2026-12-14), translated to the network's line names: e.g. 京急空港線特急
 羽田→浅草 is one train over 京急空港線, 京急本線 and 都営浅草線 (through
-service, no transfer); 湘南新宿ライン 新宿→横浜 runs over the 山手線 corridor
-and the 横須賀線 (品鶴線) track via 大崎 (no transfer).
+service, no transfer); 湘南新宿ライン 新宿→横浜 runs on to the 横須賀線
+(品鶴線) track at 大崎 (no transfer). The entries marked "stops" were not looked
+up there: they follow from each line's stops and through services.
 """
 
 import pytest
@@ -22,7 +23,13 @@ JOURNEYS = [
     ("東京", "三鷹", ["JR中央線"], 0),
     ("新宿", "東京", ["JR中央線"], 0),
     ("東京", "横浜", ["JR東海道線"], 0),
-    ("新宿", "横浜", ["JR山手線", "JR横須賀線"], 0),  # 湘南新宿ライン
+    ("新宿", "横浜", ["JR湘南新宿ライン", "JR横須賀線"], 0),
+    ("渋谷", "横浜", ["JR湘南新宿ライン", "JR横須賀線"], 0),
+    ("武蔵浦和", "新宿", ["JR埼京線"], 0),  # stops
+    ("浦和", "大崎", ["JR湘南新宿ライン"], 0),  # stops; rode a 北赤羽–川口 edge no train runs on
+    ("川越", "武蔵浦和", ["JR川越線", "JR埼京線"], 0),  # stops: 埼京線 trains run through to 川越
+    ("新宿", "新木場", ["JR埼京線", "りんかい線"], 0),  # stops
+    ("王子", "蒲田", ["JR京浜東北線"], 0),  # stops; was JR東北線 + JR東海道線
     ("大宮", "横浜", ["JR宇都宮・高崎線", "JR東海道線"], 0),  # 上野東京ライン
     ("池袋", "東京", ["東京メトロ丸ノ内線"], 0),
     ("上野", "北千住", ["東京メトロ日比谷線"], 0),
@@ -157,4 +164,28 @@ def test_omiya_tokyo_uses_real_track_and_official_km():
     assert all(leg["km"] == leg["km_official"] for leg in out["legs"])
     assert [u["fare_km"] for u in out["fare"]["fare_units"]] == [30.3]  # JR charges the shortest route
     net = _load("rail_network_full.json")
-    assert not [e for e in net["JR東北線"]["edges"] if "尾久" in e[:2]]
+    assert {"JR東北線", "JR赤羽線"}.isdisjoint(net)  # split by service
+    pairs = {frozenset(e[:2]) for spec in net.values() for e in spec["edges"]}
+    assert not pairs & {frozenset(p) for p in (("王子", "尾久"), ("尾久", "西日暮里"), ("北赤羽", "川口"),
+                                               ("与野", "大宮"), ("大宮", "東大宮"))}
+
+
+@pytest.mark.parametrize("a,b,km,charged", [
+    ("大宮", "東京", 30.3, 30.3),  # was 30.5: the 尾久 branch is charged as via 田端
+    ("大宮", "尾久", 22.1, 22.1),  # ... but not for a ride that ends at 尾久
+    ("浦和", "赤羽", 11.0, 11.0),
+    ("浦和", "大崎", 29.9, 29.9),  # 浦和–赤羽 was 13.33; 赤羽–池袋 charged via 十条, not 田端
+    ("武蔵浦和", "赤羽", 10.6, 10.6),  # had an estimated 北赤羽–赤羽 hop
+    ("大宮", "新宿", 28.3, 27.4),  # ridden on the 埼京線, charged 0.9 km less via 浦和
+])
+def test_leg_km_is_the_official_distance_of_the_line_ridden(a, b, km, charged):
+    out = get_router().route(a, b)
+    assert out["distance_km"] == km and not out["distance_estimated"]
+    assert not any(leg["km_estimated"] for leg in out["legs"])
+    assert [u["fare_km"] for u in out["fare"]["fare_units"]] == [charged]
+
+
+def test_estimated_km_are_flagged():
+    out = get_router().route("新宿", "横浜")  # 大崎–西大井 has no official figure
+    assert out["distance_estimated"]
+    assert [leg["km_estimated"] for leg in out["legs"]] == [False, True]

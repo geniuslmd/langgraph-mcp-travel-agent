@@ -29,9 +29,23 @@ router took a change between them for "the same train":
   営業キロ come from tools/build_official_km.py, run after this) and its
   minutes use the network's JR model (build_network.CATEGORY_PARAMS).
 
+- What is left of "JR東北線" still mixed 京浜東北線 and 埼京線, joined by a
+  snapped 北赤羽–川口 edge: 浦和→大崎 "stayed on the train" through it
+  (浦和→赤羽 13.33 km, official 11.0). "JR東海道線" mixed the 京浜東北線 local
+  stops with the 東海道線's own (東京–新橋–品川–川崎–横浜), and the 埼京線 and
+  湘南新宿ライン appeared as "JR赤羽線" + "JR山手線". These become, stop by
+  stop, the trains a rider sees:
+  "JR京浜東北線" 大宮–東京–横浜; "JR東海道線" its own five stops;
+  "JR埼京線" 大宮–武蔵浦和–赤羽–池袋–新宿–渋谷–恵比寿–大崎 (replacing JR赤羽線);
+  "JR湘南新宿ライン" 大宮–浦和–赤羽–池袋–…–大崎, on to JR横須賀線 (it passes
+  さいたま新都心, where its track has no platform); "JR宇都宮線" 大宮–土呂–東大宮;
+  and "JR常磐線" gets its own 日暮里–上野–東京. Edges that skip a stop
+  every train makes (与野–大宮, 大宮–東大宮, 浜松町–高輪ゲートウェイ) go.
+  Stops: ja.wikipedia.org articles of each line, checked 2026-12-15.
+
 Each line also gets ``timetable_edges``: the hops whose minutes are
-timetable values (PAIR_OVERRIDES), on which the router applies no express
-saving, as the timetable already reflects the train that runs there.
+timetable values (PAIR_OVERRIDES) or already a rapid's (the hops added
+here), on which the router applies no express saving.
 
 Official 営業キロ move with their edges. Order: tools/build_network.py,
 this, tools/build_official_km.py, tools/toei_run_times.py. Idempotent.
@@ -64,6 +78,23 @@ LOCAL_SHARED = 3  # 中野–東中野–大久保–新宿: the rapid runs here
 TOHOKU, RAPID = "JR東北線", "JR宇都宮・高崎線"
 SNAPPED = {frozenset(p) for p in (("王子", "尾久"), ("尾久", "西日暮里"), ("上中里", "尾久"))}
 RAPID_STOPS = ("大宮", "さいたま新都心", "浦和", "赤羽", "尾久", "上野", "東京")
+
+
+KEIHIN, SAIKYO, SHONAN = "JR京浜東北線", "JR埼京線", "JR湘南新宿ライン"
+UTSUNOMIYA, JOBAN, AKABANE, YAMANOTE = "JR宇都宮線", "JR常磐線", "JR赤羽線", "JR山手線"
+KEIHIN_STOPS = ("大宮", "さいたま新都心", "与野", "北浦和", "浦和", "南浦和", "蕨", "西川口", "川口", "赤羽",
+                "東十条", "王子", "上中里", "田端", "西日暮里", "日暮里", "鶯谷", "上野", "御徒町", "秋葉原",
+                "神田", "東京", "有楽町", "新橋", "浜松町", "田町", "高輪ゲートウェイ", "品川", "大井町", "大森",
+                "蒲田", "川崎", "鶴見", "新子安", "東神奈川", "横浜")
+SAIKYO_STOPS = ("大宮", "北与野", "与野本町", "南与野", "中浦和", "武蔵浦和", "北戸田", "戸田", "戸田公園",
+                "浮間舟渡", "北赤羽", "赤羽", "十条", "板橋", "池袋")
+FREIGHT_STOPS = ("池袋", "新宿", "渋谷", "恵比寿", "大崎")  # 山手貨物線: 埼京線 and 湘南新宿ライン
+SHONAN_STOPS = ("大宮", "浦和", "赤羽", *FREIGHT_STOPS)
+TOKAIDO_STOPS = ("東京", "新橋", "品川", "川崎", "横浜")
+UTSUNOMIYA_STOPS = ("大宮", "土呂", "東大宮")
+JOBAN_ADDED = ("日暮里", "上野", "東京")  # about half go on to 品川: a change at 東京 is assumed
+# 湘南新宿ライン runs 赤羽–池袋 past 田端 (11.3 km of track), not on the 赤羽線.
+VIA = {frozenset(("赤羽", "池袋")): "田端"}
 
 
 def _key(a: str, b: str, table: dict) -> str | None:
@@ -162,13 +193,57 @@ def _add_utsunomiya_rapid(network: dict, official: dict, coords: dict) -> None:
                                               "(straight-line km, JR minutes model)")
 
 
+def _split_by_service(network: dict, official: dict, coords: dict) -> None:
+    """京浜東北線, 埼京線, 湘南新宿ライン, 宇都宮線, 東海道線 and 常磐線 as ridden."""
+    old = (TOHOKU, AKABANE, TOKAIDO)
+    pool = {}
+    for line in (*old, YOKOSUKA, RAPID):
+        for e in network[line]["edges"]:
+            pool.setdefault(frozenset(e[:2]), e)
+    km = {}
+    for line in (*old, YOKOSUKA, RAPID, JOBAN, YAMANOTE):
+        for k, v in official.get(line, {}).items():
+            km.setdefault(frozenset(k.split("|")), v)
+    km |= {frozenset(("日暮里", "上野")): km[frozenset(("日暮里", "鶯谷"))] + km[frozenset(("鶯谷", "上野"))]}
+    dwell, per_km = CATEGORY_PARAMS["jr"]
+
+    def hops(stops: tuple, known: bool = True) -> list:
+        edges = []
+        for a, b in zip(stops, stops[1:]):
+            e = pool.get(frozenset((a, b))) if known else None
+            if e is None:
+                path = [a, *([VIA[frozenset((a, b))]] if frozenset((a, b)) in VIA else []), b]
+                geo = round(sum(_haversine_km(coords[x], coords[y]) for x, y in zip(path, path[1:])), 2)
+                e = [a, b, round(dwell + per_km * km.get(frozenset((a, b)), geo), 1), geo]
+            edges.append([a, b, e[2], e[3]])
+        return edges
+
+    template, note = network[TOHOKU], "split by service by tools/split_jr_services.py"
+    joban = network[JOBAN]
+    lines = {KEIHIN: hops(KEIHIN_STOPS), SAIKYO: hops(SAIKYO_STOPS) + hops(FREIGHT_STOPS),
+             SHONAN: hops(SHONAN_STOPS[:2], known=False) + hops(SHONAN_STOPS[1:]),
+             UTSUNOMIYA: hops(UTSUNOMIYA_STOPS), TOKAIDO: hops(TOKAIDO_STOPS),
+             JOBAN: joban["edges"] + hops(JOBAN_ADDED)}
+    for line in (TOHOKU, AKABANE):
+        network.pop(line)
+        official.pop(line, None)
+    for line, edges in lines.items():
+        network[line] = _new_line(joban if line == JOBAN else template, edges, note)
+        official[line] = {f"{a}|{b}": km[frozenset((a, b))] for a, b, *_ in edges if frozenset((a, b)) in km}
+
+
 def _mark_timetable_edges(network: dict) -> None:
-    for line in {ln for ln, _x, _y in PAIR_OVERRIDES} | {LOCAL, YOKOSUKA}:
+    rapid = {SAIKYO: FREIGHT_STOPS, JOBAN: JOBAN_ADDED}  # hops added as a rapid's
+    for line in {ln for ln, _x, _y in PAIR_OVERRIDES} | {LOCAL, YOKOSUKA, KEIHIN, *rapid}:
         if line not in network:
             continue
         timed = _timetable_minutes(SOBU if line == LOCAL else line)
         if line == YOKOSUKA:  # its 品川–新橋–東京 run copies the 東海道線 timetable hops
             timed = {**_timetable_minutes(TOKAIDO), frozenset(("東京", "新橋")): None}
+        if line in (TOKAIDO, KEIHIN):  # one override table each in build_network, by the N02 line name
+            timed = {**_timetable_minutes(TOKAIDO), **_timetable_minutes(TOHOKU), frozenset(("東京", "新橋")): None}
+        if line in rapid:
+            timed = dict.fromkeys(frozenset(p) for p in zip(rapid[line], rapid[line][1:]))
         found = sorted("|".join(sorted(e[:2])) for e in network[line]["edges"] if frozenset(e[:2]) in timed)
         if found:
             network[line]["timetable_edges"] = found
@@ -183,6 +258,8 @@ def split(network: dict, official: dict, coords: dict) -> None:
         _split_chuo_sobu_local(network, official)
     if RAPID not in network:
         _add_utsunomiya_rapid(network, official, coords)
+    if SAIKYO not in network:
+        _split_by_service(network, official, coords)
     _mark_timetable_edges(network)
     meta = official.get("_meta")
     if meta:
@@ -201,7 +278,7 @@ def main() -> int:
                        encoding="utf-8")
     OFFICIAL.write_text(json.dumps(dict(sorted(official.items())), ensure_ascii=False, indent=1) + "\n",
                         encoding="utf-8")
-    for line in (YOKOSUKA, LOCAL, RAPID):
+    for line in (YOKOSUKA, LOCAL, RAPID, KEIHIN, SAIKYO, SHONAN, UTSUNOMIYA, TOKAIDO, JOBAN):
         print(f"{line}: {len(network[line]['edges'])} edges, {len(official.get(line, {}))} with official km")
     return 0
 

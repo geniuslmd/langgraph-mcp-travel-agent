@@ -35,12 +35,14 @@ TRANSFER_DISCOMFORT_MIN = SEARCH_TRANSFER_COST[0]
 WALK_WEIGHT = 1.5
 # Fares count in the ranking of candidate routes: yen per minute of travel
 # time (a value-of-time of 2,400 yen/hour). Fares are not additive per hop,
-# so the search approximates them: one more search charges every change to
-# another operator (a new fare, roughly the base fare) at FARE_UNIT_JPY,
-# which finds the cheaper route (品川 + 京急 to 羽田 rather than りんかい線 +
-# モノレール) for the exact fare comparison in generalised_cost.
+# so the search approximates them: two more searches charge every change to
+# another operator (a new fare, roughly the base fare) at FARE_UNIT_JPY and
+# at twice that (the extra operator may cost more than its base fare). They
+# find the cheaper route (品川 + 京急 to 羽田 rather than りんかい線 + モノレール)
+# for the exact fare comparison in generalised_cost.
 YEN_PER_MINUTE = 40.0
 FARE_UNIT_JPY = 180  # a typical base IC fare (JR 146-157, Metro 180, Toei 180, private 140-160)
+FARE_SEARCH_UNITS = (1, 2)
 # Express trains: the hop minutes are all-stop estimates, but on JR and
 # private railways most riders of a long ride are on a rapid/express that
 # skips about half the stops, each skip saving ~1 min of braking, dwell and
@@ -56,7 +58,9 @@ NO_EXPRESS_LINES = frozenset({
     "京王電鉄動物園線", "京王電鉄競馬場線", "東武鉄道亀戸線", "東武鉄道大師線",
     "京浜急行電鉄大師線", "西武鉄道多摩川線", "西武鉄道多摩湖線", "西武鉄道豊島線",
     "西武鉄道西武園線", "流鉄流山線", "JR中央・総武線各駅停車",
-    "JR宇都宮・高崎線",  # its hops are already the rapid's stops
+    "JR京浜東北線",
+    # their hops are already the rapid's stops
+    "JR宇都宮・高崎線", "JR宇都宮線", "JR湘南新宿ライン", "JR東海道線",
 })
 # Continuing on the same line (or a through service) at an angle sharper
 # than this is a reversal at a branch junction: a change of train.
@@ -99,7 +103,7 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("練馬", "西武鉄道西武有楽町線", "新桜台", "西武鉄道池袋線", "中村橋"),
     ("新宿", "都営新宿線", "新宿三丁目", "京王電鉄京王線", "初台"),
     ("横浜", "東急電鉄東横線", "反町", "横浜高速鉄道みなとみらい21線", "新高島"),
-    ("大崎", "りんかい線", "大井町", "JR山手線", "五反田"),
+    ("大崎", "りんかい線", "大井町", "JR埼京線", "恵比寿"),
     ("羽沢横浜国大", "相模鉄道相鉄新横浜線", "西谷", "JR横須賀線", "武蔵小杉"),
     # Same operator (or shared track), different official line, same train
     ("京急蒲田", "京浜急行電鉄本線", "梅屋敷", "京浜急行電鉄空港線", "糀谷"),
@@ -114,24 +118,22 @@ THROUGH_SERVICES: tuple[tuple[str, str, str, str, str], ...] = (
     ("小平", "西武鉄道新宿線", "花小金井", "西武鉄道拝島線", "萩山"),
     ("西谷", "相模鉄道本線", "鶴ヶ峰", "相模鉄道相鉄新横浜線", "羽沢横浜国大"),
     # JR: the network splits by official line name; trains run across
-    ("東京", "JR東北線", "神田", "JR東海道線", "有楽町"),
     ("御茶ノ水", "JR総武線", "秋葉原", "JR中央・総武線各駅停車", "水道橋"),  # Chuo-Sobu local
     ("中野", "JR中央・総武線各駅停車", "東中野", "JR中央線", "高円寺"),  # ... on to 三鷹
     ("東京", "JR横須賀線", "新橋", "JR総武線", "新日本橋"),  # 横須賀・総武快速線
     ("立川", "JR中央線", "国立", "JR青梅線", "西立川"),
     ("拝島", "JR青梅線", "昭島", "JR五日市線", "熊川"),
-    ("大宮", "JR東北線", "さいたま新都心", "JR高崎線", "宮原"),
+    ("大宮", "JR埼京線", "北与野", "JR川越線", "日進"),
     # 上野東京ライン: 宇都宮線・高崎線 trains run through 東京 onto the 東海道線
-    ("東京", "JR宇都宮・高崎線", "上野", "JR東海道線", "有楽町"),
+    ("東京", "JR宇都宮・高崎線", "上野", "JR東海道線", "新橋"),
     ("大宮", "JR宇都宮・高崎線", "さいたま新都心", "JR高崎線", "宮原"),
-    ("大宮", "JR宇都宮・高崎線", "さいたま新都心", "JR東北線", "土呂"),
-    ("日暮里", "JR東北線", "鶯谷", "JR常磐線", "三河島"),
-    ("赤羽", "JR赤羽線", "十条", "JR東北線", "北赤羽"),
-    ("池袋", "JR赤羽線", "板橋", "JR山手線", "目白"),
-    ("横浜", "JR東海道線", "東神奈川", "JR根岸線", "桜木町"),
-    ("東神奈川", "JR横浜線", "大口", "JR東海道線", "横浜"),
+    ("大宮", "JR宇都宮・高崎線", "さいたま新都心", "JR宇都宮線", "土呂"),
+    ("大宮", "JR湘南新宿ライン", "浦和", "JR高崎線", "宮原"),
+    ("大宮", "JR湘南新宿ライン", "浦和", "JR宇都宮線", "土呂"),
+    ("横浜", "JR京浜東北線", "東神奈川", "JR根岸線", "桜木町"),
+    ("東神奈川", "JR横浜線", "大口", "JR京浜東北線", "横浜"),
     ("西船橋", "JR武蔵野線", "船橋法典", "JR京葉線", "二俣新町"),
-    ("大崎", "JR山手線", "五反田", "JR横須賀線", "西大井"),  # Shonan-Shinjuku / Sotetsu-JR
+    ("大崎", "JR湘南新宿ライン", "恵比寿", "JR横須賀線", "西大井"),  # Shonan-Shinjuku / Sotetsu-JR
 )
 _THROUGH = {(st, la, fa, lb, tb) for st, x, fx, y, ty in THROUGH_SERVICES
             for la, fa, lb, tb in ((x, fx, y, ty), (y, ty, x, fx))}
@@ -187,6 +189,10 @@ class RailRouter:
         # Hops whose minutes are timetable values already (no express saving).
         self._timetable = {(name, frozenset(pair.split("|"))) for name, spec in network.items()
                            for pair in spec.get("timetable_edges", ())}
+        # line -> {station: km}: the fare-rule correction to the 営業キロ of a
+        # ride through that station (宇都宮線 trains via 尾久, see
+        # tools/build_official_km.py).
+        self._pass_through = _load("edge_km_official.json")["_meta"].get("pass_through_km", {})
         self._coords = _load("station_coords.json")
         # (station, line) where the line branches: the only places a
         # same-line reversal is possible (a curving line such as Yurikamome's
@@ -295,12 +301,13 @@ class RailRouter:
             # Same keys as a real route, so callers never branch on shape.
             return {"from": from_station, "to": to_station, "legs": [],
                     "transfers": 0, "ride_minutes": 0, "distance_km": 0.0,
+                    "distance_estimated": False,
                     "fare": route_fare([]), "total_minutes_approx": 0,
                     "note": "Same station — no travel needed."}
         candidates = []
         seen = set()
         searches = [(tc, 0.0) for tc in SEARCH_TRANSFER_COST]
-        searches.append((SEARCH_TRANSFER_COST[0], FARE_UNIT_JPY / YEN_PER_MINUTE))
+        searches += [(SEARCH_TRANSFER_COST[0], n * FARE_UNIT_JPY / YEN_PER_MINUTE) for n in FARE_SEARCH_UNITS]
         for transfer_cost, fare_unit_cost in searches:
             edges = self._search(from_station, to_station, transfer_cost, fare_unit_cost)
             if edges is None:
@@ -507,6 +514,10 @@ class RailRouter:
         legs: list[dict] = []
         for a, b, line, mins, km, exact, new_train in edges:
             if legs and legs[-1]["line"] == line and not new_train:
+                fix = self._pass_through.get(line, {}).get(a, 0.0)
+                legs[-1]["km"] += fix
+                legs[-1]["km_official"] += fix
+            if legs and legs[-1]["line"] == line and not new_train:
                 legs[-1]["to"] = b
                 legs[-1]["stops"] += 1
                 legs[-1]["minutes"] += mins
@@ -525,6 +536,9 @@ class RailRouter:
             leg["minutes"] = round(leg["minutes"], 1)
             leg["km"] = round(leg["km"], 2)
             leg["km_official"] = round(leg["km_official"], 2)
+            # km is the operator's published 営業キロ for every hop, or some
+            # hops are our estimate from track geometry.
+            leg["km_estimated"] = leg["operator"] != "徒歩" and abs(leg["km"] - leg["km_official"]) > 0.005
         ride = sum(e[3] for e in edges)
         trains = [leg for leg in legs if leg["operator"] != "徒歩"]
         transfers = sum(1 for leg in trains[1:] if not leg.get("through"))
@@ -534,13 +548,16 @@ class RailRouter:
             "legs": legs,
             "transfers": transfers,
             "ride_minutes": round(ride, 1),
-            "distance_km": round(sum(e[4] for e in edges), 1),
+            "distance_km": round(sum(leg["km"] for leg in legs), 1),
+            "distance_estimated": any(leg["km_estimated"] for leg in legs),
             "fare": route_fare(legs, shortest_km=self.shortest_km),
             "total_minutes_approx": round(ride + transfers * TRANSFER_PENALTY_MIN),
             "note": ("Times are per-hop estimates (all-stop speeds, less a flat allowance per "
                      "hop for rapid/express trains on JR and private lines) plus a 5 min/transfer "
                      "allowance; not a timetable. Through services (e.g. 京急⇄都営浅草線) count "
-                     "as no transfer."),
+                     "as no transfer. km is the operators' 営業キロ for the line ridden; legs with "
+                     "km_estimated include hops measured on track geometry. JR charges the "
+                     "shortest route: see fare.fare_units for the distance charged."),
         }
 
 

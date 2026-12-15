@@ -83,7 +83,7 @@ def test_keio_and_seibu_anchors():
 
 def test_tokyu_anchors_and_flat_lines():
     r = get_router()
-    for a, b, expected in [("渋谷", "横浜", 309), ("渋谷", "自由が丘", 180)]:
+    for a, b, expected in [("代官山", "横浜", 309), ("渋谷", "自由が丘", 180)]:
         out = r.route(a, b)
         assert out["fare"]["fare_ic_jpy"] == expected, (a, b, out["fare"], out["distance_km"])
     assert band_fare("東急電鉄", 3.0, "東急電鉄世田谷線") == 160
