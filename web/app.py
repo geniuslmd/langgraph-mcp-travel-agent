@@ -183,13 +183,22 @@ def _wiki_credit(t: dict) -> str:
             " (CC BY-SA 4.0)")
 
 
+SECURITY_HEADERS = {"Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff",
+                    "Referrer-Policy": "same-origin"}
+
+
+def _secure(resp):
+    for k, v in SECURITY_HEADERS.items():
+        resp.headers.setdefault(k, v)
+    return resp
+
+
 @app.middleware("http")
 async def _security_headers(request: Request, call_next):
-    resp = await call_next(request)
-    resp.headers.setdefault("Content-Security-Policy", CSP)
-    resp.headers.setdefault("X-Content-Type-Options", "nosniff")
-    resp.headers.setdefault("Referrer-Policy", "same-origin")
-    return resp
+    # Normal responses. The 500 page is rendered outside this middleware
+    # (by Starlette's ServerErrorMiddleware), so every HTML page also sets
+    # the headers itself in _chrome().
+    return _secure(await call_next(request))
 
 LANGS = ("ja", "zh", "en")
 
@@ -366,7 +375,7 @@ def _chrome(lang: str, body: str, status_code: int = 200) -> HTMLResponse:
   <footer class="mt-8 text-[11.5px] leading-relaxed text-neutral-500 px-1">{ATTRIBUTION}</footer>
 </div>
 </body></html>"""
-    resp = HTMLResponse(page, status_code=status_code)
+    resp = _secure(HTMLResponse(page, status_code=status_code))
     resp.set_cookie("lang", lang, max_age=60 * 60 * 24 * 365, samesite="lax")
     return resp
 

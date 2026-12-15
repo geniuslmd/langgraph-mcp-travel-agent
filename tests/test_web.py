@@ -247,3 +247,18 @@ def test_price_note_is_shown_in_the_page_language(client):
     r = client.post("/plan?lang=en", data={"start_station": "赤羽橋", "tags": "展望", "rain": "sun",
                                            "max_spots": "1", "budget": "100000", "people": "1"})
     assert r.status_code == 200 and "Main Deck only" in r.text and "メインデッキ" not in r.text
+
+
+def test_error_pages_carry_the_security_headers(client, monkeypatch):
+    # Regression: the 500 page is rendered by Starlette's ServerErrorMiddleware,
+    # outside the header middleware, so it went out without CSP / nosniff.
+
+    async def boom(*a, **k):
+        raise RuntimeError("internal detail")
+    monkeypatch.setattr(web_app, "build_timed_plan", boom)
+    r = client.post("/plan", data={"start_station": "上野", "tags": "艺术", "rain": "sun"})
+    assert r.status_code == 500 and "internal detail" not in r.text
+    assert "script-src 'none'" in r.headers["content-security-policy"]
+    assert r.headers["x-content-type-options"] == "nosniff"
+    big = client.post("/plan", data={"start_station": "上野", "tags": ["艺术"] * 2000})
+    assert big.status_code == 413 and big.headers["x-content-type-options"] == "nosniff"
