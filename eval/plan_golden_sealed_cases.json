@@ -1,0 +1,443 @@
+{
+ "_meta": {
+  "about": "Held-out plan set 2. Written by the reviewer, who does not tune the ranking. Expectations were fixed from local knowledge and the sights' public information before any plan was run; only the existence of stations and sight ids in the catalogue was checked (catalogue at a653c7c). To be scored once, after the ranking is frozen.",
+  "request": "Defaults as eval/plan_golden.py: start 09:30, date 2026-12-16 (Wednesday), no rain, 1 person, budget 5000 JPY. A case may override date, budget_jpy or start_time; the scorer must pass these through.",
+  "checks": "Same meaning as eval/plan_golden.json: any_of (one spot from each group; name_ja or name_ja@station), must_not_include, max_hop_min, max_travel_share. A case with only must_not_include passes with an empty plan.",
+  "written": "2026-12-15",
+  "count": 24
+ },
+ "cases": [
+  {
+   "id": "h2-01",
+   "category": "international",
+   "start": "御成門",
+   "tags": [
+    "landmark",
+    "viewpoint"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "東京タワー"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "東京タワーは御成門から徒歩圏。ランドマークを頼んで外す理由がない。"
+  },
+  {
+   "id": "h2-02",
+   "category": "international",
+   "start": "豊洲",
+   "tags": [
+    "art",
+    "experience"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "チームラボプラネッツ"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "チームラボプラネッツは隣の新豊洲。豊洲でアート体験と言えばここ。"
+  },
+  {
+   "id": "h2-03",
+   "category": "international",
+   "start": "東銀座",
+   "tags": [
+    "market",
+    "food"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "築地場外市場"
+    ]
+   ],
+   "max_hop_min": 20,
+   "max_travel_share": 0.45,
+   "why": "築地場外市場は東銀座から徒歩数分、朝のうちに行く場所。"
+  },
+  {
+   "id": "h2-04",
+   "category": "international",
+   "start": "浅草橋",
+   "tags": [
+    "anime",
+    "electronics"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "秋葉原電気街"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "秋葉原電気街は総武線で 1 駅。"
+  },
+  {
+   "id": "h2-05",
+   "category": "japan",
+   "start": "溜池山王",
+   "tags": [
+    "shrine"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "日枝神社@赤坂見附"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "山王日枝神社は駅の真上の丘。江戸三大祭の神社。"
+  },
+  {
+   "id": "h2-06",
+   "category": "japan",
+   "start": "永福町",
+   "tags": [
+    "shrine"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "大宮八幡宮"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "大宮八幡宮は『東京のへそ』、永福町・西永福から徒歩。"
+  },
+  {
+   "id": "h2-07",
+   "category": "japan",
+   "start": "北小金",
+   "tags": [
+    "temple"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "本土寺",
+     "東漸寺@北小金"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "本土寺（あじさい寺）か東漸寺。北小金で寺ならこのどちらか。"
+  },
+  {
+   "id": "h2-08",
+   "category": "japan",
+   "start": "越谷",
+   "tags": [
+    "shrine"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "久伊豆神社@北越谷"
+    ]
+   ],
+   "max_hop_min": 30,
+   "max_travel_share": 0.45,
+   "why": "久伊豆神社は越谷の総鎮守で藤の名所、隣の北越谷が最寄り。"
+  },
+  {
+   "id": "h2-09",
+   "category": "japan",
+   "start": "西武球場前",
+   "tags": [
+    "temple"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "本堂 (狭山不動尊)",
+     "金乗院(山口観音)"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "狭山不動尊と山口観音は球場のすぐ隣。"
+  },
+  {
+   "id": "h2-10",
+   "category": "park_garden",
+   "start": "西ヶ原",
+   "tags": [
+    "park"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "飛鳥山公園"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "飛鳥山公園は西ヶ原から徒歩、江戸以来の花見の名所。"
+  },
+  {
+   "id": "h2-11",
+   "category": "park_garden",
+   "start": "用賀",
+   "tags": [
+    "park",
+    "nature"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "砧公園"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "砧公園は用賀から歩いて行く広い都立公園。"
+  },
+  {
+   "id": "h2-12",
+   "category": "park_garden",
+   "start": "柏の葉キャンパス",
+   "tags": [
+    "park"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "柏の葉公園"
+    ]
+   ],
+   "max_hop_min": 35,
+   "max_travel_share": 0.5,
+   "why": "県立柏の葉公園がこの駅の公園の本命（徒歩かバス）。"
+  },
+  {
+   "id": "h2-13",
+   "category": "park_garden",
+   "start": "三ツ沢上町",
+   "tags": [
+    "park"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "三ツ沢公園"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "三ツ沢公園は駅のすぐ上。"
+  },
+  {
+   "id": "h2-14",
+   "category": "museum",
+   "start": "清澄白河",
+   "tags": [
+    "art",
+    "museum"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "東京都現代美術館"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "東京都現代美術館は清澄白河から徒歩。水曜は開館。"
+  },
+  {
+   "id": "h2-15",
+   "category": "museum",
+   "start": "三鷹",
+   "tags": [
+    "art_museum"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "三鷹の森ジブリ美術館"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "三鷹の森ジブリ美術館。火曜休みで水曜は開館（予約制の注記つきでよい）。"
+  },
+  {
+   "id": "h2-16",
+   "category": "museum",
+   "start": "白金台",
+   "tags": [
+    "art_museum",
+    "architecture"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "東京都庭園美術館"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "東京都庭園美術館（旧朝香宮邸）は白金台から徒歩 6 分。月曜休みで水曜は開館。"
+  },
+  {
+   "id": "h2-17",
+   "category": "multi_tag",
+   "start": "巣鴨",
+   "tags": [
+    "temple",
+    "neighborhood"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "高岩寺",
+     "巣鴨地蔵通り商店街"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "とげぬき地蔵（高岩寺）と地蔵通り商店街。巣鴨でこの 2 つのどちらも出ないのはおかしい。"
+  },
+  {
+   "id": "h2-18",
+   "category": "multi_tag",
+   "start": "中野",
+   "tags": [
+    "shopping",
+    "culture"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "中野ブロードウェイ"
+    ]
+   ],
+   "max_hop_min": 25,
+   "max_travel_share": 0.45,
+   "why": "中野ブロードウェイは駅北口のアーケードの先。"
+  },
+  {
+   "id": "h2-19",
+   "category": "multi_tag",
+   "start": "桜木町",
+   "tags": [
+    "shrine",
+    "park"
+   ],
+   "max_spots": 3,
+   "any_of": [
+    [
+     "伊勢山皇大神宮",
+     "掃部山公園"
+    ]
+   ],
+   "max_hop_min": 20,
+   "max_travel_share": 0.45,
+   "why": "伊勢山皇大神宮（横浜総鎮守）か隣の掃部山公園。どちらも桜木町から徒歩。"
+  },
+  {
+   "id": "h2-20",
+   "category": "constrained",
+   "start": "葛西臨海公園",
+   "tags": [
+    "aquarium"
+   ],
+   "max_spots": 2,
+   "must_not_include": [
+    "葛西臨海水族園"
+   ],
+   "max_hop_min": 60,
+   "max_travel_share": 0.6,
+   "date": "2026-12-16",
+   "why": "葛西臨海水族園は水曜休園（祝日を除く）。2026-12-16 は水曜なので入れてはいけない。"
+  },
+  {
+   "id": "h2-21",
+   "category": "constrained",
+   "start": "目黒",
+   "tags": [
+    "art_museum"
+   ],
+   "max_spots": 2,
+   "must_not_include": [
+    "東京都庭園美術館"
+   ],
+   "max_hop_min": 60,
+   "max_travel_share": 0.6,
+   "date": "2026-12-21",
+   "why": "東京都庭園美術館は月曜休館。2026-12-21（月）に入れてはいけない。"
+  },
+  {
+   "id": "h2-22",
+   "category": "constrained",
+   "start": "六本木一丁目",
+   "tags": [
+    "viewpoint",
+    "night_view"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "麻布台ヒルズ",
+     "東京都庁展望室",
+     "カレッタ汐留 スカイレストラン"
+    ]
+   ],
+   "must_not_include": [
+    "六本木ヒルズ展望台",
+    "東京タワー",
+    "東京スカイツリー",
+    "渋谷スカイ"
+   ],
+   "max_hop_min": 30,
+   "max_travel_share": 0.45,
+   "budget_jpy": 1000,
+   "why": "予算 1,000 円では有料の展望台は入らない。無料の展望（麻布台ヒルズ、都庁、カレッタ汐留）のどれかは行ける。"
+  },
+  {
+   "id": "h2-23",
+   "category": "constrained",
+   "start": "西新宿",
+   "tags": [
+    "viewpoint",
+    "night_view"
+   ],
+   "max_spots": 2,
+   "any_of": [
+    [
+     "東京都庁展望室"
+    ]
+   ],
+   "max_hop_min": 20,
+   "max_travel_share": 0.45,
+   "start_time": "19:00",
+   "why": "19 時発でも都庁展望室は開いていて（最終入場 21:30）無料、西新宿から徒歩。"
+  },
+  {
+   "id": "h2-24",
+   "category": "constrained",
+   "start": "浜松町",
+   "tags": [
+    "garden"
+   ],
+   "max_spots": 2,
+   "must_not_include": [
+    "旧芝離宮恩賜庭園",
+    "浜離宮恩賜庭園"
+   ],
+   "max_hop_min": 60,
+   "max_travel_share": 0.7,
+   "start_time": "16:45",
+   "why": "16:45 発では旧芝離宮（最終入園 16:30・17 時閉園）も浜離宮も間に合わない。"
+  }
+ ]
+}
