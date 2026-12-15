@@ -138,6 +138,8 @@ class PlanState(TypedDict, total=False):
     assume_rain: bool | None
     rainy: bool
     weather_note: str
+    weather_source: str  # "forced", "forecast" or "unavailable"
+    precip_pct: int
     candidates: list[dict]
     excluded: list[str]
     selected: list[dict]
@@ -305,7 +307,8 @@ def _admissions(selected: list[dict], legs: list[dict], people: int) -> int:
 async def _fetch_weather(state: PlanState, config) -> PlanState:
     if state.get("assume_rain") is not None:
         rainy = bool(state["assume_rain"])
-        return {"rainy": rainy, "weather_note": f"rain assumption forced by caller: rainy={rainy}"}
+        return {"rainy": rainy, "weather_source": "forced",
+                "weather_note": f"rain assumption forced by caller: rainy={rainy}"}
     # Contract: get_weather returns {"forecast": [{"date", "temp_max_c",
     # "temp_min_c", "precip_prob_max_pct"}]} or {"error": ...}. Best effort:
     # any failure means "assume no rain", never a failed plan.
@@ -314,17 +317,19 @@ async def _fetch_weather(state: PlanState, config) -> PlanState:
         out = await tools["get_weather"].ainvoke({"city": "Tokyo", "days": 1})
         payload = _payload(out)
     except Exception as exc:  # noqa: BLE001 — network/tool failure
-        return {"rainy": False, "weather_note": f"weather unavailable ({type(exc).__name__}); assuming no rain"}
+        return {"rainy": False, "weather_source": "unavailable",
+                "weather_note": f"weather unavailable ({type(exc).__name__}); assuming no rain"}
     if "error" in payload or not payload.get("forecast"):
         reason = payload.get("error", "empty forecast")
-        return {"rainy": False, "weather_note": f"weather unavailable ({reason}); assuming no rain"}
+        return {"rainy": False, "weather_source": "unavailable",
+                "weather_note": f"weather unavailable ({reason}); assuming no rain"}
     today = payload["forecast"][0]
     precip = today.get("precip_prob_max_pct")
     if precip is None:
-        return {"rainy": False,
+        return {"rainy": False, "weather_source": "unavailable",
                 "weather_note": f"{today.get('date', '?')}: no precipitation forecast; assuming no rain"}
     rainy = precip >= RAIN_PRECIP_THRESHOLD
-    return {"rainy": rainy,
+    return {"rainy": rainy, "weather_source": "forecast", "precip_pct": precip,
             "weather_note": f"{today.get('date', '?')}: precip {precip}% -> {'rain mode' if rainy else 'normal mode'}"}
 
 
@@ -475,6 +480,9 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "station": spot["station"], "tier": spot.get("tier", 1),
             "travel_min": leg["minutes"], "walk_min": leg["walk_min"],
             "route_lines": [x["line"] for x in (leg["route"] or {}).get("legs", [])],
+            # Rail fare of this move per person (IC); None when part of it is
+            # unpriced, 0 on foot.
+            "fare_jpy": (f.get("fare_ic_jpy") if f.get("complete") else None) if leg["route"] else 0,
             "arrive": _fmt(leg["arrive"]), "wait_min": leg["wait"],
             "visit": f"{_fmt(leg['start'])}-{_fmt(leg['end'])}",
             "cost_jpy": visit_cost(spot, leg["start"]),
@@ -488,6 +496,8 @@ async def build_timed_plan(tools: dict, request: dict) -> dict:
             "total_travel_min": sum(t["travel_min"] for t in timeline),
             "total_cost_jpy": final["total_cost_jpy"],
             "fare_total_jpy": fare_total * people, "fare_complete": fare_complete,
+            "weather": {"rainy": final.get("rainy", False), "source": final.get("weather_source", "unavailable"),
+                        "precip_pct": final.get("precip_pct")},
             "text": final["itinerary"], "base_plan": final, "request": request}
 
 

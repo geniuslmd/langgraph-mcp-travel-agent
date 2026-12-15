@@ -5,6 +5,12 @@ LANGS = ("ja", "zh", "en")
 
 STR: dict[str, dict[str, str]] = {
     "ja": {
+        "title": "東京デイトリップ", "fare": "運賃", "fare_total": "交通費合計", "fare_partial": "一部未定価",
+        "on_foot": "徒歩",
+        "wx_forced_rain": "雨を想定（指定）", "wx_forced_sun": "雨なしを想定（指定）",
+        "wx_forecast_rain": "予報: 降水確率 {p}% → 雨の日プラン（屋内優先）",
+        "wx_forecast_sun": "予報: 降水確率 {p}% → 通常プラン",
+        "wx_unavailable": "天気予報を取得できず、雨なしで計画",
         "tagline": "条件つき一日行程プランナー", "plan_h": "一日行程をつくる",
         "start": "出発駅", "tags": "興味", "budget": "予算（入場料合計の上限）",
         "people": "人数", "time": "出発時刻", "maxspots": "スポット上限",
@@ -29,6 +35,12 @@ STR: dict[str, dict[str, str]] = {
         "err_rate": "リクエストが多すぎます。1 分ほど待ってからお試しください。",
     },
     "zh": {
+        "title": "东京一日游", "fare": "车费", "fare_total": "交通费合计", "fare_partial": "部分未定价",
+        "on_foot": "步行",
+        "wx_forced_rain": "按下雨安排（手动指定）", "wx_forced_sun": "按不下雨安排（手动指定）",
+        "wx_forecast_rain": "预报：降水概率 {p}% → 雨天方案（室内优先）",
+        "wx_forecast_sun": "预报：降水概率 {p}% → 常规方案",
+        "wx_unavailable": "未能获取天气预报，按不下雨安排",
         "tagline": "带约束的一日行程规划", "plan_h": "规划一日行程",
         "start": "出发站", "tags": "兴趣", "budget": "预算（门票合计上限）",
         "people": "人数", "time": "出发时间", "maxspots": "最多景点",
@@ -51,6 +63,12 @@ STR: dict[str, dict[str, str]] = {
         "err_size": "请求过大。", "err_rate": "请求过于频繁，请约一分钟后再试。",
     },
     "en": {
+        "title": "Tokyo Day Trip", "fare": "Fare", "fare_total": "Fares", "fare_partial": "partly unpriced",
+        "on_foot": "On foot",
+        "wx_forced_rain": "Assuming rain (your choice)", "wx_forced_sun": "Assuming no rain (your choice)",
+        "wx_forecast_rain": "Forecast: {p}% chance of rain → rainy-day plan (indoors first)",
+        "wx_forecast_sun": "Forecast: {p}% chance of rain → normal plan",
+        "wx_unavailable": "No forecast available; planned for no rain",
         "tagline": "A constraint-based day trip planner", "plan_h": "Plan a day trip",
         "start": "Start station", "tags": "Interests", "budget": "Budget (max total admission)",
         "people": "People", "time": "Start time", "maxspots": "Max spots",

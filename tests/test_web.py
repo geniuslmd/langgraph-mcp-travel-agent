@@ -1,6 +1,7 @@
 """Web UI: escaping, validation and error pages (no MCP subprocesses:
 the tools are in-process wrappers around the real server functions)."""
 import asyncio
+import re
 import subprocess
 import sys
 
@@ -265,3 +266,25 @@ def test_error_pages_carry_the_security_headers(client, monkeypatch):
 def test_form_sends_tag_ids_and_shows_localised_labels(client, lang, label):
     r = client.get(f"/?lang={lang}")
     assert 'value="indoor"' in r.text and f">{label}</span>" in r.text
+
+
+def test_pages_have_a_title(client):
+    assert "<title>東京デイトリップ</title>" in client.get("/?lang=ja").text
+    r = client.post("/route?lang=en", data={"from_station": "上野", "to_station": "品川"})
+    assert "<title>上野 → 品川 · Tokyo Day Trip</title>" in r.text
+
+
+def test_route_page_shows_the_fare(client):
+    r = client.post("/route?lang=ja", data={"from_station": "四谷三丁目", "to_station": "東池袋"})
+    assert "運賃 ¥209" in r.text
+
+
+def test_plan_shows_weather_mode_lines_and_fares(client):
+    # Forecast 20 % (fixture): normal plan, and each rail move shows its lines and fare.
+    r = client.post("/plan?lang=en", data={"start_station": "上野", "tags": ["art", "history"], "rain": "auto",
+                                           "max_spots": "4", "budget": "5000", "people": "2"})
+    assert "Forecast: 20% chance of rain → normal plan" in r.text
+    assert re.search(r"· JR[^<·]+ · Fare ¥\d+/person", r.text)
+    assert re.search(r"Fares ¥\d+", r.text)
+    r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "art", "rain": "rain"})
+    assert "雨を想定（指定）" in r.text

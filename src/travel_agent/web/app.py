@@ -269,6 +269,16 @@ async def index(request: Request, lang: str | None = None) -> HTMLResponse:
     return _render("index.html", lang, stations=_state["stations"], tags=tags)
 
 
+def _weather_text(weather: dict, s: dict) -> str:
+    """How the plan treated the weather, in words."""
+    if weather["source"] == "forced":
+        return s["wx_forced_rain"] if weather["rainy"] else s["wx_forced_sun"]
+    if weather["source"] == "forecast":
+        key = "wx_forecast_rain" if weather["rainy"] else "wx_forecast_sun"
+        return s[key].format(p=weather["precip_pct"])
+    return s["wx_unavailable"]
+
+
 @app.post("/plan", response_class=HTMLResponse)
 async def plan(
     request: Request,
@@ -309,6 +319,8 @@ async def plan(
         return _error_page(lang, message, str(exc))
     return _render("plan.html", lang, shown=out["request"], timeline=out["timeline"], dropped=out["dropped"],
                    total_travel_min=out["total_travel_min"], total_cost_jpy=out["total_cost_jpy"],
+                   fare_total_jpy=out["fare_total_jpy"], fare_complete=out["fare_complete"],
+                   weather=_weather_text(out["weather"], s),
                    name_key={"ja": "name_ja", "zh": "name", "en": "name_en"}[lang],
                    desc_key={"ja": "desc_ja", "zh": "desc_zh", "en": "desc_en"}[lang])
 
@@ -336,8 +348,10 @@ async def route(
         return _error_page(lang, s["err_route"], payload["error"], status_code=404)
     # Python's round() (half to even), as the page has always shown it.
     legs = [dict(leg, color=line_color(leg["line"]), minutes=round(leg["minutes"])) for leg in payload["legs"]]
+    fare = payload.get("fare") or {}
     return _render("route.html", lang, from_station=from_station, to_station=to_station, legs=legs,
-                   transfers=payload["transfers"], total_minutes=round(payload["total_minutes_approx"]))
+                   transfers=payload["transfers"], total_minutes=round(payload["total_minutes_approx"]),
+                   fare_jpy=fare.get("fare_ic_jpy"), fare_complete=bool(fare.get("complete")))
 
 
 @app.exception_handler(RequestValidationError)

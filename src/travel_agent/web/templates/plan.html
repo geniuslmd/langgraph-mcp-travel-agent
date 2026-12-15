@@ -1,10 +1,12 @@
 {% extends "base.html" %}
+{% block title %}{{ shown.start_station }} · {{ s.title }}{% endblock %}
 {% from "macros.html" import back %}
 {% block body %}
 <main class="mt-7">
   <div class="flex items-baseline justify-between px-1">
     <h2 class="text-base font-semibold">{{ shown.start_station }} {{ s.depart }} · {{ shown.start_time }} · {{ shown.people }} {{ s.persons }}</h2>
   </div>
+  <p class='text-[11.5px] text-neutral-500 mt-1.5 px-1'>{{ s.weather }}: {{ weather }}</p>
   <div class="mt-4">
   {%- if timeline -%}
   <div>
@@ -16,7 +18,10 @@
     <div class="tl-dot absolute left-1/2 -translate-x-1/2 top-[19px]"></div>
   </div>
   <div class="flex-1 min-w-0 pb-7">
-    {% if not loop.first %}<div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>{{ s.move }} {{ t.travel_min }} {{ s.min }}</div>{% endif %}
+    {% if not loop.first %}<div class='text-[11px] tracking-[0.14em] text-neutral-400 mb-2'>{{ s.move }} {{ t.travel_min }} {{ s.min }}
+      {%- set lines = t.route_lines | reject("equalto", "徒歩連絡") | list %}
+      · {{ lines | join(" → ") if lines else s.on_foot }}
+      {%- if lines %} · {{ s.fare }} {% if t.fare_jpy is none %}{{ s.fare_partial }}{% else %}¥{{ t.fare_jpy }}{{ s.per_person }}{% endif %}{% endif %}</div>{% endif %}
     <div class="bg-white rounded-2xl ring-1 ring-black/5 shadow-sm p-4">
       <div class="text-[17px] font-semibold leading-snug">{{ t[name_key] }}</div>
       <p class="text-[13px] text-neutral-500 leading-relaxed mt-1">{{ t[desc_key] }}
@@ -45,7 +50,8 @@
   </div>
   {% for d in dropped %}<div class='text-xs text-amber-700 bg-amber-50 ring-1 ring-amber-200/60 rounded-xl px-3 py-2 mt-2'>{{ s.dropped }}：{{ d[name_key] }}</div>{% endfor %}
   <div class="sticky bottom-3 mt-2 bg-ink text-white rounded-2xl px-5 py-4 flex items-center justify-between shadow-lg">
-    <span class="text-xs tracking-[0.14em] text-white/70">{{ s.total_move }} {{ total_travel_min }} {{ s.min }}</span>
+    <span class="text-xs tracking-[0.14em] text-white/70">{{ s.total_move }} {{ total_travel_min }} {{ s.min }}
+      · {{ s.fare_total }} ¥{{ fare_total_jpy }}{% if not fare_complete %} ({{ s.fare_partial }}){% endif %}</span>
     <span class="text-sm">{{ s.total_ticket }} <span class="text-lg font-semibold">¥{{ total_cost_jpy }}</span></span>
   </div>
   {{ back(lang, s) }}
