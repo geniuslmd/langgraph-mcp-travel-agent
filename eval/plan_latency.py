@@ -81,17 +81,23 @@ def main() -> None:
         return {"forecast": [{"date": "2026-12-15", "precip_prob_max_pct": 10}]}
 
     def hang(city, days, timeout):
-        # A server that accepts the connection and never answers: urllib
-        # gives up after `timeout` seconds per call.
-        time.sleep(timeout)
+        # A server that drips bytes slowly enough that urllib's per-call
+        # timeout never fires: only the wrapper's overall timeout stops it.
+        time.sleep(2 * timeout)
         raise TimeoutError("timed out")
 
     worst_name, (worst_runs, worst_tags) = max(runs.items(), key=lambda kv: max(kv[1][0]))
     _worst_time, worst_station = max(worst_runs)
-    cached = live_server.CachedWeather(fetch=fine)
-    web_plan(worst_station, worst_tags, cached)  # fill the weather cache
-    web_cached = web_plan(worst_station, worst_tags, cached)
+    # Worst case first, with the router's caches emptied: cold route
+    # searches plus a forecast service that never answers in time.
+    router._cache.clear()
+    router._reach_cache.clear()
     web_hang = web_plan(worst_station, worst_tags, live_server.CachedWeather(fetch=hang))
+    router._cache.clear()
+    router._reach_cache.clear()
+    cached = live_server.CachedWeather(fetch=fine)
+    asyncio.run(cached.ainvoke({"city": "Tokyo", "days": 1}))  # fill the weather cache
+    web_cached = web_plan(worst_station, worst_tags, cached)
 
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
                             capture_output=True, text=True).stdout.strip() or "unknown"
@@ -109,11 +115,12 @@ def main() -> None:
                      f"| {mx:.2f} s ({st}) |")
     lines += ["", f"## Web endpoint, slowest start ({worst_station}, {worst_name})", "",
               "| Weather | POST /plan |", "|---|---|",
-              f"| cached forecast | {web_cached:.2f} s |",
-              f"| forecast service hanging (wrapper timeout {cached.timeout:g} s) | {web_hang:.2f} s |",
-              "", "The worst case is the hanging forecast: the plan itself, plus the weather "
-              "timeout. A timed-out forecast is cached as a failure for 5 minutes, so only "
-              "the first request in that window pays it."]
+              f"| cached forecast, cold route caches | {web_cached:.2f} s |",
+              f"| forecast service hanging (wrapper timeout {cached.timeout:g} s), cold route caches "
+              f"| {web_hang:.2f} s |",
+              "", "The worst case is the hanging forecast: the wrapper's timeout plus the plan. "
+              "A timed-out forecast is cached as a failure for 5 minutes, so only the first "
+              "request in that window pays it."]
     out = "\n".join(lines) + "\n"
     print(out)
     (ROOT / "eval" / "plan_latency.md").write_text(out, encoding="utf-8")
