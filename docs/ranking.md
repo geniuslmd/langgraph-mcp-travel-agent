@@ -79,7 +79,7 @@ the exact weights should not be read as precise.
 - The number of language editions measures how well known a sight is abroad. A
   place loved locally with a Japanese article only counts as unknown, and a
   recent one (渋谷スカイ, 6) counts for less than its visitors would suggest. Of
-  the eight dev cases about such sights (`round6-local`), four pass.
+  the eight dev cases about such sights (`round6-local`), three pass.
 - The remaining dev misses are in `eval/plan_golden_dev.md`.
 - The dev cases are used for tuning, and the held-out set was used up at
   `a74671c`. While the ranking was being changed, the plans for 押上 + viewpoint
