@@ -13,17 +13,21 @@ Usage:
     python eval/plan_golden.py tune             # grid search on dev -> eval/plan_golden_tuning.md
     python eval/plan_golden.py score dev        # -> eval/plan_golden_dev.md
     python eval/plan_golden.py score heldout    # -> eval/plan_golden_heldout.md (once)
+    python eval/plan_golden.py score sealed F   # the reviewer's sealed cases (once; see
+                                                # eval/plan_golden_sealed_protocol.md)
 """
 from __future__ import annotations
 
 import argparse
 import asyncio
+import datetime as dt
+import hashlib
 import itertools
 import json
 import random
 import subprocess
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -33,7 +37,12 @@ SEED = 20261215
 HELDOUT_N = 10
 REQUEST = {"start_time": "09:30", "date": "2026-12-16", "assume_rain": False,
            "people": 1, "budget_jpy": 5000}
-CHECKS = ("any_of", "must_not_include", "min_stops", "max_hop_min", "max_unknown", "max_travel_share")
+OVERRIDES = ("date", "budget_jpy", "start_time", "people", "assume_rain")
+SEALED = ROOT / "eval" / "plan_golden_sealed.json"
+SEALED_RUN = ROOT / "eval" / "plan_golden_sealed_run.json"
+SEALED_REPORT = ROOT / "eval" / "plan_golden_sealed.md"
+RENAMED = ROOT / "eval" / "plan_golden_renamed.json"
+CHECKS = ("planned", "any_of", "must_not_include", "min_stops", "max_hop_min", "max_unknown", "max_travel_share")
 
 
 def load_cases() -> list[dict]:
@@ -46,7 +55,12 @@ def make_split(cases: list[dict]) -> dict:
     return {"seed": SEED, "dev": [i for i in ids if i not in heldout], "heldout": heldout}
 
 
+def _renamed() -> dict[str, str]:
+    return json.loads(RENAMED.read_text(encoding="utf-8"))["renamed"]
+
+
 def _matches(entry: str, spot: dict) -> bool:
+    entry = _renamed().get(entry, entry)
     name, _, station = entry.partition("@")
     return spot.get("name_ja") == name and (not station or spot.get("station") == station)
 
@@ -57,7 +71,9 @@ def _known(spot: dict) -> bool:
 
 def check(case: dict, selected: list[dict], legs: list[dict]) -> dict[str, bool]:
     """Which of the case's expectations the plan meets (only those it sets)."""
-    out: dict[str, bool] = {}
+    # An empty plan meets "must not include" trivially; it is still a failure
+    # unless the case expects one.
+    out: dict[str, bool] = {"planned": bool(selected) != bool(case.get("expect_empty"))}
     if case.get("any_of"):
         out["any_of"] = all(any(_matches(e, s) for e in group for s in selected) for group in case["any_of"])
     if case.get("must_not_include"):
@@ -78,7 +94,8 @@ def check(case: dict, selected: list[dict], legs: list[dict]) -> dict[str, bool]
 def run_case(case: dict) -> tuple[dict, list[dict], list[dict]]:
     from travel_agent.planner import build_plan
 
-    req = dict(REQUEST, start_station=case["start"], tags=case["tags"], max_spots=case["max_spots"])
+    req = dict(REQUEST, start_station=case["start"], tags=case["tags"], max_spots=case["max_spots"],
+               **{k: case[k] for k in OVERRIDES if k in case})
     state = asyncio.run(build_plan({}, req))
     return check(case, state["selected"], state["legs"]), state["selected"], state["legs"]
 
@@ -161,13 +178,91 @@ def _commit() -> str:
     return head + (" (uncommitted changes in src/ or data/)" if dirty else "")
 
 
+class Refused(Exception):
+    """The sealed set may not be scored (or not yet, or not again)."""
+
+
+KNOWN_KEYS = {"id", "start", "tags", "max_spots", "expect_empty", "added", "note", "why", *OVERRIDES, *CHECKS} - {
+    "planned"}
+
+
+def load_sealed(path: Path, validate_only: bool = False) -> list[dict]:
+    """The sealed cases, once everything that can be checked without
+    planning has been."""
+    sealed = json.loads(SEALED.read_text(encoding="utf-8"))
+    raw = path.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != sealed["sha256"]:
+        raise Refused(f"sha256 of the file is not the one in {SEALED.name}")
+    if not validate_only:
+        if SEALED_RUN.exists() or SEALED_REPORT.exists():
+            raise Refused("the sealed set has been scored; it is scored once")
+        if not sealed["frozen_at"]:
+            raise Refused(f"the ranking is not frozen (frozen_at in {SEALED.name})")
+        if _changed_since(sealed["frozen_at"]):
+            raise Refused(f"src/ or data/ changed since the freeze at {sealed['frozen_at']}")
+    data = json.loads(raw.decode("utf-8"))
+    cases = data["cases"] if isinstance(data, dict) else data
+    problems = case_problems(cases)
+    if len(cases) != sealed["cases"]:
+        problems.append(f"{len(cases)} cases, {sealed['cases']} expected")
+    if problems:
+        raise Refused("; ".join(problems))
+    return cases
+
+
+def case_problems(cases: list[dict]) -> list[str]:
+    """What would make a case unscorable or silently lose an expectation."""
+    from travel_agent import planner
+    from travel_agent import spots as catalogue
+
+    names = {n for s in catalogue.all_spots() for n in (s["name_ja"], f"{s['name_ja']}@{s['station']}")}
+    removed = json.loads(RENAMED.read_text(encoding="utf-8"))["removed"]
+    out = [f"duplicate id {i}" for i, n in Counter(c.get("id") for c in cases).items() if n > 1]
+    for c in cases:
+        cid = c.get("id")
+        if unknown := sorted(set(c) - KNOWN_KEYS):
+            out.append(f"{cid}: unknown keys {unknown}")
+        if missing := sorted({"id", "start", "tags", "max_spots"} - set(c)):
+            out.append(f"{cid}: missing {missing}")
+            continue
+        try:
+            planner.normalize_request(dict(REQUEST, start_station=c["start"], tags=c["tags"], max_spots=c["max_spots"],
+                                           **{k: c[k] for k in OVERRIDES if k in c}))
+        except planner.PlanRequestError as e:
+            out.append(f"{cid}: {e}")
+        for e in [*(x for g in c.get("any_of") or [] for x in g), *(c.get("must_not_include") or [])]:
+            if _renamed().get(e, e) not in names and e not in removed:
+                out.append(f"{cid}: {e} is not in the catalogue")
+    return out
+
+
+def _changed_since(commit: str) -> bool:
+    """src/ or data/ differ from ``commit``, in later commits or uncommitted."""
+    diff = subprocess.run(["git", "diff", "--quiet", commit, "--", "src", "data"], cwd=ROOT).returncode
+    return diff != 0 or "uncommitted" in _commit()
+
+
+def score_sealed(path: Path) -> dict:
+    cases = load_sealed(path)
+    SEALED_RUN.write_text(json.dumps({"started": dt.datetime.now().isoformat(timespec="seconds"),
+                                      "commit": _commit()}, indent=1) + "\n", encoding="utf-8")
+    res = score_cases("sealed", cases)
+    write_report(res, SEALED_REPORT)
+    return res
+
+
 def score(which: str) -> dict:
     split = json.loads(SPLIT.read_text(encoding="utf-8"))
     cases = {c["id"]: c for c in load_cases()}
+    return score_cases(which, [cases[i] for i in (split["heldout"] if which == "heldout" else dev_ids(split))])
+
+
+def score_cases(which: str, cases: list[dict]) -> dict:
     rows, passed, per_check = [], 0, {k: [0, 0] for k in CHECKS}
     groups = defaultdict(list)
-    for cid in (split["heldout"] if which == "heldout" else dev_ids(split)):
-        result, selected, legs = run_case(cases[cid])
+    for case in cases:
+        cid = case["id"]
+        result, selected, legs = run_case(case)
         ok = all(result.values())
         passed += ok
         for k, v in result.items():
@@ -175,7 +270,7 @@ def score(which: str) -> dict:
             per_check[k][1] += 1
         stops = " → ".join(f"{s['name_ja']} ({leg['minutes']}分)" for s, leg in zip(selected, legs)) or "(none)"
         failed = ", ".join(k for k, v in result.items() if not v)
-        groups[cases[cid].get("added", "original")] += [ok]
+        groups[case.get("added", "original")] += [ok]
         rows.append(f"| {cid} | {'pass' if ok else 'FAIL: ' + failed} | {stops} |")
     return {"which": which, "passed": passed, "total": len(rows), "rows": rows,
             "groups": {g: (sum(v), len(v)) for g, v in groups.items()},
@@ -183,11 +278,15 @@ def score(which: str) -> dict:
 
 
 def write_report(res: dict, path: Path) -> None:
+    source = ("Cases: the reviewer's sealed file (`eval/plan_golden_sealed_protocol.md`)."
+              if res["which"] == "sealed" else
+              "Cases and expectations: `eval/plan_golden.json`; split: `eval/plan_golden_split.json`.")
     lines = [f"# Plan golden set: {res['which']}", "",
-             f"Generated by `python eval/plan_golden.py score {res['which']}` at commit {_commit()}.",
-             "Cases and expectations: `eval/plan_golden.json`; split: `eval/plan_golden_split.json`.", "",
-             f"**{res['passed']}/{res['total']} cases pass** (a case passes when every expectation it sets holds).",
-             "", "By origin: " + ", ".join(f"{g} {a}/{b}" for g, (a, b) in res["groups"].items()) + ".",
+             f"Generated by `python eval/plan_golden.py score {res['which']}` at commit {_commit()}.", source, "",
+             f"**{res['passed']}/{res['total']} cases pass** (a case passes when every expectation it sets "
+             "holds and the plan is not empty).",
+             *([] if len(res["groups"]) < 2 else
+               ["", "By origin: " + ", ".join(f"{g} {a}/{b}" for g, (a, b) in res["groups"].items()) + "."]),
              "", "| check | passed |", "|---|---|"]
     lines += [f"| {k} | {a}/{b} |" for k, (a, b) in res["per_check"].items()]
     lines += ["", "| case | result | plan (hop minutes) |", "|---|---|---|", *res["rows"], ""]
@@ -202,7 +301,9 @@ def main() -> int:
     sub.add_parser("split")
     sub.add_parser("tune")
     sc = sub.add_parser("score")
-    sc.add_argument("which", choices=("dev", "heldout"))
+    sc.add_argument("which", choices=("dev", "heldout", "sealed"))
+    sc.add_argument("path", nargs="?", type=Path, help="the sealed file")
+    sc.add_argument("--validate", action="store_true", help="sealed: check the file, plan nothing")
     args = ap.parse_args()
     if args.cmd == "split":
         if SPLIT.exists():
@@ -217,6 +318,19 @@ def main() -> int:
         rows = tune()
         write_tuning(rows, ROOT / "eval" / "plan_golden_tuning.md")
         print("best:", rows[0])
+        return 0
+    if args.which == "sealed":
+        if args.path is None:
+            ap.error("score sealed needs the path of the file")
+        try:
+            if args.validate:
+                print(f"{len(load_sealed(args.path, validate_only=True))} cases, nothing planned")
+            else:
+                res = score_sealed(args.path)
+                print(f"sealed: {res['passed']}/{res['total']}")
+        except Refused as e:
+            print(f"refused: {e}", file=sys.stderr)
+            return 1
         return 0
     out = ROOT / "eval" / f"plan_golden_{args.which}.md"
     if args.which == "heldout" and out.exists():
