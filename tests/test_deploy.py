@@ -37,3 +37,19 @@ def test_build_command_files_exist():
     for word in shlex.split(_service()["buildCommand"]):
         if word.endswith(".txt"):
             assert (ROOT / word).is_file(), word
+
+
+def test_constraints_pin_every_requirement_at_the_same_version():
+    # The full pin set must agree with the direct pins, or pip refuses to
+    # install on Render and in CI.
+    def pins(name):
+        lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+        return dict(line.split("==") for line in lines if "==" in line and not line.startswith("#"))
+
+    constraints = {k.lower(): v for k, v in pins("constraints.txt").items()}
+    for name in ("requirements.txt", "requirements-dev.txt"):
+        for pkg, version in pins(name).items():
+            assert constraints.get(pkg.lower()) == version, (name, pkg)
+    assert "-c constraints.txt" in _service()["buildCommand"]
+    ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+    assert "-c constraints.txt" in ci

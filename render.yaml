@@ -1,7 +1,8 @@
 # Render deploy config for the Tokyo day-planner web UI (src/travel_agent/web/app.py).
 # Free plan: 750 h/month, sleeps after 15 min idle (cold start ~30 s).
 # autoDeploy is off: deploys are started manually from the Render dashboard.
-# Installs the pinned requirements.txt (the same set CI tests), then the
+# Installs the pinned requirements.txt under constraints.txt (every transitive
+# dependency pinned too; the same set CI tests), then the
 # travel_agent package from the checkout (editable: data/ stays put). Start
 # command uses Render's $PORT. Health check hits /health.
 services:
@@ -9,7 +10,7 @@ services:
     name: tokyo-day-planner
     env: python
     plan: free
-    buildCommand: pip install -r requirements.txt && pip install --no-deps -e .
+    buildCommand: pip install -r requirements.txt -c constraints.txt && pip install --no-deps -e .
     startCommand: uvicorn travel_agent.web.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: false

@@ -1,6 +1,8 @@
 # Runtime dependencies, pinned. Render installs exactly this file and then
 # the package itself without dependencies (render.yaml); CI does the same
-# via requirements-dev.txt. pyproject.toml keeps the looser ranges.
+# via requirements-dev.txt. Both add -c constraints.txt, which pins the
+# transitive dependencies too (tools/freeze_constraints.py). pyproject.toml
+# keeps the looser ranges.
 fastapi==0.165.2
 httpx==0.29.0
 jinja2==3.1.6
