@@ -1,8 +1,9 @@
 """Fill tier-2 descriptions from Wikipedia summaries — real text only.
 
 The PBF builder records each spot's OSM `wikipedia` tag (e.g. "ja:浅草寺")
-in the `wiki` field. For those spots we fetch the article's REST summary
-and store its opening as the description in that language. Spots without a
+in the `wiki` field. For those spots we fetch the article page (robots.txt
+allows /wiki/ and disallows /api/) and store its lead paragraph as the
+description in that language. Spots without a
 Wikipedia link keep empty descriptions: nothing is generated, translated,
 or paraphrased by a model. Summaries are © their Wikipedia authors,
 CC BY-SA 4.0, and are cleaned and shortened (a modification, see
@@ -17,6 +18,7 @@ Usage:
     python -m tools.enrich_wiki                  # fetch missing summaries (network)
     python -m tools.enrich_wiki --backfill-urls  # add desc_url to existing ones (offline)
     python -m tools.enrich_wiki --clean          # re-clean stored descriptions (offline)
+    python -m tools.enrich_wiki --source "OpenStreetMap (Overpass, multipolygon relation)"
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ import re
 import time
 import urllib.parse
 import urllib.request
+from html.parser import HTMLParser
 
 from travel_agent.paths import DATA_DIR
 
@@ -121,15 +124,57 @@ def backfill_urls(spots: list[dict]) -> int:
     return n
 
 
+class _LeadParagraph(HTMLParser):
+    """Text of the first non-empty top-level <p> of an article's HTML, and
+    whether the page is a disambiguation page."""
+
+    SKIP = {"style", "script", "sup"}
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.text = ""
+        self.disambiguation = False
+        self._in_p = False
+        self._skip = 0
+        self._buf: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if attrs.get("id") == "disambigbox" or "disambig" in (attrs.get("class") or "").split():
+            self.disambiguation = True
+        if tag == "p" and not self.text and "mw-empty-elt" not in (attrs.get("class") or ""):
+            self._in_p, self._buf = True, []
+        elif self._in_p and tag in self.SKIP:
+            self._skip += 1
+
+    def handle_endtag(self, tag):
+        if self._in_p and tag in self.SKIP and self._skip:
+            self._skip -= 1
+        elif tag == "p" and self._in_p:
+            self._in_p = False
+            text = "".join(self._buf).strip()
+            if text and not self.text:
+                self.text = text
+
+    def handle_data(self, data):
+        if self._in_p and not self._skip:
+            self._buf.append(data)
+
+
+def lead_from_html(html: str) -> str:
+    """The article's lead paragraph as plain text ("" for disambiguation)."""
+    parser = _LeadParagraph()
+    parser.feed(html)
+    return "" if parser.disambiguation else clean_summary(parser.text)
+
+
 def fetch_summary(lang: str, title: str) -> str:
-    url = (f"https://{lang}.wikipedia.org/api/rest_v1/page/summary/"
-           + urllib.parse.quote(title.replace(" ", "_"), safe=""))
-    req = urllib.request.Request(url, headers={"User-Agent": "travel-agent-demo/0.3 (python urllib)"})
+    # The article page itself: robots.txt allows /wiki/ for every agent but
+    # disallows /api/ (the REST summary endpoint used before 2026-12-15).
+    req = urllib.request.Request(article_url(f"{lang}:{title}"),
+                                 headers={"User-Agent": "travel-agent-demo/0.3 (python urllib)"})
     with urllib.request.urlopen(req, timeout=20) as r:
-        data = json.load(r)
-    if data.get("type") == "disambiguation":
-        return ""
-    return clean_summary(data.get("extract") or "")
+        return lead_from_html(r.read().decode("utf-8", "replace"))
 
 
 def main() -> None:
@@ -138,6 +183,7 @@ def main() -> None:
                     help="only add desc_url to spots that already have a Wikipedia description")
     ap.add_argument("--clean", action="store_true",
                     help="only re-clean the stored Wikipedia descriptions (no network)")
+    ap.add_argument("--source", help="only fetch for spots whose `source` is this (e.g. newly added ones)")
     args = ap.parse_args()
     spots = json.loads(EXT.read_text(encoding="utf-8"))
     if args.clean:
@@ -151,7 +197,8 @@ def main() -> None:
         print(f"desc_url added: {n}")
         return
     todo = [s for s in spots if s.get("wiki") and ":" in s["wiki"]
-            and not s.get(FIELD.get(s["wiki"].split(":", 1)[0], ""), "")]
+            and not s.get(FIELD.get(s["wiki"].split(":", 1)[0], ""), "")
+            and (args.source is None or s.get("source") == args.source)]
     print(f"spots with a wikipedia link and no description yet: {len(todo)}")
     done = failed = 0
     for s in todo:

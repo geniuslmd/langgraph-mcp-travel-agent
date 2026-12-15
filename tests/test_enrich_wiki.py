@@ -1,6 +1,7 @@
 """Cleaning of Wikipedia summaries (tools/enrich_wiki.py)."""
 import json
 
+from tools import enrich_wiki
 from tools.enrich_wiki import MAX_CHARS, clean_stored, clean_summary
 from travel_agent.paths import DATA_DIR
 
@@ -56,3 +57,43 @@ def test_shipped_descriptions_are_clean():
             if s.get("desc_source") == "Wikipedia" and text:
                 assert clean_stored([dict(s)]) == {"changed": 0, "dropped": 0}, s["name_ja"]
                 assert "\n" not in text and "北緯" not in text and len(text) <= MAX_CHARS
+
+
+ARTICLE = """<html><body><div class="mw-parser-output">
+<p class="mw-empty-elt"></p>
+<table class="infobox"><tr><td>67.8 ha</td></tr></table>
+<p><b>大宮公園</b>（おおみやこうえん）は、埼玉県さいたま市にある都市公園である<sup>[1]</sup>。</p>
+<p>Second paragraph.</p></div></body></html>"""
+
+
+def test_lead_paragraph_from_article_html():
+    lead = enrich_wiki.lead_from_html(ARTICLE)
+    assert lead == "大宮公園（おおみやこうえん）は、埼玉県さいたま市にある都市公園である。"
+
+
+def test_disambiguation_article_html_gives_nothing():
+    html = '<div id="disambigbox"></div><p>大宮公園 - 埼玉県の公園</p>'
+    assert enrich_wiki.lead_from_html(html) == ""
+
+
+def test_fetch_uses_the_article_page_not_the_api(monkeypatch):
+    # robots.txt on wikipedia.org disallows /api/ and allows /wiki/.
+    seen = []
+
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return ARTICLE.encode()
+
+    def fake_urlopen(req, timeout):
+        seen.append(req.full_url)
+        return Resp()
+
+    monkeypatch.setattr(enrich_wiki.urllib.request, "urlopen", fake_urlopen)
+    assert enrich_wiki.fetch_summary("ja", "大宮公園").startswith("大宮公園")
+    assert seen and "/wiki/" in seen[0] and "/api/" not in seen[0]
