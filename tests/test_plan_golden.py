@@ -120,7 +120,6 @@ def test_the_sealed_set_is_scored_once(sealed, monkeypatch, capsys):
     ({"sha256": "0" * 64}, "sha256"), ({"frozen_at": None}, "not frozen"), ({"cases_n": 3}, "3 expected"),
     ({"cases": [dict(FIXTURE[0], max_hops=9)]}, "unknown keys ['max_hops']"),
     ({"cases": [dict(FIXTURE[0], start="無い駅")]}, "x-ueno"),
-    ({"cases": [dict(FIXTURE[0], any_of=[["無い美術館"]])]}, "not in the catalogue"),
 ])
 def test_what_the_sealed_scorer_refuses(sealed, monkeypatch, capsys, kwargs, why):
     n = kwargs.pop("cases_n", None)
@@ -138,6 +137,12 @@ def test_the_sealed_scorer_refuses_a_ranking_changed_after_the_freeze(sealed, mo
     monkeypatch.setattr(pg, "_changed_since", lambda commit: True)
     assert _score(monkeypatch, path) == 1
     assert "changed since the freeze" in capsys.readouterr().err
+
+
+def test_validation_names_sights_the_catalogue_lacks(sealed, monkeypatch, capsys):
+    path = sealed([dict(FIXTURE[0], any_of=[["無い美術館", "国立西洋美術館@上野"]])])
+    assert _score(monkeypatch, path, "--validate") == 0
+    assert "not in the catalogue: x-ueno: 無い美術館\n" in capsys.readouterr().out
 
 
 def test_renamed_sights_still_match(monkeypatch):

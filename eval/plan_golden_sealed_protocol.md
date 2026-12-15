@@ -15,7 +15,7 @@ once more on cases it was not tuned on.
 How to score:
 
 ```bash
-python eval/plan_golden.py score sealed PATH --validate   # format, stations, sights; plans nothing
+python eval/plan_golden.py score sealed PATH --validate   # format and stations; lists unknown sights; plans nothing
 python eval/plan_golden.py score sealed PATH              # once
 ```
 

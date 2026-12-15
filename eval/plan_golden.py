@@ -213,10 +213,7 @@ def load_sealed(path: Path, validate_only: bool = False) -> list[dict]:
 def case_problems(cases: list[dict]) -> list[str]:
     """What would make a case unscorable or silently lose an expectation."""
     from travel_agent import planner
-    from travel_agent import spots as catalogue
 
-    names = {n for s in catalogue.all_spots() for n in (s["name_ja"], f"{s['name_ja']}@{s['station']}")}
-    removed = json.loads(RENAMED.read_text(encoding="utf-8"))["removed"]
     out = [f"duplicate id {i}" for i, n in Counter(c.get("id") for c in cases).items() if n > 1]
     for c in cases:
         cid = c.get("id")
@@ -230,10 +227,18 @@ def case_problems(cases: list[dict]) -> list[str]:
                                            **{k: c[k] for k in OVERRIDES if k in c}))
         except planner.PlanRequestError as e:
             out.append(f"{cid}: {e}")
-        for e in [*(x for g in c.get("any_of") or [] for x in g), *(c.get("must_not_include") or [])]:
-            if _renamed().get(e, e) not in names and e not in removed:
-                out.append(f"{cid}: {e} is not in the catalogue")
     return out
+
+
+def unknown_sights(cases: list[dict]) -> list[str]:
+    """Sights named by a case that the catalogue does not have: worth a look,
+    but an alternative that never matches does not make a case unscorable."""
+    from travel_agent import spots as catalogue
+
+    names = {n for s in catalogue.all_spots() for n in (s["name_ja"], f"{s['name_ja']}@{s['station']}")}
+    return [f"{c['id']}: {e}" for c in cases
+            for e in [*(x for g in c.get("any_of") or [] for x in g), *(c.get("must_not_include") or [])]
+            if _renamed().get(e, e) not in names]
 
 
 def _changed_since(commit: str) -> bool:
@@ -324,7 +329,10 @@ def main() -> int:
             ap.error("score sealed needs the path of the file")
         try:
             if args.validate:
-                print(f"{len(load_sealed(args.path, validate_only=True))} cases, nothing planned")
+                cases = load_sealed(args.path, validate_only=True)
+                print(f"{len(cases)} cases, nothing planned")
+                for line in unknown_sights(cases):
+                    print(f"not in the catalogue: {line}")
             else:
                 res = score_sealed(args.path)
                 print(f"sealed: {res['passed']}/{res['total']}")
