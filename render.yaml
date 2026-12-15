@@ -1,4 +1,4 @@
-# Render deploy config for the Tokyo day-planner web UI (web/app.py).
+# Render deploy config for the Tokyo day-planner web UI (src/travel_agent/web/app.py).
 # Free plan: 750 h/month, sleeps after 15 min idle (cold start ~30 s).
 # autoDeploy is off: deploys are started manually from the Render dashboard.
 # Installs the pinned requirements.txt (the same set CI tests), then the
@@ -10,13 +10,13 @@ services:
     env: python
     plan: free
     buildCommand: pip install -r requirements.txt && pip install --no-deps -e .
-    startCommand: uvicorn web.app:app --host 0.0.0.0 --port $PORT
+    startCommand: uvicorn travel_agent.web.app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: false
     envVars:
       - key: PYTHON_VERSION
         value: "3.12"
       # Rate-limit on the client address Render's proxy appends to
-      # X-Forwarded-For (web/app.py, _client_ip).
+      # X-Forwarded-For (travel_agent/web/app.py, _client_ip).
       - key: TRUST_PROXY
         value: "1"

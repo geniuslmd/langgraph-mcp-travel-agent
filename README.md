@@ -14,7 +14,7 @@ flowchart LR
     end
     A[agent.py<br/>LangGraph create_agent] -->|MultiServerMCPClient| L
     A --> D
-    W[web/app.py<br/>FastAPI + Jinja2 三言語 UI] --> P[planner.py<br/>StateGraph]
+    W[travel_agent.web.app<br/>FastAPI + Jinja2 三言語 UI] --> P[planner.py<br/>StateGraph]
     P --> R[rail_router.py + fares.py]
     P --> S[spots.py]
     P -->|CachedWeather| L
