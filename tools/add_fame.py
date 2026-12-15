@@ -1,8 +1,6 @@
-"""How well known each spot is, for the planner (planner.popularity): the
-number of other language editions of Wikipedia that have an article about it
-(``wiki_langs``), which tells a flagship sight from a local one, and the
-length of the article's prose in characters (``wiki_chars``), which tells
-調神社 from a neighbourhood shrine when neither has an article elsewhere.
+"""How widely known each spot is: the number of other language editions of
+Wikipedia that have an article about it (``wiki_langs``), which the planner
+uses to tell a flagship sight from a local one (planner.popularity).
 
     python -m tools.add_fame            # fetch what is not cached, then write (network)
     python -m tools.add_fame --offline  # write from the cache only
@@ -25,7 +23,6 @@ import json
 import re
 import time
 import urllib.error
-from html import unescape
 
 from tools.enrich_wiki import ROOT, _get_article, article_coords, lead_from_html
 from travel_agent.paths import DATA_DIR
@@ -38,26 +35,18 @@ CACHE = ROOT / ".cache-wiki" / "fame.json"
 NEAR_M = 3000  # 高尾山: the spot is at the foot, the article gives the summit (2.4 km)
 SAME_PLACE_M = 300
 _LANG = re.compile(r'<li[^>]*class="interlanguage-link interwiki-([\w-]+)')
-_PARAGRAPH = re.compile(r"<p[ >].*?</p>", re.S)
 _H1 = re.compile(r'<h1 id="firstHeading"[^>]*>(.*?)</h1>', re.S)
 
 
 def parse(html: str) -> dict:
     h1 = _H1.search(html)
     return {"langs": len(set(_LANG.findall(html))), "coords": article_coords(html),
-            "title": re.sub(r"<[^>]+>", "", h1.group(1)) if h1 else "", "lead": lead_from_html(html)[:200],
-            "chars": prose_chars(html)}
-
-
-def prose_chars(html: str) -> int:
-    """Characters in the article's paragraphs (not its lists, tables or notes)."""
-    text = re.sub(r"<style.*?</style>|<sup.*?</sup>|<[^>]+>", "", " ".join(_PARAGRAPH.findall(html)), flags=re.S)
-    return len(re.sub(r"\s+", "", unescape(text)))
+            "title": re.sub(r"<[^>]+>", "", h1.group(1)) if h1 else "", "lead": lead_from_html(html)[:200]}
 
 
 def fetch_all(titles: list[str], cache: dict) -> None:
     """``titles`` are "ja:浅草寺"; a missing article is cached as {}."""
-    for i, t in enumerate(x for x in titles if cache.get(x) != {} and "chars" not in cache.get(x, ())):
+    for i, t in enumerate(x for x in titles if x not in cache):
         lang, title = t.split(":", 1)
         try:
             cache[t] = parse(_get_article(lang, title))
@@ -111,17 +100,16 @@ def apply(tier1: list[dict], ext: list[dict], titles: dict, cache: dict,
     for s in tier1:
         given = titles.get(s["name_ja"])
         page = cache.get(f"ja:{given or s['name_ja']}", {})
-        for key in ("wiki", "wiki_langs", "wiki_chars"):
-            s.pop(key, None)
+        s.pop("wiki_langs", None)
+        s.pop("wiki", None)
         if about(s, page, bool(given)):
-            s["wiki"], s["wiki_langs"], s["wiki_chars"] = f"ja:{page['title']}", page["langs"], page["chars"]
+            s["wiki"], s["wiki_langs"] = f"ja:{page['title']}", page["langs"]
             stats["tier1"] += 1
             if s["name_ja"] in move:
                 s["lat"], s["lon"] = (round(x, 5) for x in page["coords"])
     by_article: dict[str, dict] = {s["wiki"]: s for s in tier1 if s.get("wiki")}
     for s in ext:
         s.pop("wiki_langs", None)
-        s.pop("wiki_chars", None)
         if s.pop("same_article_as", None):
             s["plannable"] = True
         page = cache.get(s.get("wiki") or "")
@@ -132,7 +120,7 @@ def apply(tier1: list[dict], ext: list[dict], titles: dict, cache: dict,
                 s.pop(key, None)
             stats["wrong_link"] += 1
         elif own_article(s, page):
-            s["wiki_langs"], s["wiki_chars"] = page["langs"], page["chars"]
+            s["wiki_langs"] = page["langs"]
             stats["tier2"] += 1
             # One place mapped twice (かっぱ寺, 曹源寺): plan it once, under
             # the article's own name if an entry has it.

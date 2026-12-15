@@ -304,14 +304,11 @@ def test_a_good_local_spot_beats_a_distant_famous_one():
 
 def test_value_model():
     tier1 = {"tier": 1, "tags": ["park"]}
-    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "wiki_langs": 0, "wiki_chars": 800}
+    stub = {"tier": 2, "tags": ["temple"], "name_ja": "a", "name_en": "a", "desc_source": "Wikipedia"}
     known = dict(stub, wiki_langs=9)
     bare = {"tier": 2, "tags": ["temple"], "name_ja": "b", "name_en": "b"}
     assert planner.popularity(tier1) == planner.CURATED_VALUE
     assert planner.popularity(bare) < planner.popularity(stub) < planner.popularity(known)
-    assert planner.popularity(stub) < planner.popularity(dict(stub, wiki_chars=3000))
-    assert planner.written_up({}) == planner.written_up({"wiki_chars": 90}) == 0
-    assert planner.written_up({"wiki_chars": 99_999}) == 1
     assert planner.fame({"wiki_langs": 0}) == 0 and planner.fame({"wiki_langs": 500}) == 1
     big = dict(bare, tags=["park"], park_m2=1_000_000)
     small = dict(big, park_m2=10_000)

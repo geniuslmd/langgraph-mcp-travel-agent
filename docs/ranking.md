@@ -61,6 +61,14 @@ articles.
   [`eval/plan_search_gap.md`](../eval/plan_search_gap.md) compares the current
   beam with an exact solve on every dev case.
 
+**Tried and dropped: article length.** Among sights with no article in another
+language, every one with a Japanese article is worth the same, so 調神社 loses
+to small shrines a few minutes nearer. Grading the article bonus by the length
+of the article's prose (log scale, 200 to 10,000 characters) was meant to tell
+them apart. On the 45 dev cases its best setting passed 32, against 36 for the
+best flat bonus in the same grid (commit `cd32572`), so the simpler rule stayed.
+Only that one scale was tried.
+
 The weights come from a grid search on the dev cases
 ([`eval/plan_golden_tuning.md`](../eval/plan_golden_tuning.md)); no sight has a
 rule of its own. Several settings score within one or two cases of the best, so
@@ -70,5 +78,11 @@ the exact weights should not be read as precise.
 
 - The number of language editions measures how well known a sight is abroad. A
   place loved locally with a Japanese article only counts as unknown, and a
-  recent one (渋谷スカイ, 6) counts for less than its visitors would suggest.
+  recent one (渋谷スカイ, 6) counts for less than its visitors would suggest. Of
+  the eight dev cases about such sights (`round6-local`), four pass.
 - The remaining dev misses are in `eval/plan_golden_dev.md`.
+- The dev cases are used for tuning, and the held-out set was used up at
+  `a74671c`. While the ranking was being changed, the plans for 押上 + viewpoint
+  (the same request as held-out `oshiage-viewpoint`) and 両国 + museum, history
+  (close to `ryogoku-museum`) were also read by eye; nothing was changed
+  because of them. Only new cases can measure the current ranking.
