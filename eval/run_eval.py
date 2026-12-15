@@ -24,17 +24,16 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
 
-from planner import build_plan  # noqa: E402
-from rail_router import get_router  # noqa: E402
+from travel_agent.planner import build_plan
+from travel_agent.rail_router import get_router
 
 def _names(spots) -> list[str]:
     return [s["name"] for s in spots]
 
 
 def _hours_ok(f) -> bool:
-    from planner import spot_hours
+    from travel_agent.planner import spot_hours
     return all(spot_hours(s)[0] <= leg["start"] and leg["end"] <= spot_hours(s)[1]
                for leg, s in zip(f["legs"], f["selected"]))
 
@@ -187,7 +186,7 @@ async def main() -> None:
                   f"Not run on {today} (--skip-llm). No Part B score is claimed for this run.", ""]
     else:
         lines.append("## Part B — chat agent (Ollama qwen2.5:3b-instruct, live)")
-        from agent import build_agent
+        from travel_agent.agent import build_agent
         from langchain_ollama import ChatOllama
 
         agent = await build_agent(ChatOllama(model="qwen2.5:3b-instruct", temperature=0))

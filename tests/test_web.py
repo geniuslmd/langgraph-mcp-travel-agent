@@ -9,13 +9,11 @@ import pytest
 from fastapi.testclient import TestClient
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-sys.path.insert(0, str(ROOT))
 
-import live_server  # noqa: E402
-import spots as catalogue  # noqa: E402
-from rail_router import get_router  # noqa: E402
-from web import app as web_app  # noqa: E402
+from travel_agent import live_server
+from travel_agent import spots as catalogue
+from travel_agent.rail_router import get_router
+from travel_agent.web import app as web_app
 
 XSS = "<script>alert(1)</script>"
 
@@ -153,7 +151,7 @@ def test_budget_drops_are_listed_with_localised_names(client):
 def test_web_app_runs_without_mcp_subprocesses():
     # The web app calls the planner, router and catalogue in-process; MCP is
     # the chat agent's boundary. Importing it must not pull in the MCP client.
-    code = ("import sys; sys.path[:0] = ['src', '.']; import web.app; "
+    code = ("import sys; import travel_agent.web.app; "
             "print('langchain_mcp_adapters' in sys.modules, 'agent' in sys.modules)")
     out = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True, text=True, check=True)
     assert out.stdout.split() == ["False", "False"]

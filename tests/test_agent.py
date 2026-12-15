@@ -19,9 +19,8 @@ from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from agent import build_agent, load_tools  # noqa: E402
+from travel_agent.agent import build_agent, load_tools
 
 
 class ScriptedModel(BaseChatModel):

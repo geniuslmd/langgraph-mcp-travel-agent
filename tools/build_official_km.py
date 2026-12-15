@@ -19,8 +19,8 @@ leak into fares. Distances are factual figures; the source article of each line
 is recorded in _meta.sources.
 
 Usage:
-    python tools/build_official_km.py             # fetch (cached) + build
-    python tools/build_official_km.py --offline   # use .cache-wiki only
+    python -m tools.build_official_km             # fetch (cached) + build
+    python -m tools.build_official_km --offline   # use .cache-wiki only
 """
 from __future__ import annotations
 

@@ -28,7 +28,7 @@ Method (documented, reproducible):
 Rebuild (the source is not vendored; it is ~17 MB zipped):
     curl -LO https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-22/N02-22_GML.zip
     unzip N02-22_GML.zip 'UTF-8/*' -d n02-22
-    python tools/build_network.py --src n02-22/UTF-8
+    python -m tools.build_network --src n02-22/UTF-8
 
 Output is deterministic (edges and stations are sorted), so a rebuild from
 the same source produces a byte-identical file.
@@ -251,9 +251,7 @@ def cluster_suffix(cluster):
 
 def drop_islands(network, coords):
     """Remove stations (and emptied lines) outside the largest component."""
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-    from rail_router import SAME_NAME_WALK_KM, WALK_RADIUS_KM, _SPLIT_NAME
+    from travel_agent.rail_router import SAME_NAME_WALK_KM, WALK_RADIUS_KM, _SPLIT_NAME
 
     adj = defaultdict(set)
     for v in network.values():

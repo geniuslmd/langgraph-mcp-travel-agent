@@ -4,10 +4,9 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import rail_router  # noqa: E402
-from rail_router import RailRouter, get_router  # noqa: E402
+from travel_agent import rail_router
+from travel_agent.rail_router import RailRouter, get_router
 
 ROUTE_KEYS = {"from", "to", "legs", "transfers", "ride_minutes", "distance_km",
               "fare", "total_minutes_approx", "note"}
@@ -51,7 +50,7 @@ def test_split_same_name_stations_are_linked_by_walking():
 
 
 def test_search_spots_parses_the_catalogue_once(monkeypatch):
-    import local_server
+    from travel_agent import local_server
 
     first = local_server.search_spots(tag="室内")
     assert first["count"] > 0
@@ -84,7 +83,7 @@ def test_every_station_is_reachable():
 
 
 def test_minutes_from_matches_point_to_point_routes():
-    import rail_router
+    from travel_agent import rail_router
     r = rail_router.get_router()
     reach = r.minutes_from("新宿")
     assert reach["新宿"] == 0
@@ -94,7 +93,7 @@ def test_minutes_from_matches_point_to_point_routes():
 
 def test_route_cache_is_bounded(monkeypatch):
     # The web app is public: an unbounded memo is a memory leak.
-    import rail_router
+    from travel_agent import rail_router
     r = rail_router.RailRouter()
     monkeypatch.setattr(rail_router, "ROUTE_CACHE_SIZE", 3)
     monkeypatch.setattr(rail_router, "REACH_CACHE_SIZE", 2)

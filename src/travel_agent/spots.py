@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import math
 
-from rail_router import _load, get_router
+from travel_agent.rail_router import _load, get_router
 
 LIMIT_DEFAULT = 10
 LIMIT_MAX = 50

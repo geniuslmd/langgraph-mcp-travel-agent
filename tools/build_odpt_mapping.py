@@ -10,7 +10,7 @@ same-name stations on different railways stay separate, mirroring the
 network builder's clustering rule.
 
 Usage:
-    ODPT_API_KEY=... python tools/build_odpt_mapping.py
+    ODPT_API_KEY=... python -m tools.build_odpt_mapping
 """
 from __future__ import annotations
 

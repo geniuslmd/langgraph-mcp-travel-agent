@@ -26,7 +26,8 @@ from __future__ import annotations
 import json
 import math
 from collections.abc import Callable
-from pathlib import Path
+
+from travel_agent.paths import DATA_DIR
 
 _TABLES: dict | None = None
 
@@ -34,7 +35,7 @@ _TABLES: dict | None = None
 def _load_tables() -> dict:
     global _TABLES
     if _TABLES is None:
-        path = Path(__file__).resolve().parent.parent / "data" / "fare_tables.json"
+        path = DATA_DIR / "fare_tables.json"
         _TABLES = json.loads(path.read_text(encoding="utf-8"))
     return _TABLES
 

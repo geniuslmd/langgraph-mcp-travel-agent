@@ -3,10 +3,9 @@ when the revision took effect (Sankei / Yahoo expert coverage)."""
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from fares import band_fare, route_fare  # noqa: E402
-from rail_router import get_router  # noqa: E402
+from travel_agent.fares import band_fare, route_fare
+from travel_agent.rail_router import get_router
 
 
 def test_band_lookup_and_unpriced_operator():

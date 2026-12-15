@@ -12,7 +12,7 @@ Fields the planner understands besides cost_jpy / hours:
 - ``price_note`` ({"ja", "en", "zh"}): what the single figure does not
   say (weekend fares, counter prices ...).
 
-Usage: python tools/fix_tier1.py     (rewrites data/spots.json; idempotent)
+Usage: python -m tools.fix_tier1     (rewrites data/spots.json; idempotent)
 """
 from __future__ import annotations
 

@@ -2,8 +2,8 @@
 
 The agent defines NO tools itself. Two independent MCP servers provide them:
 
-- src/live_server.py  — live external APIs (weather, walking routes)
-- src/local_server.py — offline local knowledge (spots, stations, rail
+- live_server.py  — live external APIs (weather, walking routes)
+- local_server.py — offline local knowledge (spots, stations, rail
   routes, budget)
 
 Both are launched as subprocesses and loaded at runtime through
@@ -12,15 +12,15 @@ multi-server composition MCP is designed for.
 
 Usage:
     # scripted demo, no LLM needed (for CI / README)
-    python src/agent.py --demo
+    python -m travel_agent.agent --demo
 
     # local LLM (Ollama)
     ollama serve &
-    python src/agent.py --ollama "新宿から浅草まで電車でどう行けばいい？"
+    python -m travel_agent.agent --ollama "新宿から浅草まで電車でどう行けばいい？"
 
     # any OpenAI-compatible endpoint (set env first)
     export LLM_API_KEY=... LLM_BASE_URL=https://... LLM_MODEL=...
-    python src/agent.py --hosted "東京の明日の天気は？"
+    python -m travel_agent.agent --hosted "東京の明日の天気は？"
 """
 from __future__ import annotations
 
@@ -28,12 +28,13 @@ import argparse
 import asyncio
 import os
 import sys
-from pathlib import Path
+from typing import TYPE_CHECKING
 
 from langchain.agents import create_agent
 from langchain_mcp_adapters.client import MultiServerMCPClient
 
-ROOT = Path(__file__).resolve().parent.parent
+if TYPE_CHECKING:
+    from langchain_core.language_models.chat_models import BaseChatModel
 
 # httpx (used by the Ollama client) parses NO_PROXY at client creation and
 # crashes on entries like "[::1]"; worse, the narrowed value must include
@@ -61,11 +62,11 @@ _PROXY_KEYS = [
 ]
 
 
-def _server_params(script: str) -> dict:
+def _server_params(module: str) -> dict:
     env = {k: os.environ[k] for k in _PROXY_KEYS if k in os.environ}
     params: dict = {
         "command": sys.executable,
-        "args": [str(ROOT / "src" / script)],
+        "args": ["-m", module],
         "transport": "stdio",
     }
     if env:
@@ -76,14 +77,14 @@ def _server_params(script: str) -> dict:
 async def load_tools():
     client = MultiServerMCPClient(
         {
-            "travel-live": _server_params("live_server.py"),
-            "travel-local": _server_params("local_server.py"),
+            "travel-live": _server_params("travel_agent.live_server"),
+            "travel-local": _server_params("travel_agent.local_server"),
         }
     )
     return await client.get_tools()
 
 
-async def build_agent(model: "BaseChatModel"):
+async def build_agent(model: BaseChatModel):
     """Create the LangGraph agent wired to tools from both MCP servers."""
     tools = await load_tools()
     return create_agent(model, tools, system_prompt=SYSTEM_PROMPT)

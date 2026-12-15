@@ -22,11 +22,10 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import osmium  # noqa: E402
+import osmium
 
-from build_spots_osm import BBOX, categorise, haversine_m, load_stations, nearest_station  # noqa: E402
+from tools.build_spots_osm import BBOX, categorise, haversine_m, load_stations, nearest_station
 
 ROOT = Path(__file__).resolve().parent.parent
 PBF = ROOT / ".cache-osm" / "kanto-latest.osm.pbf"

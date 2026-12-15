@@ -18,9 +18,9 @@ import math
 import re
 import threading
 from collections import OrderedDict
-from pathlib import Path
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+from travel_agent.paths import DATA_DIR
+
 # Reported time allowance per transfer (walk between platforms + wait).
 TRANSFER_PENALTY_MIN = 5
 # Search costs. A transfer costs more than its reported allowance because
@@ -249,7 +249,7 @@ class RailRouter:
         return result
 
     def _route_uncached(self, from_station: str, to_station: str) -> dict:
-        from fares import route_fare
+        from travel_agent.fares import route_fare
 
         graph = self._graph
         for s in (from_station, to_station):
@@ -405,7 +405,7 @@ class RailRouter:
         For operators that charge on the shortest distance whatever route is
         ridden (Tokyo Metro). None if ``b`` cannot be reached that way.
         """
-        from fares import GEOMETRY_CALIBRATION
+        from travel_agent.fares import GEOMETRY_CALIBRATION
 
         key = (operator, a, b)
         with self._lock:
@@ -437,7 +437,7 @@ class RailRouter:
         return out
 
     def _result(self, from_station: str, to_station: str, edges: list) -> dict:
-        from fares import route_fare
+        from travel_agent.fares import route_fare
 
         line_operator = self._line_operator
         legs: list[dict] = []

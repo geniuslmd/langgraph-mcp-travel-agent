@@ -5,17 +5,17 @@ Offline tools backed by curated local datasets:
   data/spots_extended.json (OpenStreetMap tier 2).
 - station_lines: lines serving a station, derived from the network.
 - find_rail_route: route and IC fare over data/rail_network_full.json
-  (src/rail_router.py, src/fares.py).
+  (rail_router.py, fares.py).
 - estimate_budget: pure-function budget calculator.
 
-Run:  python src/local_server.py
+Run:  python -m travel_agent.local_server
 """
 from __future__ import annotations
 
 from mcp.server.fastmcp import FastMCP
 
-import spots as catalogue
-from rail_router import _load, get_router
+from travel_agent import spots as catalogue
+from travel_agent.rail_router import _load, get_router
 
 mcp = FastMCP("travel-local")
 
@@ -62,7 +62,7 @@ def find_rail_route(from_station: str, to_station: str) -> dict:
     and candidate routes are ranked by minutes, transfers and fare. Times
     are estimates (timetable-checked on audited lines, modelled elsewhere)
     with a 5-minute allowance per transfer; not a timetable. Delegates to
-    the shared in-process router (src/rail_router.py).
+    the shared in-process router (rail_router.py).
 
     Args:
         from_station: e.g. "新宿".

@@ -1,8 +1,9 @@
-# Runtime dependencies, pinned. Render installs exactly this file
-# (render.yaml); CI installs it via requirements-dev.txt. pyproject.toml
-# keeps the looser ranges for `pip install -e .`.
+# Runtime dependencies, pinned. Render installs exactly this file and then
+# the package itself without dependencies (render.yaml); CI does the same
+# via requirements-dev.txt. pyproject.toml keeps the looser ranges.
 fastapi==0.165.2
 httpx==0.29.0
+jinja2==3.1.6
 langchain==1.5.2
 langchain-core==1.9.2
 langchain-mcp-adapters==0.3.2

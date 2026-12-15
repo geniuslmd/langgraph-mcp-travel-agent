@@ -33,13 +33,13 @@ flowchart LR
 ```bash
 pip install -r requirements-dev.txt   # Render・CI と同じ固定バージョン（または pip install -e ".[dev]"）
 
-python src/planner.py --start 上野 --tags 艺术,历史 --budget 1500     # プランナー（LLM 不要）
-python src/planner.py --start 新宿 --tags 自然,艺术 --assume-rain --lang en
-uvicorn web.app:app --port 8077                                       # Web UI
+python -m travel_agent.planner --start 上野 --tags 艺术,历史 --budget 1500     # プランナー（LLM 不要）
+python -m travel_agent.planner --start 新宿 --tags 自然,艺术 --assume-rain --lang en
+uvicorn travel_agent.web.app:app --port 8077                                       # Web UI
 
-python src/agent.py --demo                                            # MCP ツールを LLM なしで実行
-python src/agent.py --ollama "新宿から浅草まで電車でどう行けばいい？"     # 要 ollama pull qwen2.5:3b-instruct
-python src/agent.py --hosted "東京の明日の天気は？"                      # 要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+python -m travel_agent.agent --demo                                            # MCP ツールを LLM なしで実行
+python -m travel_agent.agent --ollama "新宿から浅草まで電車でどう行けばいい？"     # 要 ollama pull qwen2.5:3b-instruct
+python -m travel_agent.agent --hosted "東京の明日の天気は？"                      # 要 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 
 pytest -q -m "not live"                                               # live は実サービスを叩くため CI では除外
 ```
@@ -66,8 +66,8 @@ fetch_weather -> select_candidates -> order_route -> budget_check -> compose
 ```bash
 curl -LO https://nlftp.mlit.go.jp/ksj/gml/data/N02/N02-22/N02-22_GML.zip
 unzip N02-22_GML.zip 'UTF-8/*' -d n02-22
-python tools/build_network.py --src n02-22/UTF-8
-python tools/reassign_spot_stations.py   # 駅座標が変わったら Tier 2 スポットの最寄り駅を再計算
+python -m tools.build_network --src n02-22/UTF-8
+python -m tools.reassign_spot_stations   # 駅座標が変わったら Tier 2 スポットの最寄り駅を再計算
 ```
 
 - **収録範囲**: 首都圏の矩形範囲（経度 138.85–139.98、緯度 35.45–35.95）の 94 路線・1,008 駅。範囲外へ伸びる路線は境界で切れます（京成成田空港線は京成高砂–東松戸、ブルーラインは高島町まで、北は大宮付近まで）。新幹線と運休中の上野懸垂線は除外。2022 年版のため、それ以降の開業区間はありません。
@@ -96,7 +96,7 @@ python tools/reassign_spot_stations.py   # 駅座標が変わったら Tier 2 �
 
 整理の内容: 有料施設の中にある地物（動物園の展示動物、ディズニーのアトラクション、博物館の展示物など 280 件）を OSM の施設ポリゴンで判定して除去。`cost_jpy` と `hours` はすべて `null`（OSM は料金も開場時間も信頼できる形で持たないため）。OSM 上の種別を `kind` に記録し、時刻つきプランに入れてよいもの（`plannable`）は神社・寺の境内（施設の敷地外）と、OSM の輪郭で 1 ha 以上・`fee` タグなし・児童遊園や運動場や有料庭園の名前でない公園に限定（6,287 件）。展望スポットは有料の展望台と区別できないため対象外。うち 2,287 件は Wikipedia 記事冒頭の要約を紹介文に持ちます（記事 URL つき、`DATA_LICENSE.md`）。
 
-カバー率（`python tools/reassign_spot_stations.py --report` で再計算）: 全 1,008 駅のうち **984 駅に 1.5 km 以内の Tier 2 スポットがあり、737 駅は Tier 2 だけで 10 件以上**（Tier 1 も数えると 984 駅・740 駅）。プランナーは Tier 1 の該当スポットを全件、Tier 2 は `plannable` のうち出発駅に近い 40 件を候補にし、Tier 2 には 15 分のハンディを付けて精選スポットを優先します。
+カバー率（`python -m tools.reassign_spot_stations --report` で再計算）: 全 1,008 駅のうち **984 駅に 1.5 km 以内の Tier 2 スポットがあり、737 駅は Tier 2 だけで 10 件以上**（Tier 1 も数えると 984 駅・740 駅）。プランナーは Tier 1 の該当スポットを全件、Tier 2 は `plannable` のうち出発駅に近い 40 件を候補にし、Tier 2 には 15 分のハンディを付けて精選スポットを優先します。
 
 MCP の `search_spots` は 1 回に最大 10 件（上限 50）の要約を返します（全件を LLM に渡さない）。
 

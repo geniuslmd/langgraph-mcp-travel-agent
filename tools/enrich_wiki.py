@@ -10,8 +10,8 @@ Attribution is stored per spot: `desc_source` ("Wikipedia") and `desc_url`
 (the article URL, whose history page lists the authors); see DATA_LICENSE.md.
 
 Usage:
-    python tools/enrich_wiki.py                  # fetch missing summaries (network)
-    python tools/enrich_wiki.py --backfill-urls  # add desc_url to existing ones (offline)
+    python -m tools.enrich_wiki                  # fetch missing summaries (network)
+    python -m tools.enrich_wiki --backfill-urls  # add desc_url to existing ones (offline)
 """
 
 from __future__ import annotations

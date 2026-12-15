@@ -12,9 +12,8 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from rail_router import THROUGH_SERVICES, WALK_LINK_LINE, _load, get_router  # noqa: E402
+from travel_agent.rail_router import THROUGH_SERVICES, WALK_LINK_LINE, _load, get_router
 
 JOURNEYS = [
     # (from, to, lines in order, transfers)

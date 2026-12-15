@@ -21,12 +21,11 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path[:0] = [str(ROOT / "src"), str(ROOT)]
 
-import live_server  # noqa: E402
-import spots as catalogue  # noqa: E402
-from planner import build_plan  # noqa: E402
-from rail_router import get_router  # noqa: E402
+from travel_agent import live_server
+from travel_agent import spots as catalogue
+from travel_agent.planner import build_plan
+from travel_agent.rail_router import get_router
 
 PAID_TAGS = ["博物馆", "美术馆", "展望", "水族馆", "体验", "艺术", "室内"]
 
@@ -54,7 +53,7 @@ def sweep(stations, tags, budget) -> list[tuple[float, str]]:
 
 def web_plan(station: str, tags: list[str], weather) -> float:
     from fastapi.testclient import TestClient
-    from web import app as web_app
+    from travel_agent.web import app as web_app
 
     web_app._state.update(tools={"get_weather": weather}, stations=get_router().stations,
                           tags=web_app.known_tags())

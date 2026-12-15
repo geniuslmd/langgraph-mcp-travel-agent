@@ -21,7 +21,7 @@ def test_network_counts_are_quoted_correctly():
     assert f"{lines} lines, {_n(stations)} stations" in README
     assert f"{lines} 路線・{_n(stations)} 駅" in README
     assert f"{lines} lines / {_n(stations)} stations" in README
-    doc = (ROOT / "src" / "local_server.py").read_text(encoding="utf-8")
+    doc = (ROOT / "src" / "travel_agent" / "local_server.py").read_text(encoding="utf-8")
     assert f"({lines} lines, {_n(stations)} stations" in doc
     # No stale figure left behind anywhere in the README.
     assert not re.search(r"\b999 駅|999 stations|1,004 駅", README)
@@ -45,8 +45,7 @@ def test_operator_count_is_quoted_correctly():
 
 def test_coverage_figures_are_quoted_correctly():
     import sys
-    sys.path.insert(0, str(ROOT / "tools"))
-    from reassign_spot_stations import coverage
+    from tools.reassign_spot_stations import coverage
 
     c = coverage(EXT, TIER1)
     assert (f"全 {_n(c['network_stations'])} 駅のうち **{c['stations_with_tier2_spot']} 駅に"
@@ -56,14 +55,13 @@ def test_coverage_figures_are_quoted_correctly():
 
 def test_official_km_coverage_is_quoted_correctly():
     meta = json.loads((ROOT / "data" / "edge_km_official.json").read_text(encoding="utf-8"))["_meta"]
-    doc = (ROOT / "src" / "fares.py").read_text(encoding="utf-8")
+    doc = (ROOT / "src" / "travel_agent" / "fares.py").read_text(encoding="utf-8")
     assert f"({_n(meta['edges_official'])} of {_n(meta['edges_total'])} edges)" in doc
 
 
 def test_fare_accuracy_is_quoted_from_the_eval():
     import sys
-    sys.path.insert(0, str(ROOT / "eval"))
-    from fare_accuracy import evaluate
+    from eval.fare_accuracy import evaluate
 
     res = evaluate()
     assert f"**{res['hits']}/{res['total']} が 1 円単位で一致**" in README
@@ -74,8 +72,7 @@ def test_fare_accuracy_is_quoted_from_the_eval():
 
 def test_part_a_score_is_quoted_from_the_eval():
     import sys
-    sys.path.insert(0, str(ROOT / "eval"))
-    import run_eval
+    from eval import run_eval
 
     n = sum(len(sc["checks"]) for sc in run_eval.PLANNER_SCENARIOS)
     assert f"**Part A（プランナー、LLM なし）: {n}/{n}**" in README

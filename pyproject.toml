@@ -1,6 +1,10 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "langgraph-mcp-travel-agent"
-version = "0.2.0"
+version = "0.3.0"
 description = "Tokyo travel assistant: LangGraph agent + two MCP servers (live weather/walking; greater-Tokyo rail network) + a deterministic constraint-based itinerary planner"
 readme = "README.md"
 license = { text = "MIT" }
@@ -15,17 +19,31 @@ dependencies = [
     "httpx>=0.29",
     "python-multipart>=0.0.20",
     "fastapi==0.165.2",
+    "jinja2>=3.1",
     "uvicorn==0.38.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "ruff>=0.17"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+# The data files stay in data/ at the repository root (see
+# src/travel_agent/paths.py): install from a checkout with `pip install -e .`.
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# tools/ and eval/ are scripts, not part of the package; the tests that
+# check them import them as tools.* / eval.* from the repository root.
+pythonpath = ["."]
 markers = [
     "live: tests that call real external services (weather API, OSRM); deselected in CI",
 ]
 
 [tool.ruff]
 line-length = 120
+extend-exclude = ["web/ui-build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]

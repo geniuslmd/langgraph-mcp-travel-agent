@@ -26,8 +26,8 @@ This pass, run after the build, makes each entry say only what is known:
 - ``park_m2`` records the outline's bounding-box area when known.
 
 Usage:
-    python tools/curate_tier2.py            # fetch OSM outlines if not cached
-    python tools/curate_tier2.py --offline  # use the cache only
+    python -m tools.curate_tier2            # fetch OSM outlines if not cached
+    python -m tools.curate_tier2 --offline  # use the cache only
 Data (c) OpenStreetMap contributors, ODbL.
 """
 from __future__ import annotations

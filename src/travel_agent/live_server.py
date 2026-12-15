@@ -5,7 +5,7 @@ Tools that call real external APIs (both free, no API key):
 - plan_walk: walking route between two known spots via the OSRM demo
   server, using the coordinates in data/spots.json.
 
-Run:  python src/live_server.py
+Run:  python -m travel_agent.live_server
 """
 from __future__ import annotations
 
@@ -14,11 +14,11 @@ import json
 import time
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
-DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+from travel_agent.paths import DATA_DIR
+
 
 mcp = FastMCP("travel-live")
 

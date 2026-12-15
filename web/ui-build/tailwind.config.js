@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: ["../app.py"],
+  content: ["../../src/travel_agent/web/**/*.{py,html}"],
   theme: {
     extend: {
       colors: { paper: "#FAF6EF", ink: "#2B2622", persimmon: "#B4441C", sand: "#EFE8DB" },

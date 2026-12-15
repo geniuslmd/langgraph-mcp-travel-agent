@@ -15,8 +15,8 @@ rule to the existing catalogue, so no OSM download is needed:
 It also prints the coverage figures quoted in the README.
 
 Usage:
-    python tools/reassign_spot_stations.py            # rewrite data/spots_extended.json
-    python tools/reassign_spot_stations.py --report   # coverage only, no writes
+    python -m tools.reassign_spot_stations            # rewrite data/spots_extended.json
+    python -m tools.reassign_spot_stations --report   # coverage only, no writes
 """
 from __future__ import annotations
 
@@ -26,9 +26,8 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from build_spots_osm import load_stations, nearest_station  # noqa: E402
+from tools.build_spots_osm import load_stations, nearest_station
 
 ROOT = Path(__file__).resolve().parent.parent
 EXT = ROOT / "data" / "spots_extended.json"

@@ -1,17 +1,18 @@
 """Mobile-first web UI for the Tokyo day-trip planner.
 
-Run:  uvicorn web.app:app --host 0.0.0.0 --port 8077
+Run:  uvicorn travel_agent.web.app:app --host 0.0.0.0 --port 8077
 
 Presentation: Tailwind CSS + daisyUI, compiled ahead of time into
-web/static/app.css (sources in web/ui-build/; no CDN at runtime), with a
-custom palette — warm cream paper, ink text, one persimmon accent.
+static/app.css (sources in web/ui-build/ at the repository root; no CDN
+at runtime), with a custom palette — warm cream paper, ink text, one
+persimmon accent.
 Trilingual UI (日本語 default / 中文 / English) via ?lang= or cookie; spot
 names and descriptions are localised in the data itself.
 
 Everything runs in-process: the planner, the rail router and the spot
 catalogue are plain function calls, and the weather comes from
 live_server.get_weather through a 1-hour cache with a 3-second timeout.
-MCP is the boundary for the chat agent (src/agent.py), not for this app,
+MCP is the boundary for the chat agent (agent.py), not for this app,
 which would otherwise spawn two server subprocesses per worker.
 
 Security: every value interpolated into HTML goes through esc() — user
@@ -28,27 +29,22 @@ import asyncio
 import html
 import logging
 import os
-import sys
 import time
 from collections import OrderedDict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
-os.environ["NO_PROXY"] = "localhost,127.0.0.1"
-os.environ["no_proxy"] = "localhost,127.0.0.1"
+from fastapi import FastAPI, Form, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse
+from fastapi.staticfiles import StaticFiles
 
-from fastapi import FastAPI, Form, Request  # noqa: E402
-from fastapi.exceptions import RequestValidationError  # noqa: E402
-from fastapi.responses import HTMLResponse  # noqa: E402
-from fastapi.staticfiles import StaticFiles  # noqa: E402
+from travel_agent import spots as catalogue
+from travel_agent.live_server import CachedWeather
+from travel_agent.planner import BUDGET_RANGE, MAX_SPOTS_RANGE, PEOPLE_RANGE, PlanRequestError, build_timed_plan
+from travel_agent.rail_router import get_router
 
-import spots as catalogue  # noqa: E402
-from live_server import CachedWeather  # noqa: E402
-from planner import (BUDGET_RANGE, MAX_SPOTS_RANGE, PEOPLE_RANGE,  # noqa: E402
-                     PlanRequestError, build_timed_plan)
-from rail_router import get_router  # noqa: E402
+HERE = Path(__file__).resolve().parent
 
 log = logging.getLogger("web")
 
@@ -76,7 +72,7 @@ def known_tags() -> list[str]:
 
 
 app = FastAPI(title="Tokyo Day Trip Planner", lifespan=_lifespan)
-app.mount("/static", StaticFiles(directory=str(ROOT / "web" / "static")), name="static")
+app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
 _state: dict = {"tools": None, "stations": [], "tags": []}
 
 

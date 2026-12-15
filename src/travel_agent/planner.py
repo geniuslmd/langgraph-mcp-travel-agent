@@ -26,13 +26,13 @@ state machine with verifiable constraints.
   and are labelled as unverified.
 
 The planner is deterministic: weather comes from the get_weather tool
-(the caller supplies it, MCP or in-process), spots from src/spots.py and
-travel times and fares from the in-process router (src/rail_router.py).
+(the caller supplies it, MCP or in-process), spots from spots.py and
+travel times and fares from the in-process router (rail_router.py).
 No LLM decides anything here.
 
 Usage:
-    python src/planner.py --start 新宿 --tags 自然 --budget 3000 --people 2
-    python src/planner.py --start 上野 --tags 艺术 --assume-rain --lang en
+    python -m travel_agent.planner --start 新宿 --tags 自然 --budget 3000 --people 2
+    python -m travel_agent.planner --start 上野 --tags 艺术 --assume-rain --lang en
 """
 from __future__ import annotations
 
@@ -40,21 +40,13 @@ import argparse
 import asyncio
 import json
 import math
-import os
 import re
-import sys
 from typing import TypedDict
 
-# Same NO_PROXY narrowing as agent.py (see there for the httpx story).
-os.environ["NO_PROXY"] = "localhost,127.0.0.1"
-os.environ["no_proxy"] = "localhost,127.0.0.1"
+from langgraph.graph import END, START, StateGraph
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-
-from langgraph.graph import END, START, StateGraph  # noqa: E402
-
-import spots as catalogue  # noqa: E402
-from rail_router import get_router  # noqa: E402
+from travel_agent import spots as catalogue
+from travel_agent.rail_router import get_router
 
 RAIN_PRECIP_THRESHOLD = 50
 # Server-side bounds for request values (the web form's min/max attributes
@@ -500,7 +492,7 @@ async def _main() -> None:
     parser.add_argument("--lang", choices=sorted(TEXT), default="ja")
     args = parser.parse_args()
 
-    from live_server import CachedWeather
+    from travel_agent.live_server import CachedWeather
 
     tools = {"get_weather": CachedWeather()}
     request = {"start_station": args.start, "tags": args.tags.split(","),

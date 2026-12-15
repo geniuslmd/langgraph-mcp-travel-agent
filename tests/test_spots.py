@@ -2,9 +2,8 @@
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import spots as catalogue  # noqa: E402
+from travel_agent import spots as catalogue
 
 
 def test_search_is_paged_and_clamped():

@@ -3,11 +3,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "eval"))
 
 
 def test_results_file_is_script_generated():
-    import run_eval
+    from eval import run_eval
 
     text = (ROOT / "eval" / "results.md").read_text(encoding="utf-8")
     # Regression: the notes were hand-added and lost on every re-run.

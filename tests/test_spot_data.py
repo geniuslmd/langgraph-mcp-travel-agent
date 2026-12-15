@@ -4,9 +4,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "tools"))
 
-from build_spots_osm import haversine_m, load_stations, nearest_station  # noqa: E402
+from tools.build_spots_osm import haversine_m, load_stations, nearest_station
 
 EXT = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
 COORDS = json.loads((ROOT / "data" / "station_coords.json").read_text(encoding="utf-8"))
@@ -58,7 +57,7 @@ def _square(lat, lon, d=0.001):
 
 
 def test_curation_drops_venue_interiors_and_marks_only_free_outdoor_spots_plannable():
-    from curate_tier2 import curate
+    from tools.curate_tier2 import curate
 
     def spot(name, tags, lat, lon):
         return {"name": name, "name_ja": name, "tags": tags, "lat": lat, "lon": lon,
@@ -98,6 +97,5 @@ def test_tier1_corrections_are_applied_and_dated():
             assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", s["verified_at"]) and s["source"]
         if "last_entry" in s:
             assert re.fullmatch(r"\d{1,2}:\d{2}", s["last_entry"])
-    sys.path.insert(0, str(ROOT / "tools"))
-    from fix_tier1 import apply
+    from tools.fix_tier1 import apply
     assert apply(list(by.values())) == list(by.values())  # idempotent: nothing left to apply

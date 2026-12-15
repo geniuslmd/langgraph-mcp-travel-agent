@@ -8,12 +8,11 @@ from pathlib import Path
 
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import live_server  # noqa: E402
-import planner  # noqa: E402
-import spots as catalogue  # noqa: E402
-from planner import _parse_hours, build_plan, build_timed_plan  # noqa: E402
+from travel_agent import live_server
+from travel_agent import planner
+from travel_agent import spots as catalogue
+from travel_agent.planner import _parse_hours, build_plan, build_timed_plan
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 TIER1 = json.loads((DATA / "spots.json").read_text(encoding="utf-8"))
@@ -182,7 +181,7 @@ def test_tier2_spot_is_shown_as_unverified_not_free():
 
 
 def test_budget_tool_does_not_count_unknown_prices_as_free():
-    import local_server
+    from travel_agent import local_server
     out = local_server.estimate_budget([{"name": "a", "cost_jpy": 500}, {"name": "b", "cost_jpy": None}], 2)
     assert out["total_group_jpy"] == 1000 and out["unknown_items"] == ["b"]
 

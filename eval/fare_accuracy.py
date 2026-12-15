@@ -17,9 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-sys.path.insert(0, str(ROOT / "src"))
 
-from rail_router import get_router  # noqa: E402
+from travel_agent.rail_router import get_router
 
 REF = ROOT / "eval" / "reference" / "journeys.json"
 OUT = ROOT / "eval" / "fare_accuracy.md"
