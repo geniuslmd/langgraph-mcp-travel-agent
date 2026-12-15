@@ -49,3 +49,37 @@ def test_wikipedia_descriptions_carry_their_article_url():
     for s in wiki:
         lang, title = s["wiki"].split(":", 1)
         assert unquote(s["desc_url"]) == f"https://{lang}.wikipedia.org/wiki/{title.strip().replace(' ', '_')}"
+
+
+def _square(lat, lon, d=0.001):
+    return [{"lat": lat - d, "lon": lon - d}, {"lat": lat - d, "lon": lon + d},
+            {"lat": lat + d, "lon": lon + d}, {"lat": lat + d, "lon": lon - d},
+            {"lat": lat - d, "lon": lon - d}]
+
+
+def test_curation_drops_venue_interiors_and_marks_only_free_outdoor_spots_plannable():
+    from curate_tier2 import curate
+
+    def spot(name, tags, lat, lon):
+        return {"name": name, "name_ja": name, "tags": tags, "lat": lat, "lon": lon,
+                "cost_jpy": 0, "hours": "0:00-24:00"}
+
+    venues = {"elements": [{"type": "way", "tags": {"tourism": "zoo", "name": "Z"},
+                            "geometry": _square(35.0, 139.0)}]}
+    big = {"minlat": 35.1, "maxlat": 35.102, "minlon": 139.1, "maxlon": 139.102}
+    parks = {"elements": [{"tags": {"name": "大公園"}, "bounds": big},
+                          {"tags": {"name": "有料公園", "fee": "yes"}, "bounds": big},
+                          {"tags": {"name": "小公園"},
+                           "bounds": {"minlat": 35.2, "maxlat": 35.2003, "minlon": 139.2, "maxlon": 139.2003}}]}
+    raw = [spot("トラ", ["观光"], 35.0, 139.0),                          # zoo enclosure
+           spot("園内稲荷", ["神社", "历史"], 35.0002, 139.0002),         # shrine behind the zoo gate
+           spot("大公園", ["公园", "自然", "散步"], 35.101, 139.101),
+           spot("有料公園", ["公园", "自然", "散步"], 35.101, 139.101),
+           spot("小公園", ["公园", "自然", "散步"], 35.2001, 139.2001),
+           spot("某展望台", ["展望", "散步"], 35.5, 139.5),
+           spot("某寺", ["寺庙", "历史"], 35.6, 139.6)]
+    out, stats = curate(raw, venues, parks)
+    by = {s["name"]: s for s in out}
+    assert "トラ" not in by and stats["dropped_inside_venue"] == 1
+    assert {n for n, s in by.items() if s["plannable"]} == {"大公園", "某寺"}
+    assert all(s["cost_jpy"] is None and s["hours"] is None for s in out)

@@ -1,0 +1,229 @@
+"""Curate the OSM tier-2 catalogue for honest planning.
+
+The raw OSM catalogue (tools/build_spots_pbf.py) is a long tail of named
+features. Not all of them are places a day plan can send someone:
+zoo enclosures (ソデグロヅル, ニホンザル), rides inside Tokyo Disney Resort,
+exhibits inside museums, pocket parks and 児童遊園, and paid venues whose
+prices and hours OSM does not record (能楽堂, planetariums).
+
+This pass, run after the build, makes each entry say only what is known:
+
+- ``cost_jpy`` and ``hours`` are null (OSM records neither reliably).
+- ``kind`` is the OSM category (park, shrine, temple, worship, viewpoint,
+  historic, attraction, artwork, museum, gallery, aquarium, zoo,
+  theme_park).
+- Features inside a paid venue's polygon (zoo, theme park, museum,
+  aquarium; from OSM, cached in .cache-osm/osm_paid_venues.json) are
+  dropped -- they are part of the venue, not places of their own.
+- ``plannable`` is true only for inherently free, outdoor, always-
+  accessible kinds: shrine and temple grounds (not inside a zoo or theme
+  park), and parks of meaningful size (OSM outline bounding box >=
+  PARK_MIN_M2, from .cache-osm/osm_park_bounds.json, no OSM ``fee`` tag,
+  and not a playground / pocket-park / sports-ground / paid-garden name).
+  Viewpoints are not plannable: many are paid observation decks in
+  buildings (Sunshine 60, Roppongi Hills), and OSM does not say which.
+  Everything else stays searchable but never enters a timed plan.
+- ``park_m2`` records the outline's bounding-box area when known.
+
+Usage:
+    python tools/curate_tier2.py            # fetch OSM outlines if not cached
+    python tools/curate_tier2.py --offline  # use the cache only
+Data (c) OpenStreetMap contributors, ODbL.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import re
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CACHE = ROOT / ".cache-osm"
+SPOTS = ROOT / "data" / "spots_extended.json"
+BBOX = (35.45, 139.05, 35.95, 140.05)  # S, W, N, E (same as build_spots_osm)
+UA = "langgraph-mcp-travel-agent/0.3 (tier-2 curation)"
+ENDPOINTS = ["https://overpass-api.de/api/interpreter",
+             "https://lz4.overpass-api.de/api/interpreter",
+             "https://z.overpass-api.de/api/interpreter",
+             "https://overpass.kumi.systems/api/interpreter"]
+
+PARK_MIN_M2 = 10_000  # 1 ha: below this a "park" is a playground or pocket park
+PLANNABLE_KINDS = {"shrine", "temple", "park"}
+VENUE_KINDS = {"zoo", "theme_park", "museum", "aquarium"}
+# Park names that signal a playground, pocket park, strip of green, cemetery
+# or a typically paid garden -- not a free day-trip destination.
+SMALL_OR_PAID_PARK = re.compile(
+    r"児童遊園|児童公園|ちびっこ|こども広場|子供広場|遊び場|プレーパーク|ポケット|"
+    r"(?<!遊)遊園$|広場$|ひろば$|緑地$|緑道$|空地$|号地$|植樹帯|"
+    r"庭園|植物園|動物園|遊園地|霊園|墓地|ゴルフ|運動場|グラウンド|グランド|"
+    r"球場|競技場|スタジアム|テニス|BBQ|御苑|後楽園|六義園|百花園|植物公園|昭和記念")
+
+KIND_BY_TAGS = {
+    ("公园", "自然", "散步"): "park", ("神社", "历史"): "shrine", ("寺庙", "历史"): "temple",
+    ("历史",): "worship", ("展望", "散步"): "viewpoint", ("历史", "散步"): "historic",
+    ("观光",): "attraction", ("艺术", "散步"): "artwork", ("博物馆", "室内"): "museum",
+    ("美术馆", "室内"): "gallery", ("水族馆", "室内"): "aquarium", ("观光", "自然"): "zoo",
+    ("体验", "观光"): "theme_park",
+}
+
+VENUES_Q = """[out:json][timeout:300];
+(
+ way["tourism"~"^(zoo|theme_park|museum|aquarium)$"]({bbox});
+ relation["tourism"~"^(zoo|theme_park|museum|aquarium)$"]({bbox});
+);
+out tags geom;"""
+PARKS_Q = """[out:json][timeout:300];
+(
+ way["leisure"="park"]({bbox});
+ relation["leisure"="park"]({bbox});
+);
+out tags bb;"""
+
+
+def overpass(name: str, template: str, offline: bool) -> dict | None:
+    path = CACHE / name
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+    if offline:
+        return None
+    CACHE.mkdir(exist_ok=True)
+    query = template.format(bbox=",".join(str(x) for x in BBOX))
+    for attempt in range(8):
+        url = ENDPOINTS[attempt % len(ENDPOINTS)]
+        out = subprocess.run(["curl", "-s", "-m", "300", "-X", "POST", url, "-A", UA,
+                              "--data-urlencode", f"data={query}"], capture_output=True)
+        try:
+            data = json.loads(out.stdout)
+        except ValueError:
+            print(f"{name}: {url} unavailable, retrying", file=sys.stderr)
+            time.sleep(15 * (attempt + 1))
+            continue
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return data
+    print(f"{name}: Overpass unavailable; continuing without it", file=sys.stderr)
+    return None
+
+
+def _rings(el: dict) -> list[list[tuple[float, float]]]:
+    """Closed (lat, lon) rings of a way or a relation's outer members."""
+    if el["type"] == "way":
+        pts = [(p["lat"], p["lon"]) for p in el.get("geometry") or []]
+        return [pts] if len(pts) >= 4 else []
+    segs = [[(p["lat"], p["lon"]) for p in m.get("geometry") or []]
+            for m in el.get("members", []) if m.get("role") in ("outer", "") and m.get("geometry")]
+    rings, cur = [], []
+    while segs:
+        if not cur:
+            cur = segs.pop(0)
+        for i, s in enumerate(segs):
+            if s[0] == cur[-1]:
+                cur += s[1:]
+            elif s[-1] == cur[-1]:
+                cur += s[::-1][1:]
+            else:
+                continue
+            segs.pop(i)
+            break
+        else:
+            rings.append(cur)
+            cur = []
+            continue
+        if cur[0] == cur[-1]:
+            rings.append(cur)
+            cur = []
+    if cur:
+        rings.append(cur)
+    return [r for r in rings if len(r) >= 4]
+
+
+def _inside(lat: float, lon: float, ring: list[tuple[float, float]]) -> bool:
+    inside = False
+    for (y1, x1), (y2, x2) in zip(ring, ring[1:] + ring[:1]):
+        if (y1 > lat) != (y2 > lat) and lon < x1 + (lat - y1) * (x2 - x1) / (y2 - y1):
+            inside = not inside
+    return inside
+
+
+def _bbox_m2(b: dict) -> float:
+    h = (b["maxlat"] - b["minlat"]) * 111_320
+    w = (b["maxlon"] - b["minlon"]) * 111_320 * math.cos(math.radians((b["maxlat"] + b["minlat"]) / 2))
+    return abs(h * w)
+
+
+def curate(spots: list[dict], venues: dict | None, parks: dict | None) -> tuple[list[dict], dict]:
+    venue_rings = []
+    for el in (venues or {}).get("elements", []):
+        for ring in _rings(el):
+            lats = [p[0] for p in ring]
+            lons = [p[1] for p in ring]
+            venue_rings.append(((min(lats), max(lats), min(lons), max(lons)), ring,
+                                (el.get("tags") or {}).get("name", "")))
+    park_bounds: dict[str, list[dict]] = {}
+    paid_parks: set[str] = set()
+    for el in (parks or {}).get("elements", []):
+        tags = el.get("tags") or {}
+        name = tags.get("name:ja") or tags.get("name")
+        if name and el.get("bounds"):
+            park_bounds.setdefault(name, []).append(el["bounds"])
+        if name and tags.get("fee", "no") != "no":
+            paid_parks.add(name)
+
+    out, stats = [], {"in": len(spots), "dropped_inside_venue": 0, "plannable": 0,
+                      "parks_sized": 0, "parks_small": 0}
+    for s in spots:
+        s = dict(s)
+        kind = s.get("kind") or KIND_BY_TAGS.get(tuple(s["tags"]), "other")
+        s["kind"] = kind
+        inside_venue = kind not in VENUE_KINDS and any(
+            a <= s["lat"] <= b and c <= s["lon"] <= d and _inside(s["lat"], s["lon"], ring)
+            for (a, b, c, d), ring, _name in venue_rings)
+        if inside_venue and kind not in ("shrine", "temple"):
+            stats["dropped_inside_venue"] += 1
+            continue
+        s["cost_jpy"] = None
+        s["hours"] = None
+        if kind == "park":
+            area = None
+            for b in park_bounds.get(s["name_ja"], []):
+                if b["minlat"] - 1e-4 <= s["lat"] <= b["maxlat"] + 1e-4 and \
+                        b["minlon"] - 1e-4 <= s["lon"] <= b["maxlon"] + 1e-4:
+                    area = max(area or 0, _bbox_m2(b))
+            s["park_m2"] = int(area) if area is not None else s.get("park_m2")
+            if s["park_m2"] is not None:
+                stats["parks_sized"] += 1
+            # Unknown size counts as small: only parks whose OSM outline
+            # shows they are worth a trip enter plans.
+            small = (s["park_m2"] is None or s["park_m2"] < PARK_MIN_M2
+                     or s["name_ja"] in paid_parks
+                     or bool(SMALL_OR_PAID_PARK.search(s["name_ja"])))
+            stats["parks_small"] += small
+            s["plannable"] = not small
+        else:
+            # A shrine inside a zoo or theme park is behind the gate.
+            s["plannable"] = kind in PLANNABLE_KINDS and not inside_venue
+        stats["plannable"] += s["plannable"]
+        out.append(s)
+    stats["out"] = len(out)
+    return out, stats
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--offline", action="store_true")
+    args = ap.parse_args()
+    spots = json.loads(SPOTS.read_text(encoding="utf-8"))
+    venues = overpass("osm_paid_venues.json", VENUES_Q, args.offline)
+    parks = overpass("osm_park_bounds.json", PARKS_Q, args.offline)
+    curated, stats = curate(spots, venues, parks)
+    SPOTS.write_text(json.dumps(curated, ensure_ascii=False, separators=(",", ":")),
+                     encoding="utf-8")
+    print(json.dumps(stats, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
