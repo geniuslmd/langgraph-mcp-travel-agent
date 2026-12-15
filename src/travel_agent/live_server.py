@@ -19,7 +19,6 @@ from mcp.server.fastmcp import FastMCP
 
 from travel_agent.paths import DATA_DIR
 
-
 mcp = FastMCP("travel-live")
 
 
@@ -161,7 +160,8 @@ def plan_walk(from_spot: str, to_spot: str) -> dict:
         "to": to_spot,
         "distance_km": round(distance_m / 1000, 2),
         "duration_min": round(distance_m / 80),
-        "source": "Distance: OSRM demo server (real streets). Duration: distance / 80 m/min; OSRM's own foot duration is misconfigured server-side and not used.",
+        "source": ("Distance: OSRM demo server (real streets). Duration: distance / 80 m/min; "
+                   "OSRM's own foot duration is misconfigured server-side and not used."),
     }
 
 

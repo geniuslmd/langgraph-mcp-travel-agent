@@ -1,8 +1,6 @@
 """Fare anchors: post-2026-03-14 JR East fares reported in the press
 when the revision took effect (Sankei / Yahoo expert coverage)."""
-import sys
 from pathlib import Path
-
 
 from travel_agent.fares import band_fare, route_fare
 from travel_agent.rail_router import get_router
@@ -143,7 +141,7 @@ def test_yokohama_subway_anchor():
     # N02 name collided with the Green Line's.)
     assert band_fare("横浜市", 5.9) == 272
     out = get_router().route("センター北", "新横浜")
-    assert [l["line"] for l in out["legs"]] == ["横浜市営地下鉄ブルーライン"]
+    assert [leg["line"] for leg in out["legs"]] == ["横浜市営地下鉄ブルーライン"]
     assert out["fare"]["fare_ic_jpy"] == 272, out["fare"]
 
 
@@ -189,7 +187,7 @@ def test_metro_toei_discount_needs_a_direct_transfer():
     assert route_fare([toei, walk, metro])["transfer_discount_jpy"] == 70
     # Real route: 三田線 -> JR -> 南北線 used to get the discount.
     out = get_router().route("西巣鴨", "王子")
-    ops = [l["operator"] for l in out["legs"]]
+    ops = [leg["operator"] for leg in out["legs"]]
     if "東日本旅客鉄道" in ops:
         assert out["fare"]["transfer_discount_jpy"] == 0, out["legs"]
 

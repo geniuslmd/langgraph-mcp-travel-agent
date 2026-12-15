@@ -121,7 +121,7 @@ _THROUGH = {(st, la, fa, lb, tb) for st, x, fx, y, ty in THROUGH_SERVICES
             for la, fa, lb, tb in ((x, fx, y, ty), (y, ty, x, fx))}
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def _load_cached(name: str):
     return json.loads((DATA_DIR / name).read_text(encoding="utf-8"))
 

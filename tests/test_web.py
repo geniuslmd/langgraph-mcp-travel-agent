@@ -3,15 +3,13 @@ the tools are in-process wrappers around the real server functions)."""
 import asyncio
 import subprocess
 import sys
-from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
 
-ROOT = Path(__file__).resolve().parent.parent
-
 from travel_agent import live_server
 from travel_agent import spots as catalogue
+from travel_agent.paths import ROOT
 from travel_agent.rail_router import get_router
 from travel_agent.web import app as web_app
 
@@ -120,7 +118,8 @@ def test_same_station_route_and_security_headers(client):
 def test_wikipedia_descriptions_are_attributed(client, monkeypatch):
     spot = {"name": "某神社", "name_ja": "某神社", "name_en": "Some Shrine", "station": "上野",
             "area": "上野", "tags": ["历史"], "cost_jpy": 0, "hours": "0:00-24:00", "stay_min": 30,
-            "tier": 1, "lat": 35.714, "lon": 139.774, "desc_zh": "", "desc_ja": "説明文", "desc_en": "", "desc_source": "Wikipedia",
+            "tier": 1, "lat": 35.714, "lon": 139.774, "desc_zh": "", "desc_ja": "説明文", "desc_en": "",
+            "desc_source": "Wikipedia",
             "desc_url": "https://ja.wikipedia.org/wiki/%E6%9F%90"}
     monkeypatch.setattr(catalogue, "candidates", lambda tags, start, tier2_cap=40: [spot])
     r = client.post("/plan?lang=ja", data={"start_station": "上野", "tags": "历史", "rain": "sun"})

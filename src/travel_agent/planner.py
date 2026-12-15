@@ -365,13 +365,18 @@ TEXT = {
     "ja": {"title": "日帰りプラン（{start} 発 {time}、{people} 人）", "drop": "予算超過のため除外: {names}",
            "leg": "{i}. {arrive} {name}（{station}駅、移動 {travel} 分{wait}）滞在 {visit}、入場料 {cost}",
            "wait": "、開場待ち {n} 分", "free": "無料", "unknown": "未確認（屋外・時間は 9-17 時と想定）",
-           "per": "¥{n}/人", "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
-           "partial": "（一部未定価の区間あり）", "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
-    "en": {"title": "Day plan (from {start} at {time}, {people} people)", "drop": "Dropped to meet the budget: {names}",
+           "per": "¥{n}/人",
+           "total": "合計: 移動 {move} 分、入場料 ¥{cost}（予算 ¥{budget}）、交通費 約 ¥{fare}{partial}",
+           "partial": "（一部未定価の区間あり）",
+           "empty": "条件に合うスポットが、開始時刻から営業時間内に見つかりませんでした。"},
+    "en": {"title": "Day plan (from {start} at {time}, {people} people)",
+           "drop": "Dropped to meet the budget: {names}",
            "leg": "{i}. {arrive} {name} ({station} stn, {travel} min{wait}), visit {visit}, admission {cost}",
-           "wait": ", wait {n} min for opening", "free": "free", "unknown": "unverified (outdoor; 9:00-17:00 assumed)",
-           "per": "¥{n} pp", "total": "Total: {move} min travel, admissions ¥{cost} (budget ¥{budget}), fares about ¥{fare}{partial}",
-           "partial": " (some legs unpriced)", "empty": "No matching spot is open within the opening hours from the start time."},
+           "wait": ", wait {n} min for opening", "free": "free",
+           "unknown": "unverified (outdoor; 9:00-17:00 assumed)", "per": "¥{n} pp",
+           "total": "Total: {move} min travel, admissions ¥{cost} (budget ¥{budget}), fares about ¥{fare}{partial}",
+           "partial": " (some legs unpriced)",
+           "empty": "No matching spot is open within the opening hours from the start time."},
 }
 
 
@@ -502,7 +507,7 @@ async def _main() -> None:
     try:
         final = await build_plan(tools, request)
     except PlanRequestError as exc:
-        raise SystemExit(f"error: {exc}")
+        raise SystemExit(f"error: {exc}") from None
     print(final["itinerary"])
 
 

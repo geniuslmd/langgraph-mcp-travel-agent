@@ -3,14 +3,11 @@ around the real live_server function with the HTTP call mocked, so the
 live_server -> planner contract itself is exercised."""
 import asyncio
 import json
-import sys
 from pathlib import Path
 
 import pytest
 
-
-from travel_agent import live_server
-from travel_agent import planner
+from travel_agent import live_server, planner
 from travel_agent import spots as catalogue
 from travel_agent.planner import _parse_hours, build_plan, build_timed_plan
 
@@ -132,7 +129,8 @@ def test_spot_over_budget_on_its_own_is_never_a_candidate():
 def test_group_budget_counts_every_person():
     final = plan(tags=["展望", "艺术"], start_station="東京", budget_jpy=5000, people=2)
     assert final["total_cost_jpy"] <= 5000
-    assert final["total_cost_jpy"] == 2 * sum(s["cost_jpy"] or 0 for s in final["selected"])
+    per_person = sum(planner.visit_cost(s, leg["start"]) or 0 for s, leg in zip(final["selected"], final["legs"]))
+    assert final["total_cost_jpy"] == 2 * per_person
 
 
 def test_zero_budget_keeps_only_free_or_unpriced_spots():

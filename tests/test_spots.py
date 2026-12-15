@@ -1,6 +1,4 @@
 """Shared spot catalogue (src/spots.py): search paging and planner candidates."""
-import sys
-from pathlib import Path
 
 
 from travel_agent import spots as catalogue

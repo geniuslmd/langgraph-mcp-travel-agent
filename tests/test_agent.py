@@ -9,8 +9,6 @@ from __future__ import annotations
 
 import asyncio
 import json
-import sys
-from pathlib import Path
 from typing import Any
 
 import pytest
@@ -18,7 +16,6 @@ from langchain_core.language_models.chat_models import BaseChatModel
 from langchain_core.messages import AIMessage, BaseMessage
 from langchain_core.outputs import ChatGeneration, ChatResult
 from pydantic import Field
-
 
 from travel_agent.agent import build_agent, load_tools
 
@@ -30,7 +27,7 @@ class ScriptedModel(BaseChatModel):
     tool_args: dict = Field(default_factory=lambda: {"tag": "室内"})
     turns: int = 0
 
-    def bind_tools(self, tools: Any, **kwargs: Any) -> "ScriptedModel":
+    def bind_tools(self, tools: Any, **kwargs: Any) -> ScriptedModel:
         # The script is fixed; tool binding is a no-op for the fake model.
         return self
 

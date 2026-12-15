@@ -251,7 +251,7 @@ def cluster_suffix(cluster):
 
 def drop_islands(network, coords):
     """Remove stations (and emptied lines) outside the largest component."""
-    from travel_agent.rail_router import SAME_NAME_WALK_KM, WALK_RADIUS_KM, _SPLIT_NAME
+    from travel_agent.rail_router import _SPLIT_NAME, SAME_NAME_WALK_KM, WALK_RADIUS_KM
 
     adj = defaultdict(set)
     for v in network.values():
@@ -558,7 +558,8 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
             "edges": edges,
             "operator": rl["operator"],
             "category": rl["category"],
-            "source": "MLIT N02-22 open data; minutes = dwell + km*60/cruise per category (calibrated on audited lines) unless audited override",
+            "source": ("MLIT N02-22 open data; minutes = dwell + km*60/cruise per category "
+                       "(calibrated on audited lines) unless audited override"),
         }
 
     def set_edge(line: str, x: str, y: str, minutes: float) -> bool:
@@ -589,7 +590,8 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
     loop_edges = []
     ring = list(zip(sts, sts[1:] + [sts[0]], mins))
     for x, y, m in ring:
-        km = round(haversine_km(station_point[x], station_point[y]), 2) if x in station_point and y in station_point else 0
+        known = x in station_point and y in station_point
+        km = round(haversine_km(station_point[x], station_point[y]), 2) if known else 0
         loop_edges.append([x, y, m, km])
     network["JR山手線"] = {
         "stations": sts,
@@ -598,7 +600,8 @@ def main(src: Path, out: Path = OUT, coords_out: Path = COORDS_OUT):
         "category": "jr",
         "audited": True,
         "loop": True,
-        "source": "Audited override: KSJ N02 files the eastern arc under 東北線/東海道線; full loop restored from timetable-checked data",
+        "source": ("Audited override: KSJ N02 files the eastern arc under 東北線/東海道線; "
+                   "full loop restored from timetable-checked data"),
     }
     for line_name, x, y in DROP_EDGES:
         network[line_name]["edges"] = [e for e in network[line_name]["edges"]

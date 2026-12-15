@@ -1,11 +1,8 @@
 """Spot catalogue consistency with the station coordinates it was built on."""
 import json
-import sys
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parent.parent
 
 from tools.build_spots_osm import haversine_m, load_stations, nearest_station
+from travel_agent.paths import ROOT
 
 EXT = json.loads((ROOT / "data" / "spots_extended.json").read_text(encoding="utf-8"))
 COORDS = json.loads((ROOT / "data" / "station_coords.json").read_text(encoding="utf-8"))

@@ -44,7 +44,6 @@ def test_operator_count_is_quoted_correctly():
 
 
 def test_coverage_figures_are_quoted_correctly():
-    import sys
     from tools.reassign_spot_stations import coverage
 
     c = coverage(EXT, TIER1)
@@ -60,7 +59,6 @@ def test_official_km_coverage_is_quoted_correctly():
 
 
 def test_fare_accuracy_is_quoted_from_the_eval():
-    import sys
     from eval.fare_accuracy import evaluate
 
     res = evaluate()
@@ -71,7 +69,6 @@ def test_fare_accuracy_is_quoted_from_the_eval():
 
 
 def test_part_a_score_is_quoted_from_the_eval():
-    import sys
     from eval import run_eval
 
     n = sum(len(sc["checks"]) for sc in run_eval.PLANNER_SCENARIOS)

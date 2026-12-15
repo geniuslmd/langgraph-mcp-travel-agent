@@ -1,5 +1,4 @@
 """eval/results.md must be the eval script's own output, notes included."""
-import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent

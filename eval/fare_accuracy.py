@@ -13,11 +13,8 @@ Do not edit the output by hand.
 from __future__ import annotations
 
 import json
-import sys
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-
+from travel_agent.paths import ROOT
 from travel_agent.rail_router import get_router
 
 REF = ROOT / "eval" / "reference" / "journeys.json"

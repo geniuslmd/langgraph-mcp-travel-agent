@@ -160,7 +160,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--demo", action="store_true", help="scripted tool demo, no LLM")
     parser.add_argument("--ollama", metavar="QUESTION", help="ask via local Ollama")
-    parser.add_argument("--hosted", metavar="QUESTION", help="ask via OpenAI-compatible endpoint (env: LLM_API_KEY/LLM_BASE_URL/LLM_MODEL)")
+    parser.add_argument("--hosted", metavar="QUESTION",
+                        help="ask via OpenAI-compatible endpoint (env: LLM_API_KEY/LLM_BASE_URL/LLM_MODEL)")
     args = parser.parse_args()
     if args.ollama:
         asyncio.run(run_ollama(args.ollama))

@@ -19,9 +19,7 @@ from __future__ import annotations
 
 import collections
 import json
-import sys
 from pathlib import Path
-
 
 import osmium
 

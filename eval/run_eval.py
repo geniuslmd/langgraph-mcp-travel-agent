@@ -21,12 +21,19 @@ import datetime
 import subprocess
 import sys
 import time
-from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-
-from travel_agent.planner import build_plan
+from travel_agent.paths import ROOT
+from travel_agent.planner import build_plan, visit_cost
 from travel_agent.rail_router import get_router
+
+
+def _req(start: str, tags: list[str], rain: bool = False, **kw) -> dict:
+    return {"start_station": start, "tags": tags, "assume_rain": rain, **kw}
+
+
+def _per_person(f) -> int:
+    return sum(visit_cost(s, leg["start"]) or 0 for s, leg in zip(f["selected"], f["legs"]))
+
 
 def _names(spots) -> list[str]:
     return [s["name"] for s in spots]
@@ -43,7 +50,7 @@ PLANNER_SCENARIOS = [
         "id": "A1-budget-drop",
         # Budget ¥1200 forces a drop: 国立西洋美術館 ¥500 + 東京都美術館 ¥0 +
         # 東京国立博物館 ¥1000 = ¥1500, so the priciest (東京国立博物館) goes.
-        "request": {"start_station": "上野", "tags": ["艺术", "历史"], "budget_jpy": 1200, "people": 1, "max_spots": 3, "assume_rain": False},
+        "request": _req("上野", ["艺术", "历史"], budget_jpy=1200, people=1, max_spots=3),
         "checks": [
             ("total <= budget", lambda f: f["total_cost_jpy"] <= 1200),
             ("most expensive dropped first", lambda f: [d["name"] for d in f["dropped"]][:1] == ["东京国立博物馆"]),
@@ -53,7 +60,7 @@ PLANNER_SCENARIOS = [
     {
         "id": "A1b-over-budget-alone",
         # 東京国立博物館 (¥1000) cannot fit ¥800 on its own: never a candidate.
-        "request": {"start_station": "上野", "tags": ["艺术", "历史"], "budget_jpy": 800, "people": 1, "max_spots": 3, "assume_rain": False},
+        "request": _req("上野", ["艺术", "历史"], budget_jpy=800, people=1, max_spots=3),
         "checks": [
             ("total <= budget", lambda f: f["total_cost_jpy"] <= 800),
             ("unaffordable spot never scheduled", lambda f: "东京国立博物馆" not in _names(f["candidates"])),
@@ -61,7 +68,7 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A2-rain-indoor",
-        "request": {"start_station": "新宿", "tags": ["自然", "艺术"], "budget_jpy": 100000, "people": 1, "max_spots": 3, "assume_rain": True},
+        "request": _req("新宿", ["自然", "艺术"], budget_jpy=100000, people=1, max_spots=3, rain=True),
         "checks": [
             ("rain mode on", lambda f: f["rainy"] is True),
             ("all selected indoor", lambda f: all("室内" in s.get("tags", []) for s in f["selected"])),
@@ -70,7 +77,7 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A3-no-rain-outdoor-ok",
-        "request": {"start_station": "新宿", "tags": ["自然"], "budget_jpy": 100000, "people": 1, "max_spots": 2, "assume_rain": False},
+        "request": _req("新宿", ["自然"], budget_jpy=100000, people=1, max_spots=2),
         "checks": [
             ("outdoor spots allowed", lambda f: any("室内" not in s.get("tags", []) for s in f["selected"])),
             ("route minutes sane (<60 per leg)", lambda f: all(leg["minutes"] < 60 for leg in f["legs"])),
@@ -78,7 +85,7 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A4-zero-budget-free-only",
-        "request": {"start_station": "浅草", "tags": ["历史", "观光"], "budget_jpy": 0, "people": 2, "max_spots": 3, "assume_rain": False},
+        "request": _req("浅草", ["历史", "观光"], budget_jpy=0, people=2, max_spots=3),
         "checks": [
             ("total == 0", lambda f: f["total_cost_jpy"] == 0),
             ("no paid spot remains", lambda f: all(not s.get("cost_jpy") for s in f["selected"])),
@@ -86,16 +93,16 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A5-two-people-budget",
-        "request": {"start_station": "東京", "tags": ["展望", "艺术"], "budget_jpy": 5000, "people": 2, "max_spots": 3, "assume_rain": False},
+        "request": _req("東京", ["展望", "艺术"], budget_jpy=5000, people=2, max_spots=3),
         "checks": [
             ("group total <= budget", lambda f: f["total_cost_jpy"] <= 5000),
-            ("group total is per-person x2", lambda f: f["total_cost_jpy"] == 2 * sum(s.get("cost_jpy") or 0 for s in f["selected"])),
+            ("group total is per-person x2", lambda f: f["total_cost_jpy"] == 2 * _per_person(f)),
         ],
     },
     {
         "id": "A6-no-venue-interiors",
         # 舞浜 (Tokyo Disney Resort): OSM maps every ride as a "spot".
-        "request": {"start_station": "舞浜", "tags": ["观光", "体验", "自然"], "budget_jpy": 100000, "people": 1, "max_spots": 6, "assume_rain": False},
+        "request": _req("舞浜", ["观光", "体验", "自然"], budget_jpy=100000, people=1, max_spots=6),
         "checks": [
             ("tier-2 spots are only parks/shrines/temples",
              lambda f: all(s["tier"] == 1 or s.get("kind") in ("park", "shrine", "temple") for s in f["selected"])),
@@ -104,10 +111,11 @@ PLANNER_SCENARIOS = [
     },
     {
         "id": "A7-hours-early-start",
-        "request": {"start_station": "上野", "tags": ["博物馆", "历史"], "budget_jpy": 5000, "people": 1, "max_spots": 4, "start_time": "04:00", "assume_rain": False},
+        "request": _req("上野", ["博物馆", "历史"], budget_jpy=5000, people=1, max_spots=4, start_time="04:00"),
         "checks": [
             ("every visit inside opening hours", _hours_ok),
-            ("no train before 05:00", lambda f: all(leg["route"] is None or leg["arrive"] - leg["minutes"] >= 300 for leg in f["legs"])),
+            ("no train before 05:00",
+             lambda f: all(leg["route"] is None or leg["arrive"] - leg["minutes"] >= 300 for leg in f["legs"])),
         ],
     },
 ]
@@ -131,7 +139,8 @@ LLM_QUESTIONS = [
     # fused with the subway 浅草; truth is now derived from the router.
     {"id": "B1-route", "q": "新宿から浅草まで電車でどう行くのが速いですか？", "tool": "find_rail_route",
      "truth_terms": lambda: _route_truth("新宿", "浅草")},
-    {"id": "B2-spots", "q": "上野の近くで室内の観光スポットを教えてください", "tool": "search_spots", "truth_terms": ["国立博物"]},
+    {"id": "B2-spots", "q": "上野の近くで室内の観光スポットを教えてください", "tool": "search_spots",
+     "truth_terms": ["国立博物"]},
     {"id": "B3-weather", "q": "東京の今日の天気を教えてください", "tool": "get_weather", "truth_terms": []},
 ]
 
@@ -186,8 +195,9 @@ async def main() -> None:
                   f"Not run on {today} (--skip-llm). No Part B score is claimed for this run.", ""]
     else:
         lines.append("## Part B — chat agent (Ollama qwen2.5:3b-instruct, live)")
-        from travel_agent.agent import build_agent
         from langchain_ollama import ChatOllama
+
+        from travel_agent.agent import build_agent
 
         agent = await build_agent(ChatOllama(model="qwen2.5:3b-instruct", temperature=0))
         for item in LLM_QUESTIONS:
@@ -212,7 +222,8 @@ async def main() -> None:
             total += 1
             ok_tool = item["tool"] in used
             passed += ok_tool
-            lines.append(f"- [{'PASS' if ok_tool else 'FAIL'}] {item['id']}: expected tool {item['tool']}, used {used} ({elapsed:.0f}s)")
+            lines.append(f"- [{'PASS' if ok_tool else 'FAIL'}] {item['id']}: expected tool {item['tool']}, "
+                         f"used {used} ({elapsed:.0f}s)")
             terms = item["truth_terms"]() if callable(item["truth_terms"]) else item["truth_terms"]
             for term in terms:
                 alts = term if isinstance(term, tuple) else (term,)

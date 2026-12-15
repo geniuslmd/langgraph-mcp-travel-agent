@@ -1,9 +1,7 @@
 """In-process rail router: result schema, validation, caching, walk links."""
-import sys
 from pathlib import Path
 
 import pytest
-
 
 from travel_agent import rail_router
 from travel_agent.rail_router import RailRouter, get_router

@@ -7,11 +7,8 @@ weekday 10:00 departure (eval/reference/journeys.json, searched
 service, no transfer); 湘南新宿ライン 新宿→横浜 runs over the 山手線 corridor
 and the Tokaido line via 大崎 (no transfer).
 """
-import sys
-from pathlib import Path
 
 import pytest
-
 
 from travel_agent.rail_router import THROUGH_SERVICES, WALK_LINK_LINE, _load, get_router
 
@@ -75,7 +72,7 @@ def test_branch_reversal_is_a_change_of_train():
     # going on to とうきょうスカイツリー/浅草 means changing trains there.
     r = get_router()
     edges = r._search("錦糸町", "浅草", 10.0)
-    for (a, b, line, *_rest, new_train), nxt in zip(edges, edges[1:]):
+    for (_a, b, line, *_rest), nxt in zip(edges, edges[1:]):
         if b == "曳舟" and line == nxt[2] == "東武鉄道伊勢崎線" and nxt[1] == "とうきょうスカイツリー":
             assert nxt[-1] is True
 

@@ -47,3 +47,6 @@ extend-exclude = ["web/ui-build"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP"]
+# zip() without strict= is used on equal-length sequences throughout;
+# Form(...) in parameter defaults is FastAPI's idiom.
+ignore = ["B905", "B008"]

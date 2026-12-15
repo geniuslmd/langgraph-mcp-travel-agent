@@ -16,14 +16,12 @@ import asyncio
 import platform
 import statistics
 import subprocess
-import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-
 from travel_agent import live_server
 from travel_agent import spots as catalogue
+from travel_agent.paths import ROOT
 from travel_agent.planner import build_plan
 from travel_agent.rail_router import get_router
 
@@ -53,6 +51,7 @@ def sweep(stations, tags, budget) -> list[tuple[float, str]]:
 
 def web_plan(station: str, tags: list[str], weather) -> float:
     from fastapi.testclient import TestClient
+
     from travel_agent.web import app as web_app
 
     web_app._state.update(tools={"get_weather": weather}, stations=get_router().stations,
