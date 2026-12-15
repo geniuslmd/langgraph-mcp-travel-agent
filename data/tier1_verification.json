@@ -165,20 +165,20 @@
    "walk_up_extra_jpy": 500
   },
   "チームラボプラネッツ": {
-   "status": "unverified",
-   "reason": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified.",
-   "url": "https://teamlabplanets.dmm.com/ticket",
-   "checked": "2026-12-15",
+   "status": "verified",
+   "reason": "",
+   "url": "https://www.teamlab.art/jp/e/planets/",
+   "checked": "2026-12-16",
    "cost_jpy": 3800,
-   "cost_note_en": "price shown as a starting price ('3,800円 ~'); actual price depends on date/time slot shown in the ticket calendar",
-   "hours": null,
-   "last_entry": null,
+   "cost_note_en": "Dynamic pricing (変動価格制): the adult entrance pass is shown as ¥3,800; entry is for a chosen time slot.",
+   "hours": "8:00-22:00",
+   "last_entry": "21:00",
    "closed_days": [],
-   "closed_note_en": "",
+   "closed_note_en": "Closed 14 Jan and 4 Feb 2027. 31 Dec to 2 Jan it closes at 20:30 (not modelled).",
    "hours_by_day": {},
    "hours_by_month": [],
-   "reservation_required": false,
-   "quote": "大人 (18歳以上) 3,800円 ~"
+   "reservation_required": true,
+   "quote": "8:00 - 22:00 * 12月31日(木) - 1月2日(土) 8:00 - 20:30 * 最終入館は閉館の1時間前 / 休み 1月14日(木)、2月4日(木) / エントランスパス * 入場時間指定あり * 変動価格制を導入しています 大人 18歳以上 3,800円"
   },
   "新宿御苑": {
    "status": "verified",
@@ -446,9 +446,9 @@
   },
   "根津美術館": {
    "status": "unverified",
-   "reason": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+   "reason": "Official site www.nezu-muse.or.jp refuses automated access to its guide page (HTTP 403, rechecked 2026-12-16); not bypassed.",
    "url": "https://www.nezu-muse.or.jp/jp/guide/",
-   "checked": "2026-12-15",
+   "checked": "2026-12-16",
    "cost_jpy": null,
    "cost_note_en": "",
    "hours": null,
@@ -658,9 +658,9 @@
   },
   "サンシャイン水族館": {
    "status": "price_only",
-   "reason": "Price range read on the ticket page; opening hours are shown only in a calendar/PDF and in a dynamic 'today' box that could not be read (rechecked 2026-12-15)",
+   "reason": "Price range read on the ticket page. Opening hours are only in a calendar that a script fills in, on every page checked (ticket, top, FAQ, English; rechecked 2026-12-16), so they stay unverified. The closing day of 14 January 2027 is on the aquarium's top page.",
    "url": "https://sunshinecity.jp/aquarium/ticket/",
-   "checked": "2026-12-15",
+   "checked": "2026-12-16",
    "cost_jpy": 2600,
    "cost_note_en": "Date-based pricing: adults (high school and older) ¥2,600-3,200 depending on the day; timed-entry booking recommended on weekends/holidays",
    "hours": null,
@@ -670,7 +670,7 @@
    "hours_by_day": {},
    "hours_by_month": [],
    "reservation_required": false,
-   "quote": "高校生以上 2,600～3,200円 / 入場日によりチケット料金が異なります。/ 最終入場は終了30分前です。",
+   "quote": "高校生以上 2,600～3,200円 / 入場日によりチケット料金が異なります。/ 最終入場は終了30分前です。/ 休館日のお知らせ 2027/1/14(木)",
    "cost_jpy_max": 3200
   },
   "国立天文台三鷹": {
@@ -999,9 +999,9 @@
   },
   "アクアパーク品川": {
    "status": "unverified",
-   "reason": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+   "reason": "Official site aqua-park.jp refused the AI client used for this check (HTTP 403, 2026-12-15), so its pages are not used; someone has to read them by hand.",
    "url": "https://www.aqua-park.jp/aqua/",
-   "checked": "2026-12-15",
+   "checked": "2026-12-16",
    "cost_jpy": null,
    "cost_note_en": "",
    "hours": null,

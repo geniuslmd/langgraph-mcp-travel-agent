@@ -217,7 +217,7 @@
  {
   "area": "丰洲",
   "cost_jpy": 3800,
-  "hours": "9:00-22:00",
+  "hours": "8:00-22:00",
   "name": "teamLab Planets",
   "note": "沉浸式数字艺术，需提前预约，涉水展区要卷裤腿。",
   "station": "新豊洲",
@@ -234,10 +234,28 @@
   "desc_zh": "赤脚入水的沉浸式数字艺术展。",
   "desc_ja": "裸足で水に入る没入型デジタルアート。",
   "desc_en": "Barefoot, walk-through-water immersive digital art.",
-  "verified": "no",
-  "verified_note": "Hours, last entry and closed days not readable: teamlab.art/jp/e/planets/ renders only its title to WebFetch, and the DMM operator pages (teamlabplanets.dmm.com top, /ticket, /guide) do not state hours. Only the adult 'from' price was read (on teamlabplanets.dmm.com/ticket). Rechecked 2026-12-15 (robots.txt allows it): teamlab.art/jp/e/planets/ still renders only its title, so hours stay unverified.",
+  "verified": "price+hours",
   "wiki": "ja:チームラボプラネッツ TOKYO DMM.com",
-  "wiki_langs": 4
+  "wiki_langs": 4,
+  "last_entry": "21:00",
+  "reservation_required": true,
+  "closed_periods": [
+   [
+    "2027-01-14",
+    "2027-01-14"
+   ],
+   [
+    "2027-02-04",
+    "2027-02-04"
+   ]
+  ],
+  "price_note": {
+   "ja": "料金は日付・購入方法で変わります。日時指定の予約制",
+   "zh": "票价随日期和购票方式变化。需预约入场时段",
+   "en": "Price varies by date and how you buy. Timed advance reservation required"
+  },
+  "verified_at": "2026-12-16",
+  "source": "https://www.teamlab.art/jp/e/planets/"
  },
  {
   "area": "筑地",
@@ -843,7 +861,7 @@
   "desc_ja": "東洋美術の収蔵と、都心とは思えない庭園。",
   "desc_en": "Asian art plus a mountain-forest garden in the city.",
   "verified": "no",
-  "verified_note": "Official site www.nezu-muse.or.jp returned HTTP 403 to WebFetch; not bypassed per brief Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+  "verified_note": "Official site www.nezu-muse.or.jp refuses automated access to its guide page (HTTP 403, rechecked 2026-12-16); not bypassed.",
   "wiki": "ja:根津美術館",
   "wiki_langs": 10
  },
@@ -1551,17 +1569,23 @@
   "desc_ja": "「天空のペンギン」が看板。",
   "desc_en": "Famed for its 'penguins in the sky' tank.",
   "verified": "price",
-  "verified_note": "Price range read on the ticket page; opening hours are shown only in a calendar/PDF and in a dynamic 'today' box that could not be read (rechecked 2026-12-15)",
+  "verified_note": "Price range read on the ticket page. Opening hours are only in a calendar that a script fills in, on every page checked (ticket, top, FAQ, English; rechecked 2026-12-16), so they stay unverified. The closing day of 14 January 2027 is on the aquarium's top page.",
   "cost_jpy_max": 3200,
   "price_note": {
    "ja": "日付により 2,600–3,200 円（予算は高い方で計算）",
    "zh": "随日期 2,600–3,200 日元（预算按较高者计算）",
    "en": "¥2,600–3,200 depending on the date (the budget counts the higher)"
   },
-  "verified_at": "2026-12-15",
+  "verified_at": "2026-12-16",
   "source": "https://sunshinecity.jp/aquarium/ticket/",
   "wiki": "ja:サンシャイン水族館",
-  "wiki_langs": 3
+  "wiki_langs": 3,
+  "closed_periods": [
+   [
+    "2027-01-14",
+    "2027-01-14"
+   ]
+  ]
  },
  {
   "name": "中野百老汇",
@@ -2799,7 +2823,7 @@
   "desc_ja": "光の演出が美しい水族館。イルカショーが看板。",
   "desc_en": "A light-show aquarium; the dolphin show is the draw.",
   "verified": "no",
-  "verified_note": "Official site aqua-park.jp returned HTTP 403 Forbidden (/aqua/ and /en/aqua/info/) Rechecked 2026-12-15: still refused (HTTP 403); not bypassed.",
+  "verified_note": "Official site aqua-park.jp refused the AI client used for this check (HTTP 403, 2026-12-15), so its pages are not used; someone has to read them by hand.",
   "wiki": "ja:アクアパーク品川",
   "wiki_langs": 3
  },

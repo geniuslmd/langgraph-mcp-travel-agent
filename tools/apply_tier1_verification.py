@@ -59,7 +59,7 @@ SPOT_NOTES = {
     "練馬区立美術館": ["per_exhibition"], "東京都庭園美術館": ["teien"],
     "森美術館": ["per_exhibition", "reservation"], "アーティゾン美術館": ["per_exhibition", "reservation"],
     "三鷹の森ジブリ美術館": ["reservation"], "東京スカイツリー": ["walk_up"],
-    "サンシャイン水族館": ["range"],
+    "サンシャイン水族館": ["range"], "チームラボプラネッツ": ["price_varies", "reservation"],
     "六本木ヒルズ展望台": ["price_varies"], "すみだ北斎美術館": ["per_exhibition"],
     "東京ドーム天然温泉 Spa LaQua": ["price_varies", "overnight"],
 }
@@ -67,7 +67,9 @@ SPOT_NOTES = {
 # price, so the planner must not call the visit free (None = price unknown).
 PRICE_PER_EXHIBITION = {"国立新美術館", "東京都美術館", "練馬区立美術館", "東京都庭園美術館"}
 # Closure periods stated on the official page (not in the generic fields).
-CLOSED_PERIODS = {"日本科学未来館": [["2026-10-01", "2027-04-22"]]}
+CLOSED_PERIODS = {"日本科学未来館": [["2026-10-01", "2027-04-22"]],
+                  "チームラボプラネッツ": [["2027-01-14", "2027-01-14"], ["2027-02-04", "2027-02-04"]],
+                  "サンシャイン水族館": [["2027-01-14", "2027-01-14"]]}
 # Tag corrections made with this check.
 TAGS = {"東京都庭園美術館": ["art_museum", "indoor", "architecture", "garden"]}
 
@@ -101,6 +103,8 @@ def apply(spots: list[dict], check: dict) -> dict[str, int]:
             s["cost_jpy"] = rec["cost_jpy"]
             if rec.get("cost_jpy_max"):
                 s["cost_jpy_max"] = rec["cost_jpy_max"]
+            if name in CLOSED_PERIODS:
+                s["closed_periods"] = CLOSED_PERIODS[name]
             _notes(s, rec)
             s["verified"], s["verified_at"], s["source"] = "price", rec["checked"], rec["url"]
             s["verified_note"] = rec["reason"]
