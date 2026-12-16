@@ -3,8 +3,8 @@
 Part B of `eval/run_eval.py` asks the chat agent three fixed questions and
 checks which MCP tool it called and whether the answer contains the values
 the tools return. It needs a local [Ollama](https://ollama.com/) server with
-`qwen2.5:3b-instruct`. The development machine has no Ollama, so Part B has
-not been run since 2026-12-09 and no current Part B score is claimed. These
+`qwen2.5:3b-instruct`. The development machine has no Ollama. The last
+run was on another machine on 2026-12-16 (commit 6000d73, 6/6). These
 are the exact steps for a machine that has it.
 
 ## 1. Model
